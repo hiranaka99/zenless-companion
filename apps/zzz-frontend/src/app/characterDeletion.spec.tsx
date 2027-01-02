@@ -4,6 +4,7 @@ import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DeleteCharacterButton } from '@zenless-companion/zzz/ui/character'
 import { useState } from 'react'
 import { agentLink, queryAgentLink, renderPage } from './characterTestUtils'
+import { astralVoiceDisc } from './gearTestUtils'
 
 function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   database.chars.getOrCreate(location)
@@ -12,19 +13,9 @@ function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
     location,
   })
   const discId = database.discs.new({
-    setKey: 'AstralVoice',
-    rarity: 'S',
-    slotKey: '4',
-    mainStatKey: 'hp_',
-    level: 0,
-    substats: [
-      { key: 'atk_', upgrades: 1 },
-      { key: 'def_', upgrades: 1 },
-      { key: 'crit_', upgrades: 1 },
-    ],
+    ...astralVoiceDisc,
     location,
     lock: true,
-    trash: false,
   })
   return { engineId, discId }
 }

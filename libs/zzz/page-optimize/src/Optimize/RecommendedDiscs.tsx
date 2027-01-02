@@ -9,7 +9,7 @@ import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-di
 import { StarIcon } from 'lucide-react'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { focusSetting } from './settings'
+import { focusSetting } from '../optimizeSections'
 
 export const useRecommendedDiscs = () =>
   getRecommendedDiscs(useCharacterContext()!.key)

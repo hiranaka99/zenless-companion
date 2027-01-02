@@ -8,7 +8,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
-import { measurePenDisc } from './goalTestUtils'
+import { measurePenDisc, setupSlot4 } from './goalTestUtils'
 import {
   setupAnby,
   targetTurboVolt,
@@ -208,14 +208,7 @@ it('prefers the planned skill with an owned swap to leveling a second copy', asy
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const ids = addSearchDiscs(db, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    4: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
+  const ids = addSearchDiscs(db, 'Anby')
   db.chars.set('Anby', { basic: 2 })
   const { value, target } = (await calculateAgent(db, 'Anby'))!
   db.plans.put({ ...db.chars.get('Anby')!, agent: 'Anby' })
@@ -242,27 +235,9 @@ it('prefers the planned skill with an owned swap to leveling a second copy', asy
 
 it('opens a replacement profile, withdraws farming for a new copy and reopens after a real gear loss', async () => {
   const app = await testApp()
-  vi.stubGlobal('Worker', SolverWorker)
-  const { database: db } = setupAnby({
-    slot4: ['atk_'],
-    setFilter4: ['AstralVoice'],
-    setFilter2: ['BloodwingNocturne'],
+  const { db, ref } = setupSlot4({
+    worn: 'Anby',
   })
-  db.enableFormulaValidation(validation)
-  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
-  db.teams.setTargetHit('Anby', ref)
-  db.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
-    location: 'Anby',
-  })
-  const ids = addSearchDiscs(db, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
-  db.discs.remove(ids[4])
   const { minimum, original } = await measurePenDisc(db)
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   const home = render(app(db, pages))

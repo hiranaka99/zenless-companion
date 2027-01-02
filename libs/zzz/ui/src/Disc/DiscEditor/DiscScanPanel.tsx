@@ -1,12 +1,12 @@
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { cn } from 'cn'
 import { ImageUpIcon, MonitorUpIcon, SquareIcon } from 'lucide-react'
 import type { ChangeEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { GearAlert } from '../../Components/GearAlert'
 import { ScanDebugModal } from './ScanDebugModal'
 import { ScanImagePreview } from './ScanImagePreview'
 import type { CaptureState } from './useGameCapture'
@@ -35,19 +35,17 @@ function CaptureCountdownAlert({ deadlineAt }: { deadlineAt: number }) {
   const { progress, secondsLeft } = useCaptureCountdown(deadlineAt)
   const next = t('editor.scan.next', { seconds: secondsLeft })
   return (
-    <GearAlert tone="info">
+    <Notice tone="info">
       <p>{t('editor.captureActiveHint')}</p>
       <Progress aria-label={next} value={progress} className="my-2" />
       <p className="text-muted-foreground text-sm">{next}</p>
-    </GearAlert>
+    </Notice>
   )
 }
 
 function CapturePausedAlert() {
   const { t } = useTranslation('disc')
-  return (
-    <GearAlert tone="warning">{t('editor.capturePausedInvalid')}</GearAlert>
-  )
+  return <Notice tone="warning">{t('editor.capturePausedInvalid')}</Notice>
 }
 
 export type DiscScanPanelProps = {

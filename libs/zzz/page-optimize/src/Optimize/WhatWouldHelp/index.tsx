@@ -13,6 +13,7 @@ import { cn } from 'cn'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
+import type { SetupSection } from '../../optimizeSections'
 import {
   ExpandablePanel,
   MissingInput,
@@ -26,7 +27,7 @@ import { useTrialResults } from './useTrialResults'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }
 
 /**

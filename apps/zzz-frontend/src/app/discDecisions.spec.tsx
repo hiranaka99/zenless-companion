@@ -1,9 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
-  createOptConfig,
   hitGoalSetup,
-  initialOptConfig,
   type LiveSnapshot,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -14,7 +12,7 @@ import PageHome from '@zenless-companion/zzz/page-home'
 import { Route, Routes } from 'react-router-dom'
 import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc } from './gearTestUtils'
+import { addDisc, setupStatTarget } from './gearTestUtils'
 import { login } from './liveImportFetcher'
 
 function account(db: ZzzDatabase) {
@@ -48,14 +46,14 @@ function drop(db: ZzzDatabase) {
   })
 }
 
-it('counts copies across watches regardless of old local decisions', async () => {
+it('counts copies across watches', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   account(db)
   expect(screen.queryByText('Discs to decide on')).toBeNull()
-  const ids: string[] = []
   act(() => {
-    ids.push(drop(db), drop(db))
+    drop(db)
+    drop(db)
   })
   const summary = await screen.findByRole('region', {
     name: 'Discs to decide on',
@@ -68,11 +66,6 @@ it('counts copies across watches regardless of old local decisions', async () =>
     })
   ).toHaveLength(2)
   expect(summary.textContent).not.toContain('to lock')
-  act(() => {
-    db.discReviews.decide(ids[0], 'keep')
-    db.discReviews.decide(ids[1], 'reviewed')
-  })
-  expect(queue.getByRole('link', { name: '2 to assess' })).toBeTruthy()
   fireEvent.click(await screen.findByRole('link', { name: 'Open Disc Review' }))
   expect(await screen.findAllByRole('article')).toHaveLength(2)
 })
@@ -120,11 +113,7 @@ it('opens one exact copy through rolls, and falls back on ID reuse', async () =>
 
 it('shows the fourth-stat range on Home while a Watchlist cutoff uses its average', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   addDisc(db, '1', { location: 'Ellen' })
   db.discFarming.set({
     manual: ['Ellen'],
@@ -267,10 +256,7 @@ it('only requests a lock for a Watchlist rule and keeps leveling on game confirm
   if (typeof review === 'string') throw Error(review)
   expect(db.liveImport.apply(baseline, review)).toBe('applied')
   db.discFarming.set({ manual: ['Anby'] })
-  createOptConfig(db, 'Anby')
-  const config = db.teams.get('Anby')!.teammates[0].optConfigId!
-  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
+  const config = setupStatTarget(db, 'Anby', 'atk')
   account(db)
   const copy = {
     ...baseline.discs.find((item) => item.id === 'disc:103')!,

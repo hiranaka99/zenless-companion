@@ -1,16 +1,17 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import {
-  createOptConfig,
-  initialOptConfig,
-  ZzzDatabase,
-} from '@zenless-companion/zzz/db'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
+import {
+  addDisc,
+  expandUnmatchedDiscs,
+  lastRollDisc,
+  setupStatTarget,
+} from './gearTestUtils'
 
 // Synthetic drops. Shared picks in the generated in-game recommendations
 // (ZZZ 3.4, libs/zzz/stats/src/recommendedDiscs_gen.json, Billy and Ellen).
@@ -258,11 +259,7 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
 it('separates today’s Swap from eligible rolls, then shows only the final result', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   const equipped = addDisc(db, '1', { location: 'Ellen' })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource(
@@ -279,15 +276,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
   await screen.findByText(/No discs to review/)
   let copy = ''
   act(() => {
-    copy = addDisc(db, '1', {
-      level: 12,
-      substats: [
-        { key: 'atk', upgrades: 2 },
-        { key: 'atk_', upgrades: 2 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'crit_', upgrades: 3 },
-      ],
-    })
+    copy = addDisc(db, '1', lastRollDisc)
   })
   expandUnmatchedDiscs()
   const row = screen.getByRole('article')
@@ -328,24 +317,12 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
 it('shows the upgrade chance while the Agent still lacks most discs of the required sets', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(id, { ...initialOptConfig(), setFilter4: ['SwingJazz'] })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen', { setFilter4: ['SwingJazz'] })
   addDisc(db, '1', { location: 'Ellen' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
   await screen.findByText(/No discs to review/)
   act(() => {
-    addDisc(db, '1', {
-      level: 12,
-      substats: [
-        { key: 'atk', upgrades: 2 },
-        { key: 'atk_', upgrades: 2 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'crit_', upgrades: 3 },
-      ],
-    })
+    addDisc(db, '1', lastRollDisc)
     addDisc(db, '2')
   })
   const article = (slot: number) =>
@@ -380,11 +357,7 @@ it('shows the upgrade chance while the Agent still lacks most discs of the requi
 it('sorts discs by upgrade chance, but keeps them in place while one is in use', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   addDisc(db, '1', { location: 'Ellen' })
   // Only PEN counts, and the worn copy has one line of it.
   const copy = (level: number, crit: number, pen: number) => ({
@@ -433,11 +406,7 @@ it('sorts discs by upgrade chance, but keeps them in place while one is in use',
 it('ignores a late Swap after the Search filters change while keeping focus', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  const id = setupStatTarget(db, 'Ellen', 'atk')
   addDisc(db, '4', { location: 'Ellen' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
   await screen.findByText(/No discs to review/)

@@ -209,9 +209,12 @@ it('excludes the main agent and None from teammate results and tallies even afte
   // Enter takes the first match, which must not be nobody.
   expect(option('None')).toBeNull()
   click('Filters')
-  expect(screen.getByRole('button', { name: 'Stun, 0' })).toBeTruthy()
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Stun, 0' }).disabled
+  ).toBe(true)
   expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
-  click('Stun, 0')
+  click('Electric, 1')
+  fireEvent.change(search, { target: { value: 'Nobody' } })
   expect(status.textContent).toBe('No Agent matches.')
   click('Clear all')
   expect(status.textContent).toBe(`${total - 1} Agents`)

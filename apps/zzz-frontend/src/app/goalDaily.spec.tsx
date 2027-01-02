@@ -82,13 +82,7 @@ async function openHunts() {
     db.teams.getOrCreate(agent)
     db.teams.setTargetHit(agent, ref)
     db.wengines.new({ ...initialWengine(engine), location: agent })
-    const ids = addSearchDiscs(db, {
-      1: agent,
-      2: agent,
-      3: agent,
-      5: agent,
-      6: agent,
-    })
+    const ids = addSearchDiscs(db, agent)
     for (const slot of [1, 2, 3] as const)
       db.discs.set(ids[slot], { setKey: set })
     db.discs.remove(ids[4])

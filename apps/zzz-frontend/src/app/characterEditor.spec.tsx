@@ -10,6 +10,7 @@ import { LiveImportProvider } from '@zenless-companion/zzz/db-ui'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import { backToRoster, renderPage } from './characterTestUtils'
+import { astralVoiceDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 
 async function openEditor() {
@@ -143,21 +144,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
   for (const slotKey of ['4', '6'] as const) {
-    database.discs.set(`spare${slotKey}`, {
-      setKey: 'AstralVoice',
-      rarity: 'S',
-      slotKey,
-      mainStatKey: 'hp_',
-      level: 0,
-      substats: [
-        { key: 'atk_', upgrades: 1 },
-        { key: 'def_', upgrades: 1 },
-        { key: 'crit_', upgrades: 1 },
-      ],
-      location: '',
-      lock: false,
-      trash: false,
-    })
+    database.discs.set(`spare${slotKey}`, { ...astralVoiceDisc, slotKey })
   }
   renderPage(database)
   await openEditor()

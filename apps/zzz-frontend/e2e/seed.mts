@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 /**
  * The stored entries of a small database. Leave its version and shape as they
  * are when the database moves on: like a returning player's data, the app's own
@@ -81,4 +83,23 @@ export const seed: Record<string, unknown> = {
     ],
   },
   zzz_optConfig_0: { maxBuildsToShow: 5 },
+}
+
+/** Opens the app at this address with only these entries stored. */
+export async function openWith(
+  page: Page,
+  entries: Record<string, unknown>,
+  address?: string
+) {
+  await page.evaluate(
+    ({ entries, address }) => {
+      localStorage.clear()
+      for (const [key, value] of Object.entries(entries))
+        localStorage.setItem(key, JSON.stringify(value))
+      // The page that is open must not follow the address before the reload.
+      if (address) history.replaceState(null, '', `#${address}`)
+    },
+    { entries, address }
+  )
+  await page.reload()
 }

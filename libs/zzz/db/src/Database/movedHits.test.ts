@@ -1,8 +1,8 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import * as validation from '@zenless-companion/zzz/formula/validation'
-import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { importZOOD } from './upload'
+import { upload } from './uploadTestUtils'
 
 // A made-up table, so these tests do not depend on which Agents moved.
 vi.mock('./movedHits', () => ({
@@ -31,14 +31,11 @@ function load(from: 'storage' | 'export', refs: unknown[], target: unknown) {
   } else
     importZOOD(
       new ZzzDatabase(1, storage),
-      {
-        format: 'ZOD',
+      upload({
         dbVersion: 5,
-        source: zzzSource,
-        version: 1,
         teams: [{ id: 'Anby', ...team(refs) }],
         generatedBuildList: [{ id: listKey, ...list }],
-      } as Parameters<typeof importZOOD>[1],
+      }),
       false,
       false
     )

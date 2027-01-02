@@ -5,6 +5,7 @@ import {
   isWengineKey,
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
+import { bangbooNames } from '@zenless-companion/zzz/stats/inventory'
 // The entry point of `dm` reads files, so it can't run in a browser.
 // biome-ignore lint/style/noRestrictedImports: only the ID map
 import { BangbooIdMap } from '../../dm/src/dm/bangboo/consts'
@@ -12,13 +13,12 @@ import { BangbooIdMap } from '../../dm/src/dm/bangboo/consts'
 import characterIds from '../../dm/src/dm/character/characterIdMap.json'
 // biome-ignore lint/style/noRestrictedImports: only the ID map
 import wengineIds from '../../dm/src/dm/wengine/wengineIdMap.json'
-import page_pulls from '../../localization/assets/locales/en/page_pulls.json'
 
 export type PullItem =
   | { kind: 'agent'; key: CharacterKey }
   | { kind: 'wengine'; key: WengineKey }
   /** Only the Bangboo that raise an Agent's DMG have a key. */
-  | { kind: 'bangboo'; id: string; key?: BangbooKey }
+  | { kind: 'bangboo'; id: string; name: string; key?: BangbooKey }
   | { kind: 'unknown'; type: 'agent' | 'wengine' | 'bangboo' | 'item' }
 
 const bangbooKeys: Record<string, BangbooKey | undefined> = BangbooIdMap
@@ -30,8 +30,8 @@ for (const [id, key] of Object.entries(characterIds)) {
 for (const [id, key] of Object.entries(wengineIds)) {
   if (isWengineKey(key)) items.set(Number(id), { kind: 'wengine', key })
 }
-for (const id of Object.keys(page_pulls.bangboo)) {
-  items.set(Number(id), { kind: 'bangboo', id, key: bangbooKeys[id] })
+for (const [id, name = ''] of Object.entries(bangbooNames)) {
+  items.set(Number(id), { kind: 'bangboo', id, name, key: bangbooKeys[id] })
 }
 
 /** What the game's own item ID stands for. */

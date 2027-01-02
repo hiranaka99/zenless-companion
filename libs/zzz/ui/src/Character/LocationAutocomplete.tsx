@@ -1,4 +1,3 @@
-import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
@@ -176,17 +175,7 @@ function InventoryLocation(props: InputProps) {
         setActive('pointer')
       }}
     >
-      {locKey ? (
-        <img
-          alt=""
-          src={characterCircles[locKey]}
-          loading="lazy"
-          decoding="async"
-          style={{ width: '1.5em', height: '1.5em' }}
-        />
-      ) : (
-        inventoryIcon
-      )}
+      {toImg(locKey)}
       <input
         role="combobox"
         disabled={props.disabled}

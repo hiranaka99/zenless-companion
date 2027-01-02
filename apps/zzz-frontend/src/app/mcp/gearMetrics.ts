@@ -10,6 +10,14 @@ export function setsOf(discs: readonly { setKey: DiscSetKey }[]) {
   }))
 }
 
+/** Whether an entry of a request or a preset sets this condition. */
+export const setsCondition =
+  (c: { src: string | null; sheet: string; condKey: string }) =>
+  (o: { agent: string; equipment?: string; name: string }) =>
+    o.agent === c.src &&
+    (o.equipment ?? o.agent) === c.sheet &&
+    o.name === c.condKey
+
 export function gain(
   before: number | null | undefined,
   after: number | null | undefined

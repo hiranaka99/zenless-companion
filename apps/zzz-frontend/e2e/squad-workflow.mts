@@ -1,15 +1,10 @@
 import { expect, type Page } from '@playwright/test'
-import { seed } from './seed.mjs'
+import { openWith, seed } from './seed.mjs'
 
 /** One saved plan and one new lineup in the same disposable account on both hosts. */
 export async function squadWorkflow(page: Page) {
-  await page.evaluate(
-    (entries) => {
-      localStorage.clear()
-      for (const [key, value] of Object.entries(entries))
-        localStorage.setItem(key, JSON.stringify(value))
-      window.location.hash = '/squads'
-    },
+  await openWith(
+    page,
     {
       ...seed,
       zzz_team_Anby: {
@@ -17,9 +12,9 @@ export async function squadWorkflow(page: Page) {
         bangboo: { key: 'Snap' },
       },
       zzz_namedSquad_0: { name: 'Plan', agents: [] },
-    }
+    },
+    '/squads'
   )
-  await page.reload()
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true })
   const dialog = page.getByRole('dialog')

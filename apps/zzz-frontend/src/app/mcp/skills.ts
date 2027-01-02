@@ -231,7 +231,6 @@ export async function describeSkills(
     source: {
       gameVersion,
       gameData: `character/${meta.id}.json`,
-      englishText: skillTextLink(agent),
     },
     owned: !!character,
     currentLevels: character && currentLevels(character),

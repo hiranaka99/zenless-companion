@@ -319,14 +319,7 @@ it('keeps an independent third goal ready when the first two need the same engin
   const ref = { sheet: 'stat', name: 'hp', dim: 'final' } as const
   db.teams.setTargetHit('Billy', ref)
   db.wengines.new({ ...initialWengine('CannonRotor'), location: 'Billy' })
-  const ids = addSearchDiscs(db, {
-    1: 'Billy',
-    2: 'Billy',
-    3: 'Billy',
-    4: 'Billy',
-    5: 'Billy',
-    6: 'Billy',
-  })
+  const ids = addSearchDiscs(db, 'Billy')
   for (const id of Object.values(ids)) db.discs.set(id, { level: 14 })
   const minimum = (await calculateAgent(db, 'Billy'))!.value!
   db.discs.set(ids[1], { location: '' })

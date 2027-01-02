@@ -9,6 +9,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { agentValue, calculateSetup } from '@zenless-companion/zzz/formula-ui'
 import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../../tools/testing/SolverWorker'
+import { addDisc } from '../gearTestUtils'
 import type { Comparison } from './loadouts'
 import { query } from './query'
 import { prepareSquad } from './squadSetup'
@@ -144,16 +145,10 @@ it('limits incoming buffs to the selected Agent and includes Astra in her own bu
 it('applies Astral Voice only to the entrant and rejects invalid equipment settings', async () => {
   const db = fixture()
   for (const slotKey of ['1', '2', '3', '4'] as const)
-    db.discs.new({
-      slotKey,
+    addDisc(db, slotKey, {
       setKey: 'AstralVoice',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      rarity: 'S',
-      level: 0,
-      location: 'Sunna',
       substats: [],
-      lock: false,
-      trash: false,
+      location: 'Sunna',
     })
   const read = async (value: number) => {
     const setup = await prepareSquad(db, {
@@ -196,16 +191,11 @@ it('searches a support’s gear on the chosen teammate’s target by default', a
   )
   db.wengines.new({ ...initialWengine('Thoughtbop'), location: 'Sunna' })
   for (const slotKey of allDiscSlotKeys)
-    db.discs.new({
-      slotKey,
+    addDisc(db, slotKey, {
       setKey: 'MoonlightLullaby',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      rarity: 'S',
       level: 15,
-      location: 'Sunna',
       substats: [],
-      lock: false,
-      trash: false,
+      location: 'Sunna',
     })
   const before = db.snapshot()
   vi.stubGlobal('Worker', SolverWorker)
@@ -321,27 +311,16 @@ it('compares the support grant against a recipient and uses it in Disc Search wi
   const db = fixture()
   db.wengines.new({ ...initialWengine('Thoughtbop'), location: 'Sunna' })
   for (const slotKey of allDiscSlotKeys)
-    db.discs.new({
-      slotKey,
+    addDisc(db, slotKey, {
       setKey: 'MoonlightLullaby',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      rarity: 'S',
-      level: 0,
-      location: 'Sunna',
       substats: [],
-      lock: false,
-      trash: false,
+      location: 'Sunna',
     })
-  const upgrade = db.discs.new({
-    slotKey: '4',
+  const upgrade = addDisc(db, '4', {
     setKey: 'MoonlightLullaby',
     mainStatKey: 'atk_',
-    rarity: 'S',
     level: 15,
-    location: '',
     substats: [],
-    lock: false,
-    trash: false,
   })
   db.teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
   const before = db.snapshot()
@@ -419,18 +398,14 @@ it('keeps capped scores tied and prefers the equipped set among returned ties', 
   })
   for (const slotKey of allDiscSlotKeys) {
     const piece = {
-      slotKey,
       setKey: 'MoonlightLullaby',
       mainStatKey:
         discSlotToMainStatKeys[slotKey].find((k) => k === 'atk_') ??
         discSlotToMainStatKeys[slotKey][0],
-      rarity: 'S',
       level: 15,
-      lock: false,
-      trash: false,
     } as const
-    db.discs.new({ ...piece, substats: [], location: 'Sunna' })
-    if (slotKey === '4') db.discs.new({ ...piece, substats: [], location: '' })
+    addDisc(db, slotKey, { ...piece, substats: [], location: 'Sunna' })
+    if (slotKey === '4') addDisc(db, slotKey, { ...piece, substats: [] })
   }
   vi.stubGlobal('Worker', SolverWorker)
   try {

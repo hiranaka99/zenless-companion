@@ -14,7 +14,21 @@ export type SetupSection =
   | 'eq'
   | 'charSheet'
 
-export const setupSectionId = (key: string) => `opt-section-${key}`
+/** What a search can use and has to reach. Each opens its editor. */
+export type SearchSetting =
+  | 'sets'
+  | 'mainStats'
+  | 'limits'
+  | 'secondStat'
+  | 'keepGear'
+  | 'wengine'
+  | 'setConditionals'
+  | 'levels'
+  | 'count'
+
+type SettingKey = SetupSection | SearchSetting
+
+export const settingId = (key: SettingKey) => `opt-setting-${key}`
 export const searchControlsId = 'opt-search-controls'
 export const hitModeId = 'opt-hit-mode'
 export const targetOptionsId = 'opt-target-options'
@@ -67,13 +81,16 @@ export function openHitMode() {
 }
 
 /** The row of a setting, which opens its editor. */
-export const settingButton = (key: string) =>
+export const settingButton = (key: SettingKey) =>
   document
-    .getElementById(setupSectionId(key))
+    .getElementById(settingId(key))
     ?.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
+/** For what goes away once it is used, and changes this setting. */
+export const focusSetting = (key: SearchSetting) => settingButton(key)?.focus()
+
 /** Shows the editor of a setting. */
-export function openSetting(key: string) {
+export function openSetting(key: SettingKey) {
   const button = settingButton(key)
   if (!button) return
   button.scrollIntoView({ block: 'nearest' })

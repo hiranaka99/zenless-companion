@@ -50,7 +50,7 @@ async function renderWide(database: ZzzDatabase) {
 
 const row = (key: string) =>
   document.querySelector<HTMLButtonElement>(
-    `#opt-section-${key} button[aria-expanded]`
+    `#opt-setting-${key} button[aria-expanded]`
   )!
 const searchDone = () => screen.findByText(/builds? found/)
 const defense = () =>

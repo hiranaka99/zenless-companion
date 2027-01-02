@@ -41,6 +41,7 @@ import {
   type OptimizeTab,
   openSetting,
   panelId,
+  type SetupSection,
   tabId,
 } from './optimizeSections'
 import {
@@ -84,7 +85,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
   useLayoutEffect(() => search.setBlocked(blocked), [search, blocked])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const wide = useWide()
-  const destination = useRef<string>(undefined)
+  const destination = useRef<SetupSection>(undefined)
   function changeTab(tab: OptimizeTab) {
     setSeen(search.get().results)
     startTransition(() => setTab(tab))
@@ -93,7 +94,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
     search.start()
     setTab('optimize')
   }
-  function openSetup(section: string) {
+  function openSetup(section: SetupSection) {
     if (wide || tab === 'setup') return openSetting(section)
     destination.current = section
     changeTab('setup')

@@ -38,9 +38,9 @@ import {
   useMemo,
 } from 'react'
 import { countDiscSets } from '../assumptions'
+import type { SearchSetting } from '../optimizeSections'
 import { TargetChoiceContext } from '../targetChoice'
 import { useSearchState } from '../useSearch'
-import type { SearchSetting } from './settings'
 
 const readId = (team: Team) => team.teammates[0].optConfigId
 

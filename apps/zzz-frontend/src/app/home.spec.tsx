@@ -19,6 +19,7 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
 import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
+import { addDisc } from './gearTestUtils'
 
 const i18n = createInstance()
 beforeAll(async () => {
@@ -129,25 +130,10 @@ function addAgent(
       lock: false,
     })
   for (const slotKey of geared ? allDiscSlotKeys : (['1'] as const))
-    database.discs.new({
-      setKey: 'SwingJazz',
-      slotKey,
+    addDisc(database, slotKey, {
       level: discLevel,
-      rarity: 'S',
-      mainStatKey: (
-        {
-          1: 'hp',
-          2: 'atk',
-          3: 'def',
-          4: 'crit_',
-          5: 'atk_',
-          6: 'atk_',
-        } as const
-      )[slotKey],
       substats: [],
       location: key,
-      lock: false,
-      trash: false,
     })
 }
 

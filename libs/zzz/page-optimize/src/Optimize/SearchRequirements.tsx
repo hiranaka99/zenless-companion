@@ -20,9 +20,13 @@ import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { type ReactNode, type RefObject, useContext, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { searchFeedbackClass, searchRequirementsId } from '../optimizeSections'
+import {
+  openSetting,
+  type SetupSection,
+  searchFeedbackClass,
+  searchRequirementsId,
+} from '../optimizeSections'
 import { AllowAnyDiscs } from './RecommendedDiscs'
-import { openSetting } from './settings'
 import { reachableText, statLimitLabel } from './statLimits'
 import type { useSearchedGear } from './useSearchedGear'
 
@@ -181,7 +185,7 @@ export function SearchRequirements({
   targetMessage: ReactNode
   squad: readonly CharacterKey[]
   gear: ReturnType<typeof useSearchedGear>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const {
     discs,

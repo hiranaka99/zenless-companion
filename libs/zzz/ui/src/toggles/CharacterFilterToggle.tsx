@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from '@zenless-companion/zzz/kit/sheet'
 import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { cn } from 'cn'
 import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -91,6 +92,8 @@ type FilterProps<Key extends string> = {
   value: Key[]
   onChange: (value: Key[]) => void
   totals: Record<Key, number | string>
+  /** Keeps the icons in a row on a phone, instead of the names in a grid. */
+  compact?: boolean
 }
 
 function CharacterFilterToggle<Key extends string>({
@@ -101,6 +104,7 @@ function CharacterFilterToggle<Key extends string>({
   value,
   onChange,
   totals,
+  compact = false,
 }: FilterProps<Key> & {
   label: string
   keys: readonly Key[]
@@ -108,7 +112,7 @@ function CharacterFilterToggle<Key extends string>({
   icon: (key: Key) => ReactNode
 }) {
   const { t } = useTranslation('page_characters')
-  const narrow = useNarrowFilters()
+  const narrow = useNarrowFilters() && !compact
   const toggle = handleMultiSelect([...keys])
   return (
     <FilterGroup
@@ -117,8 +121,14 @@ function CharacterFilterToggle<Key extends string>({
         narrow ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-1'
       }
     >
-      {narrow && (
-        <span aria-hidden className="col-span-2 text-muted-foreground text-sm">
+      {(narrow || compact) && (
+        <span
+          aria-hidden
+          className={cn(
+            'text-muted-foreground text-sm',
+            narrow ? 'col-span-2' : 'basis-full'
+          )}
+        >
           {label}
         </span>
       )}

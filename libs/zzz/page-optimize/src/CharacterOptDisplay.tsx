@@ -1,19 +1,13 @@
-import { useDataManagerSize } from '@zenless-companion/common/database-ui'
 import { publishHeight } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { DebugListingsDisplay } from '@zenless-companion/game-opt/formula-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-  useTeam,
-} from '@zenless-companion/zzz/db-ui'
+import { useCharacterContext, useTeam } from '@zenless-companion/zzz/db-ui'
 import { own } from '@zenless-companion/zzz/formula'
 import {
   CharacterEditor,
   OptTargetTagRowSxProvider,
 } from '@zenless-companion/zzz/formula-ui'
-import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import {
   type ComponentProps,
@@ -24,7 +18,6 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import { AgentHead } from './AgentHead'
 import { endAtWindow } from './endAtWindow'
 import { UndoEquip } from './Optimize/EquipSession'
@@ -32,7 +25,12 @@ import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
 import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { TrackGoal } from './OptTargetRow/TrackGoal'
-import { type OptimizeTab, panelId, tabId } from './optimizeSections'
+import {
+  type OptimizeTab,
+  panelId,
+  type SetupSection,
+  tabId,
+} from './optimizeSections'
 import { EditorSheets } from './SettingRow'
 import { SetupProvider } from './SetupProvider'
 import { AgentRows, SetupRows } from './SetupRows'
@@ -66,7 +64,7 @@ export function CharacterOptDisplay({
   /** The button that starts a search, and why the last one stopped. */
   search: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const { key } = useCharacterContext()!
   const [edited, setEdited] = useState<CharacterKey>()
@@ -191,42 +189,12 @@ function VisitedPanel({
   )
 }
 
-/** An empty inventory is known even before the phone loads search settings. */
-function SetupInventory() {
-  const { database } = useDatabaseContext()
-  const discs = useDataManagerSize(database.discs)
-  const wengines = useDataManagerSize(database.wengines)
-  const { t } = useTranslation('page_optimize')
-  if (discs && wengines) return null
-  return (
-    <div role="status" className="space-y-2 border-b py-3">
-      {!wengines && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p>{t('emptyWengines')}</p>
-          <Button asChild variant="outline" className="h-11">
-            <Link to="/wengines">{t('wengineInventory')}</Link>
-          </Button>
-        </div>
-      )}
-      {!discs && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p>{t('noDiscs')}</p>
-          <Button asChild variant="outline" className="h-11">
-            <Link to="/discs">{t('discInventory')}</Link>
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** The setup is always the Agent's own, also while the search uses another. */
 function OwnSetup({ wide }: { wide: boolean }) {
   const { t } = useTranslation('page_optimize')
   const searchSetup = useSetupSnapshot()
   const children = (
     <>
-      {!wide && <SetupInventory />}
       <TargetTile />
       {wide && (
         <div className="flex items-center justify-between gap-3 pt-2 pb-1">

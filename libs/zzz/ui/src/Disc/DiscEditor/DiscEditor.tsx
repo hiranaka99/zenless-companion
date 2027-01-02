@@ -10,6 +10,8 @@ import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
+import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
 import {
   type IDisc,
   type ISubstat,
@@ -33,9 +35,7 @@ import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
 import { ChoiceButton } from '../../Components/ChoiceButton'
 import { FilterField } from '../../Components/FilterToggles'
-import { GearAlert } from '../../Components/GearAlert'
 import { GearDialog } from '../../Components/GearDialog'
-import { GearMenu } from '../../Components/GearMenu'
 import { GearMoveOutlet, useGearMoves } from '../../GearMove'
 import { DiscCardObj } from '../DiscCard'
 import { DiscSetSelect } from '../DiscSetPicker'
@@ -513,7 +513,7 @@ export function DiscEditorBody({
               <>
                 <div className="flex flex-wrap gap-x-6 gap-y-5">
                   <FilterField label={t('editor.rarity')}>
-                    <GearMenu
+                    <MenuButton
                       value={rarity}
                       onSelect={(rarity) => setDisc({ rarity })}
                       choices={allDiscRarityKeys.map((value) => ({
@@ -525,7 +525,7 @@ export function DiscEditorBody({
                       className="w-20"
                     >
                       {rarity}
-                    </GearMenu>
+                    </MenuButton>
                   </FilterField>
                   <FilterField label={t('editor.level')}>
                     <div className="flex flex-wrap gap-2">
@@ -613,9 +613,9 @@ export function DiscEditorBody({
                 </div>
               </FilterField>
               {hasErrors && (
-                <GearAlert tone="error" className="whitespace-pre-line">
+                <Notice tone="error" className="whitespace-pre-line">
                   {errors.join('\n')}
-                </GearAlert>
+                </Notice>
               )}
               <FilterField label={t('gear.owner')}>
                 <div className="flex w-full items-center gap-2">
@@ -655,9 +655,9 @@ export function DiscEditorBody({
               )}
             >
               {chooseCopy && (
-                <GearAlert tone="warning">
+                <Notice tone="warning">
                   <p className="mb-2">{t('editor.scan.ambiguous')}</p>
-                  <GearMenu
+                  <MenuButton
                     aria-label={t('editor.scan.chooseCopy')}
                     value={prev?.id}
                     choices={matches.map((copy) => ({
@@ -669,8 +669,8 @@ export function DiscEditorBody({
                     }
                   >
                     {prev ? copyLabel(prev) : t('editor.scan.chooseCopy')}
-                  </GearMenu>
-                </GearAlert>
+                  </MenuButton>
+                </Notice>
               )}
               <DiscScanPanel
                 uploadLabel={t('editor.uploadBtn')}
@@ -691,7 +691,7 @@ export function DiscEditorBody({
                 onClearQueue={stopScanning}
               />
               {scanError && (
-                <GearAlert
+                <Notice
                   tone="error"
                   action={
                     scanError === 'load' && (
@@ -710,12 +710,12 @@ export function DiscEditorBody({
                       ? 'editor.scanLoadFailed'
                       : 'editor.scanFailed'
                   )}
-                </GearAlert>
+                </Notice>
               )}
               {!!texts?.length && (
-                <GearAlert tone="warning" className="whitespace-pre-line">
+                <Notice tone="warning" className="whitespace-pre-line">
                   {texts.join('\n')}
-                </GearAlert>
+                </Notice>
               )}
             </div>
           )}

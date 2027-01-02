@@ -29,6 +29,19 @@ export type PinnedResult =
         | 'partial'
     }
 
+/** What a build search for one disc shows, also while it waits or has no result. */
+export type PinnedState =
+  | PinnedResult
+  | {
+      status:
+        | 'queued'
+        | 'paused'
+        | 'running'
+        | 'failed'
+        | 'unavailable'
+        | 'canceled'
+    }
+
 /** A trial replaces an entire slot, so check the copy against the original
  * eligible pool first. Never pin an ineligible disc or one of its twins. */
 export async function findPinnedBuild(

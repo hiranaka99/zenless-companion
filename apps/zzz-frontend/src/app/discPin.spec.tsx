@@ -1,9 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
-  createOptConfig,
   goalSetup,
-  initialOptConfig,
   initialWengine,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -14,7 +12,12 @@ import { Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc, addSearchDiscs, expandUnmatchedDiscs } from './gearTestUtils'
+import {
+  addDisc,
+  addSearchDiscs,
+  expandUnmatchedDiscs,
+  setupStatTarget,
+} from './gearTestUtils'
 
 async function expandDiscs() {
   await screen.findByRole('heading', { name: /^Disc Review ·/ })
@@ -30,19 +33,8 @@ function inventory() {
   vi.stubGlobal('Worker', SolverWorker)
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Anby'] })
-  db.chars.getOrCreate('Anby')
-  createOptConfig(db, 'Anby')
-  const config = db.teams.get('Anby')!.teammates[0].optConfigId!
-  db.optConfigs.set(config, { ...initialOptConfig(), useEquipped: true })
-  db.teams.setTargetHit('Anby', { sheet: 'stat', name: 'pen', dim: 'final' })
-  const discIds = addSearchDiscs(db, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    4: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
+  const config = setupStatTarget(db, 'Anby', 'pen', { useEquipped: true })
+  const discIds = addSearchDiscs(db, 'Anby')
   const wengineId = db.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',

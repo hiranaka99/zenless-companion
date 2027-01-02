@@ -109,25 +109,30 @@ function identity(c: Omit<Override, 'value'>) {
   return `${c.agent}/${c.equipment ?? c.agent}/${c.name}`
 }
 
-// ZZZ 3.4, HakushinData c89ce79. The default incoming Agent stays fixed
-// when evaluating other members' hits. Saved rows already have destinations.
+/** Effects for the Agent who enters. ZZZ 3.4, HakushinData c89ce79: */
 // character/1311.json#L1763, character/1131.json#L1855, equipment/32800.json#L4
+const entrantEffects = new Set([
+  'AstraYao/graceful_andante',
+  'Soukaku/flyTheFlag',
+  'AstralVoice/astral',
+])
+
+// The default incoming Agent stays fixed when evaluating other members' hits.
+// Saved rows already have destinations.
 function recipients(
   c: Override,
   anchor: CharacterKey
 ): (CharacterKey | null)[] {
   const entrant = c.recipient ?? anchor
-  switch (`${c.equipment ?? c.agent}/${c.name}`) {
-    case 'AstraYao/graceful_andante':
-      return [...new Set([c.agent, entrant])]
-    case 'Soukaku/flyTheFlag':
-    case 'AstralVoice/astral':
-      return [entrant]
-    default:
-      if (c.recipient)
-        throw new Error('This effect does not support a recipient.')
-      return [null]
+  const effect = `${c.equipment ?? c.agent}/${c.name}`
+  if (!entrantEffects.has(effect)) {
+    if (c.recipient)
+      throw new Error('This effect does not support a recipient.')
+    return [null]
   }
+  return effect === 'AstraYao/graceful_andante'
+    ? [...new Set([c.agent, entrant])]
+    : [entrant]
 }
 
 export function applyCombatPreset(
@@ -264,11 +269,7 @@ export function applyCombatPreset(
   if (
     conditionals.some(
       (c) =>
-        c.condValue &&
-        !c.dst &&
-        ((c.sheet === 'AstralVoice' && c.condKey === 'astral') ||
-          (c.sheet === 'AstraYao' && c.condKey === 'graceful_andante') ||
-          (c.sheet === 'Soukaku' && c.condKey === 'flyTheFlag'))
+        c.condValue && !c.dst && entrantEffects.has(`${c.sheet}/${c.condKey}`)
     )
   )
     warnings.push(

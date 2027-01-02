@@ -398,7 +398,7 @@ function mergeDiscs(
 }
 
 // Inventory matching can choose an ID for storage even when the file can't
-// say which identical copy changed. Keep decisions if the whole group remains,
+// say which identical copy changed. Keep reviews if the whole group remains,
 // including when more identical copies arrive. Reserve native IDs first.
 function ambiguousCopies(
   discs: DiscDataManager,

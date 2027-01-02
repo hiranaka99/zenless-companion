@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { seed } from './seed.mjs'
+import { openWith, seed } from './seed.mjs'
 import { trackAnby } from './track-goal.mjs'
 
 const goal = {
@@ -17,22 +17,17 @@ const agents = ['Anby', 'Nicole', 'Ellen']
 
 /** Opens Plan with a plan for each of three Agents. */
 export async function openPlans(page: Page) {
-  await page.evaluate(
-    (entries) => {
-      localStorage.clear()
-      for (const [key, value] of Object.entries(entries))
-        localStorage.setItem(key, JSON.stringify(value))
-      window.location.hash = '/plan'
-    },
+  await openWith(
+    page,
     {
       ...seed,
       zzz_plans: {
         plans: agents.map((agent) => ({ agent, ...goal })),
         unknown: [],
       },
-    }
+    },
+    '/plan'
   )
-  await page.reload()
   await expect(page.getByRole('button', { name: /^Move / })).toHaveCount(3)
 }
 

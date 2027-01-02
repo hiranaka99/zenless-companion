@@ -15,6 +15,8 @@ export function useDraft(
 ) {
   const [value, setValue] = useState(saved)
   const [shown, setShown] = useState(saved)
+  // Not in an effect, which could overwrite an edit made right after the field
+  // appears (#447).
   if (shown !== saved) {
     setShown(saved)
     setValue(saved)

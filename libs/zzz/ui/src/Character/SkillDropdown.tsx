@@ -37,7 +37,7 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey | 'core' }) {
         label: level,
       }))}
     >
-      <span className="mr-auto">{t(skillKey, { level })}</span>
+      {t(skillKey, { level })}
     </MenuButton>
   )
   return skillKey === 'core' ? (

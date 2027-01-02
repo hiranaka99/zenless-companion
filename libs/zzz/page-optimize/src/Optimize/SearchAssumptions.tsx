@@ -21,9 +21,12 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { type ReactNode, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bangbooText, countConditionals, stunnedText } from '../assumptions'
-import { openHitMode } from '../optimizeSections'
+import {
+  openHitMode,
+  openSetting,
+  type SetupSection,
+} from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
-import { openSetting } from './settings'
 
 /**
  * What the next search takes for granted. Each part opens its control, as they
@@ -47,7 +50,7 @@ export function SearchAssumptions({
   wengineConditionals: boolean
   /** Whether the eligible discs can complete a 4p set with some. */
   setConditionals: boolean
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
   openSetConditionals: () => void
   /** Opens the list of several hits, where each one has its Stunned state. */
   openHits: () => void

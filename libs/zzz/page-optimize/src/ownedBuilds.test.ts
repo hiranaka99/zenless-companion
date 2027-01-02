@@ -1,9 +1,5 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
-import {
   hitGoalSetup,
   initialOptConfig,
   initialWengine,
@@ -13,6 +9,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { wearFullSet } from '../../../../tools/testing/wearFullSet'
 import { findOwnedBuilds } from './ownedBuilds'
 
 afterEach(() => {
@@ -49,19 +46,7 @@ it('matches exhaustive equipped scores at the exact minimum and excludes protect
   }
   const engine = initialWengine('DemaraBatteryMarkII')
   const engines = [db.wengines.new(engine), db.wengines.new(engine)]
-  const ids = allDiscSlotKeys.map((slotKey) =>
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Anby',
-      lock: false,
-      trash: false,
-      substats: [],
-    })
-  )
+  const ids = wearFullSet(db, 'Anby')
   const other = db.discs.new({
     ...db.discs.get(ids[1])!,
     level: 0,
@@ -120,18 +105,7 @@ it('keeps every hit of a mixed target even when dropping its W-Engine would rais
     location: 'Billy',
   })
   db.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  for (const slotKey of allDiscSlotKeys)
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Billy',
-      lock: false,
-      trash: false,
-      substats: [],
-    })
+  wearFullSet(db, 'Billy')
   expect(
     db.teams.setTargetHits('Billy', [
       {
@@ -205,19 +179,7 @@ it('uses a teammate’s saved fight for both Stunned states but only searches th
     ...initialWengine('BashfulDemon'),
     location: 'Soukaku',
   })
-  const discs = allDiscSlotKeys.map((slotKey) =>
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Soukaku',
-      lock: false,
-      trash: false,
-      substats: [],
-    })
-  )
+  const discs = wearFullSet(db, 'Soukaku')
   const score = (await calculateAgent(db, 'Ellen'))!.value!
   const goal = {
     agent: 'Soukaku' as const,

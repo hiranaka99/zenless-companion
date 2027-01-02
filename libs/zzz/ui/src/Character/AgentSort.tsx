@@ -1,46 +1,20 @@
-import { Button } from '@zenless-companion/zzz/kit/button'
-import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
-import { ArrowDownWideNarrowIcon, ArrowUpNarrowWideIcon } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import type { ComponentProps } from 'react'
+import { SortControl } from '../Components/SortControl'
 import { type CharacterSortKey, characterSortKeys } from './CharacterSort'
 
-export function AgentSort({
-  value,
-  onChange,
-  ascending,
-  onChangeAsc,
-}: {
-  value: CharacterSortKey
-  onChange: (value: CharacterSortKey) => void
-  ascending: boolean
-  onChangeAsc: (ascending: boolean) => void
-}) {
-  const { t } = useTranslation('ui')
-  const direction = ascending
-    ? t('ascending', 'Ascending')
-    : t('descending', 'Descending')
+export function AgentSort(
+  props: Pick<
+    ComponentProps<typeof SortControl<CharacterSortKey>>,
+    'value' | 'onChange' | 'ascending' | 'onChangeAsc'
+  >
+) {
   return (
-    <div className="flex gap-1">
-      <MenuButton
-        className="h-11 md:h-9"
-        value={value}
-        onSelect={onChange}
-        choices={characterSortKeys.map((key) => ({
-          value: key,
-          label: t(`sortMap.${key}`),
-        }))}
-      >
-        {t(`sortMap.${value}`)}
-      </MenuButton>
-      <Button
-        variant="outline"
-        title={direction}
-        aria-label={direction}
-        onClick={() => onChangeAsc(!ascending)}
-        className="size-11 md:size-9"
-      >
-        {ascending ? <ArrowUpNarrowWideIcon /> : <ArrowDownWideNarrowIcon />}
-      </Button>
-    </div>
+    <SortControl
+      {...props}
+      sortKeys={characterSortKeys}
+      variant="outline"
+      // As tall as the other controls in its row on a phone.
+      buttonClassName="max-md:h-11 max-md:min-w-11"
+    />
   )
 }

@@ -36,14 +36,7 @@ async function setup() {
   const { database, configId } = setupAnby({ useEquipped: true })
   database.enableFormulaValidation(validation)
   targetTurboVolt(database)
-  const discIds = addSearchDiscs(database, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    4: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
+  const discIds = addSearchDiscs(database, 'Anby')
   const wengineId = database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',

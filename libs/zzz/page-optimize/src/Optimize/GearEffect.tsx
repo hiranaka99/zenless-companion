@@ -13,9 +13,9 @@ import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { openSetting } from '../optimizeSections'
 import { Notice } from './Notice'
 import { useSecondStat, useSecondStatLabel } from './SecondStat'
-import { openSetting } from './settings'
 
 type SearchedGear = Pick<BuildSolverArgs, 'target' | 'wengines' | 'discsBySlot'>
 

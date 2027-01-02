@@ -27,14 +27,7 @@ it('compares a broken set with the companion swap and withdraws the example if t
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const ids = addSearchDiscs(database, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    4: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
+  const ids = addSearchDiscs(database, 'Anby')
   database.discs.set(ids[1], {
     substats: [
       { key: 'hp_', upgrades: 3 },

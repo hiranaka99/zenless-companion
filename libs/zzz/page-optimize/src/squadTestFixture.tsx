@@ -1,29 +1,20 @@
 import { render, screen } from '@testing-library/react'
-import { TagContext } from '@zenless-companion/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
-  CharacterContext,
   DatabaseContext,
   useCharacter,
-  useTargetSetting,
   useTeam,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  CharCalcProvider,
-  ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
-  useSetConditionals,
   WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
 import { Suspense, useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
+import { SetupProvider } from './SetupProvider'
 import { TeammatesSection } from './Teammates'
 
 // Content that suspended shows before its effects subscribe to the squad, and a
@@ -40,33 +31,12 @@ function Squad({ main }: { main: CharacterKey }) {
   const character = useCharacter(main)!
   const team = useTeam(main)!
   const wengine = useWengine(character.equippedWengine)
-  const conditionals = useTargetSetting(main, 'conditionals')
-  const set = useSetConditionals(main)
   return (
-    <CharacterContext.Provider value={character}>
-      <TagContext.Provider value={{ src: main, dst: main, preset: 'preset0' }}>
-        <CharCalcProvider
-          character={character}
-          team={team}
-          wengineId={character.equippedWengine}
-          discIds={character.equippedDiscs}
-        >
-          <ResolvedOptTargetProvider team={team}>
-            <Score />
-            <ConditionalValuesContext.Provider value={conditionals}>
-              <SetConditionalContext.Provider
-                value={(sheet, condKey, src, dst, condValue) =>
-                  set([{ sheet, condKey, src, dst, condValue }])
-                }
-              >
-                {wengine && <WengineSheetDisplay wengine={wengine} />}
-                <TeammatesSection />
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </ResolvedOptTargetProvider>
-        </CharCalcProvider>
-      </TagContext.Provider>
-    </CharacterContext.Provider>
+    <SetupProvider character={character} team={team}>
+      <Score />
+      {wengine && <WengineSheetDisplay wengine={wengine} />}
+      <TeammatesSection />
+    </SetupProvider>
   )
 }
 

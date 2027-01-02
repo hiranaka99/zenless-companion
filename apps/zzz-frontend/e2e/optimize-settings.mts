@@ -1,18 +1,13 @@
 import { expect, type Page } from '@playwright/test'
-import { discs, seed } from './seed.mjs'
+import { discs, openWith, seed } from './seed.mjs'
 
 /** A notice above the page must not push the last settings out of reach. */
 export async function reachLastSetting(page: Page) {
-  await page.evaluate(
-    (entries) => {
-      localStorage.clear()
-      for (const [key, value] of Object.entries(entries))
-        localStorage.setItem(key, JSON.stringify(value))
-      window.location.hash = '/optimize/Anby'
-    },
-    { ...seed, zzz_disc_99: { ...discs[0], setKey: 'FromALaterVersion' } }
+  await openWith(
+    page,
+    { ...seed, zzz_disc_99: { ...discs[0], setKey: 'FromALaterVersion' } },
+    '/optimize/Anby'
   )
-  await page.reload()
   await expect(
     page.getByText(/^1 Drive Disc from a newer version/)
   ).toBeVisible()

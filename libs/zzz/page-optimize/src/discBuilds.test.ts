@@ -1,8 +1,5 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   hitGoalSetup,
   initialOptConfig,
@@ -13,6 +10,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { wearFullSet } from '../../../../tools/testing/wearFullSet'
 import { findDiscBuilds } from './discBuilds'
 import { findPinnedBuild, prepareGoalSearch } from './goalSearch'
 
@@ -35,19 +33,7 @@ async function inventory() {
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const ids = allDiscSlotKeys.map((slotKey) =>
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Anby',
-      lock: false,
-      trash: false,
-      substats: [],
-    })
-  )
+  const ids = wearFullSet(db, 'Anby')
   const substats = [
     { key: 'atk' as const, upgrades: 2 },
     { key: 'def' as const, upgrades: 2 },
@@ -104,6 +90,25 @@ async function inventory() {
   return { db, goal, candidate, scores, run, wengineId, ids }
 }
 
+/** Adds copies of a disc in another set that raise the target more. */
+function addStronger(
+  db: ZzzDatabase,
+  id: string,
+  setKey: DiscSetKey,
+  count: number
+) {
+  const disc = db.discs.get(id)!
+  for (let i = 0; i < count; i++)
+    db.discs.new({
+      ...disc,
+      setKey,
+      substats: [
+        { key: 'atk', upgrades: 5 },
+        ...disc.substats.slice(1).map((s) => ({ ...s, upgrades: 1 })),
+      ],
+    })
+}
+
 it('finds the set-completing swap at equality and holds its companions fixed across every roll', async () => {
   const { db, goal, candidate, scores, run, wengineId, ids } = await inventory()
   const before = structuredClone([
@@ -156,16 +161,7 @@ it('reports a tested copy without a usable build when a stat limit blocks every 
 
 it('keeps a set-completing copy on a bounded shortlist even behind stronger single swaps', async () => {
   const { db, run, candidate, scores } = await inventory()
-  const disc = db.discs.get(candidate)!
-  for (let i = 0; i < 8; i++)
-    db.discs.new({
-      ...disc,
-      setKey: 'AstralVoice',
-      substats: [
-        { key: 'atk', upgrades: 5 },
-        ...disc.substats.slice(1).map((s) => ({ ...s, upgrades: 1 })),
-      ],
-    })
+  addStronger(db, candidate, 'AstralVoice', 8)
   const result = (await run())!
   expect(result.tested.length).toBeLessThan(result.fixed.length)
   expect(result.companions).toContainEqual(
@@ -191,16 +187,7 @@ it('keeps a set-completing copy on a bounded shortlist even behind stronger sing
 it('screens out sets that cannot be completed before spending the shortlist on them', async () => {
   const { db, goal, candidate, run } = await inventory()
   goal.filters.setFilter2 = []
-  const disc = db.discs.get(candidate)!
-  for (let i = 0; i < 6; i++)
-    db.discs.new({
-      ...disc,
-      setKey: 'BranchBladeSong',
-      substats: [
-        { key: 'atk', upgrades: 5 },
-        ...disc.substats.slice(1).map((s) => ({ ...s, upgrades: 1 })),
-      ],
-    })
+  addStronger(db, candidate, 'BranchBladeSong', 6)
   const result = await run()
   expect(result?.tested).toEqual([candidate])
   expect(result?.companions[0].upgrade.meetsGoal).toBe(true)
@@ -243,16 +230,7 @@ it('also reconsiders losing a worn set when rainbow rules make that single swap 
   goal.filters.allowRainbow = true
   goal.filters.setFilter4 = []
   goal.filters.setFilter2 = []
-  const disc = db.discs.get(candidate)!
-  for (let i = 0; i < 6; i++)
-    db.discs.new({
-      ...disc,
-      setKey: 'AstralVoice',
-      substats: [
-        { key: 'atk', upgrades: 5 },
-        ...disc.substats.slice(1).map((s) => ({ ...s, upgrades: 1 })),
-      ],
-    })
+  addStronger(db, candidate, 'AstralVoice', 6)
   const result = await run()
   expect(result?.tested).toContain(candidate)
 })

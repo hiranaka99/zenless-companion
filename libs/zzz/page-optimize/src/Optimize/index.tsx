@@ -47,7 +47,9 @@ import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import {
   focusSearchControls,
+  openSetting,
   revealSearchFeedback,
+  type SetupSection,
   searchButtonId,
   searchFeedbackClass,
 } from '../optimizeSections'
@@ -75,17 +77,17 @@ import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { SettingRows } from './SearchSettings'
 import { compactCount, LongSearchWarning } from './SearchSize'
 import { EquippedSecondStat, useSecondStat } from './SecondStat'
-import { openSetting, useWorkers } from './settings'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useSearchedGear } from './useSearchedGear'
 import { WhatWouldHelp } from './WhatWouldHelp'
+import { useWorkers } from './workers'
 
 type OptimizeProps = {
   active: boolean
   wide: boolean
   targetRef: RefObject<OptTargetHandle | null>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }
 
 // Changing the target rerenders Results, but the filters follow their own inputs.

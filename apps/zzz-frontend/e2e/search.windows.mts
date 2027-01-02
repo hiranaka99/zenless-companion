@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { test as base } from './desktop.mjs'
-import { discs, seed } from './seed.mjs'
+import { discs, openWith, seed } from './seed.mjs'
 
 const inventory = { ...seed }
 // Keep only Thunder Metal in slots 1-3 so the top five include two distinct scores and ties.
@@ -19,12 +19,7 @@ inventory.zzz_optConfig_0 = {
 }
 
 async function prepare(page: Page, entries: typeof seed) {
-  await page.evaluate((data) => {
-    localStorage.clear()
-    for (const [key, value] of Object.entries(data))
-      localStorage.setItem(key, JSON.stringify(value))
-  }, entries)
-  await page.reload()
+  await openWith(page, entries)
   const portrait = page.locator('img[fetchpriority="high"]')
   await expect(portrait).toBeVisible()
   await portrait.evaluate((image: HTMLImageElement) => image.decode())

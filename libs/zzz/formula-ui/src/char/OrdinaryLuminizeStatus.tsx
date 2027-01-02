@@ -1,4 +1,3 @@
-import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   anomalySources,
   type Calculator,
@@ -81,21 +80,15 @@ export function OrdinaryLuminizeStatus({
   const { t } = useTranslation('char_Remielle')
   const calc = useZzzCalcContext()
   const { value: selected, set } = useSheetSettings(sheet)
-  const { agentName, agentOptions } = agentLabels(t)
+  const { agentName, missingAgent, agentOptions } = agentLabels(t)
   if (!calc) return null
   const { options, slots } = ordinaryStore(calc)
-  const missingName = (id: number) => {
-    const removed = anomalySources(allCharacterKeys).find(
-      (option) => option.id === id
-    )
-    return removed ? agentName(removed.key) : String(id)
-  }
   const individual = slots.some((slot) => selected(slot.name))
   const slotLabel = (slot: (typeof slots)[number]) =>
     t('voidflareSlot', { number: slot.number })
   const status = ({ id, source, available }: (typeof slots)[number]) => {
     if (!source) {
-      if (id) return t('voidflareRemoved', { agent: missingName(id) })
+      if (id) return t('voidflareRemoved', { agent: missingAgent(id).label })
       return t(options.length ? 'voidflareAmbiguous' : 'voidflareMissing')
     }
     const label = t('voidflareSourceLabel', {
@@ -108,7 +101,7 @@ export function OrdinaryLuminizeStatus({
     const value = selected(key)
     const missing =
       value && !options.some((option) => option.id === value)
-        ? { id: value, label: missingName(value) }
+        ? missingAgent(value)
         : undefined
     return (
       <SheetSelect

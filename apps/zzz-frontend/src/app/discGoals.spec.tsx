@@ -12,7 +12,7 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
+import { addDisc, expandUnmatchedDiscs, lastRollDisc } from './gearTestUtils'
 
 /** The row in Review while the guide stays the current view. */
 function reviewed() {
@@ -149,15 +149,7 @@ it('separates a reached minimum from improvement and drops a late result when th
   await screen.findByText(/No discs to review/)
   act(() => {
     // Same one-roll fixture as discAdvice.spec.tsx, with a threshold below today's PEN.
-    addDisc(db, '1', {
-      level: 12,
-      substats: [
-        { key: 'atk', upgrades: 2 },
-        { key: 'atk_', upgrades: 2 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'crit_', upgrades: 3 },
-      ],
-    })
+    addDisc(db, '1', lastRollDisc)
   })
   expandUnmatchedDiscs()
   const row = screen.getByRole('article')

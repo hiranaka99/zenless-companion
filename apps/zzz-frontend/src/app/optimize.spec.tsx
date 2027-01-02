@@ -33,8 +33,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 /** The rows of the Agent's setup, in reading order */
 const setupRows = () =>
-  [...document.querySelectorAll('[id^="opt-section-"]')].map(({ id }) =>
-    id.replace('opt-section-', '')
+  [...document.querySelectorAll('[id^="opt-setting-"]')].map(({ id }) =>
+    id.replace('opt-setting-', '')
   )
 
 it('clears both legacy and squad teammate toggles in one team update', async () => {

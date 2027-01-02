@@ -42,7 +42,7 @@ export {
   slotCopyHeader,
 } from './slotCopy'
 export { revisionKey } from './slotKeys'
-export { getSlotSummary, type SlotSummary } from './slotSummary'
+export { getSlotSummary, type SlotSummary, slotSummaryOf } from './slotSummary'
 export { type TargetAgentIssue, targetAgentIssue } from './targetAgent'
 export { isUntouched } from './untouched'
 export { importZOOD, prepareZOODPreview, previewZOOD } from './upload'

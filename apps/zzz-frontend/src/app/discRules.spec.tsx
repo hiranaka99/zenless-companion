@@ -1,15 +1,15 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import {
-  createOptConfig,
-  type DiscRule,
-  initialOptConfig,
-  ZzzDatabase,
-} from '@zenless-companion/zzz/db'
+import { type DiscRule, ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
+import {
+  addDisc,
+  expandUnmatchedDiscs,
+  lastRollDisc,
+  setupStatTarget,
+} from './gearTestUtils'
 
 const rule: DiscRule = {
   agent: 'Ellen',
@@ -217,11 +217,7 @@ it('uses the fourth-stat average in the preview and saved rule while showing the
     guides: { Ellen: { sets: ['SwingJazz'], useful: ['atk_'] } },
     rules: [{ ...rule, required: [], starting: 0, chance: 12 }],
   })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   addDisc(db, '1', { location: 'Ellen' })
   const substats = [
     { key: 'atk', upgrades: 1 },
@@ -269,11 +265,7 @@ it('uses the fourth-stat average in the preview and saved rule while showing the
 it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   addDisc(db, '1', { location: 'Ellen' })
   renderPage(db, {
     route: '/discs?view=review',
@@ -284,15 +276,7 @@ it('previews a named rule against measured odds without inferring the starting l
   // Same synthetic PEN comparison as discAdvice.spec. One of four possible
   // final rolls beats the equipped build under the solver's equal-odds model.
   act(() => {
-    addDisc(db, '1', {
-      level: 12,
-      substats: [
-        { key: 'atk', upgrades: 2 },
-        { key: 'atk_', upgrades: 2 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'crit_', upgrades: 3 },
-      ],
-    })
+    addDisc(db, '1', lastRollDisc)
   })
   const row = await screen.findByRole('article')
   await within(row).findByText(/25% chance to beat/)

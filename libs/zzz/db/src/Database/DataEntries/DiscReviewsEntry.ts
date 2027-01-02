@@ -10,12 +10,11 @@ import {
 } from '../DataManagers/discMatching'
 import type { ImportResult } from '../exim'
 
-export const reviewDecisions = ['keep', 'level', 'later', 'reviewed'] as const
-const reviewed = z.object({
+const observed = z.object({
   level: z.number().int().nonnegative(),
   substats: z.array(substatSchema),
 })
-function isEnhancement(before: z.infer<typeof reviewed>, disc: ICachedDisc) {
+function isEnhancement(before: z.infer<typeof observed>, disc: ICachedDisc) {
   return (
     disc.level > before.level &&
     before.substats.every((s) =>
@@ -26,10 +25,6 @@ function isEnhancement(before: z.infer<typeof reviewed>, disc: ICachedDisc) {
   )
 }
 
-const choice = z.object({
-  decision: z.enum(reviewDecisions).optional(),
-  lastReviewed: reviewed.optional(),
-})
 // Even an identical drop can reuse a deleted ID within the same clock tick.
 // Preview and commit can reproduce the same sequence with a shared clock.
 function nextCopyId(lastCopy = 0) {
@@ -42,22 +37,19 @@ const reviewSchema = z.object({
   copyId,
   signature: z.string(),
   source: z.enum(['selected', 'new', 'upgraded', 'ambiguous']),
-  ...choice.shape,
-  previous: choice.optional(),
-  // One observation per copy, independent of the last local decision.
-  preceding: reviewed.optional().catch(undefined),
+  // One observation per copy.
+  preceding: observed.optional().catch(undefined),
   // Only the keys seen at level zero survive beyond the preceding observation.
   startingKeys: z.array(z.enum(allDiscSubStatKeys)).optional().catch(undefined),
 })
 const section = z.object({ rows: z.array(reviewSchema), lastCopy: copyId })
 export type DiscReview = z.infer<typeof reviewSchema>
-export type ReviewDecision = (typeof reviewDecisions)[number]
 const flags = z.object({
   lock: z.boolean().optional(),
   trash: z.boolean().optional(),
 })
 // Only slot storage has a verified Live Import link. Never accept these
-// marks from a file, or export them with the portable review decisions.
+// marks from a file, or export them with the portable reviews.
 const historySchema = section.extend({
   started: z.boolean(),
   live: z.record(z.string(), flags).optional(),
@@ -118,7 +110,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     const rows = this.restoreRows(parsed.data.rows, result)
     const restored = new Set(rows.map((row) => row.id))
     for (const id of restored) this.changes.delete(id)
-    // Keep only this slot's verified marks. Files contain local decisions.
+    // Keep this slot's verified marks, which files don't contain.
     this.replace({
       ...this.data,
       started: true,
@@ -132,8 +124,8 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     zood[this.dataKey] = { rows: this.data.rows, lastCopy: this.data.lastCopy }
   }
   override importZOOD() {}
-  // The initial link is a baseline. Only previously reviewed local copies
-  // that still match can retain their decisions.
+  // The initial link is a baseline. Only local copies that
+  // still match stay listed.
   baseline(rows: DiscReview[]) {
     this.changes.clear()
     this.replace({
@@ -212,37 +204,6 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         ],
       })
   }
-  decide(id: string, decision: ReviewDecision) {
-    const disc = this.database.discs.get(id)
-    if (!disc) return
-    const { level, substats } = disc
-    this.replace({
-      ...this.data,
-      rows: this.data.rows.map((row) => {
-        if (row.id !== id || row.decision === decision) return row
-        const previous = {
-          decision: row.decision,
-          lastReviewed: row.lastReviewed,
-        }
-        return {
-          ...row,
-          decision,
-          lastReviewed: { level, substats },
-          previous: row.decision || row.lastReviewed ? previous : undefined,
-        }
-      }),
-    })
-  }
-  undo(id: string) {
-    this.replace({
-      ...this.data,
-      rows: this.data.rows.map((row) => {
-        if (row.id !== id || !row.decision) return row
-        const { decision, lastReviewed, previous, ...copy } = row
-        return { ...copy, ...previous }
-      }),
-    })
-  }
 
   // Coalesce all the writes of an upload or snapshot into one update.
   // A file can establish which stats survived without identifying the copy.
@@ -290,7 +251,6 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         copyId: upgraded && old ? old.copyId : lastCopy,
         signature: key,
         source: before === null ? 'ambiguous' : upgraded ? 'upgraded' : 'new',
-        lastReviewed: upgraded ? old?.lastReviewed : undefined,
         startingKeys: upgraded
           ? before.level === 0
             ? before.substats.flatMap(({ key, upgrades }) =>

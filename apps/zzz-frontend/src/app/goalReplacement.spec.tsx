@@ -1,33 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
-import * as validation from '@zenless-companion/zzz/formula/validation'
+import { hitGoalSetup } from '@zenless-companion/zzz/db'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { afterEach, expect, it, vi } from 'vitest'
-import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { addSearchDiscs } from './gearTestUtils'
-import { measurePenDisc } from './goalTestUtils'
-import { setupAnby, testApp } from './optimizeTestUtils'
+import { measurePenDisc, setupSlot4 } from './goalTestUtils'
+import { testApp } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
 it('shows the linked slot first, even if another slot needs fewer rolls', async () => {
   const app = await testApp()
-  vi.stubGlobal('Worker', SolverWorker)
-  const { database: db } = setupAnby({
-    slot4: ['atk_'],
-    setFilter4: ['AstralVoice'],
-    setFilter2: ['BloodwingNocturne'],
-  })
-  db.enableFormulaValidation(validation)
-  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
-  db.teams.setTargetHit('Anby', ref)
-  db.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
-    location: 'Anby',
-  })
-  const ids = addSearchDiscs(db)
-  db.discs.remove(ids[4])
+  const { db, ref } = setupSlot4()
   const { minimum, original } = await measurePenDisc(db)
   db.discs.new({ ...original, location: '' })
   // Replacing slot 4 costs all three existing PEN rolls. Other slots keep them.
@@ -47,25 +30,15 @@ it('shows the linked slot first, even if another slot needs fewer rolls', async 
 
 it('shows a read-only example in Plan and withdraws it when an unequipped copy meets the minimum', async () => {
   const app = await testApp()
-  vi.stubGlobal('Worker', SolverWorker)
-  const { database: db } = setupAnby({
-    slot4: ['atk_'],
-    setFilter4: ['AstralVoice'],
-    setFilter2: ['BloodwingNocturne'],
-  })
-  db.enableFormulaValidation(validation)
-  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
-  db.teams.setTargetHit('Anby', ref)
-  const engine = db.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
-    location: 'Anby',
-  })
-  const ids = addSearchDiscs(db, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    4: 'Anby',
-    6: 'Anby',
+  const { db, ref, engine, ids } = setupSlot4({
+    worn: {
+      1: 'Anby',
+      2: 'Anby',
+      3: 'Anby',
+      4: 'Anby',
+      6: 'Anby',
+    },
+    empty: false,
   })
   const { minimum, original } = await measurePenDisc(db)
   db.discs.set(ids[4], { location: 'Anby' })
@@ -102,27 +75,10 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
 
 it('withdraws a linked replacement as soon as a new upgrade plan closes the gap', async () => {
   const app = await testApp()
-  vi.stubGlobal('Worker', SolverWorker)
-  const { database: db } = setupAnby({
-    slot4: ['atk_'],
-    setFilter4: ['AstralVoice'],
-    setFilter2: ['BloodwingNocturne'],
+  const { db, ref } = setupSlot4({
+    stat: 'atk',
+    worn: 'Anby',
   })
-  db.enableFormulaValidation(validation)
-  const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
-  db.teams.setTargetHit('Anby', ref)
-  db.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
-    location: 'Anby',
-  })
-  const ids = addSearchDiscs(db, {
-    1: 'Anby',
-    2: 'Anby',
-    3: 'Anby',
-    5: 'Anby',
-    6: 'Anby',
-  })
-  db.discs.remove(ids[4])
   const minimum = (await calculateAgent(db, 'Anby'))!.value!
   const plan = { ...db.chars.get('Anby')!, agent: 'Anby' as const }
   // A new disc or the planned level should each be enough on their own.

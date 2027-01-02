@@ -9,7 +9,7 @@ import {
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
-import type { IDisc } from '@zenless-companion/zzz/schema'
+import { astralVoiceDisc } from './gearTestUtils'
 import Header from './Header'
 import { i18n, page } from './inventoryTestUtils'
 
@@ -22,28 +22,11 @@ function DiscsWithHeader() {
   )
 }
 
-// Synthetic copies of the spare in discInventory.spec.
-const disc: IDisc = {
-  setKey: 'AstralVoice',
-  rarity: 'S',
-  slotKey: '4',
-  mainStatKey: 'hp_',
-  level: 0,
-  substats: [
-    { key: 'atk_', upgrades: 1 },
-    { key: 'def_', upgrades: 1 },
-    { key: 'crit_', upgrades: 1 },
-  ],
-  location: '',
-  lock: false,
-  trash: false,
-}
-
 it('reviews copies separately, filters by source using the keyboard and preserves the Inventory selection', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
-  const first = db.discs.new({ ...disc, location: 'Anby' })
-  const second = db.discs.new(disc)
-  db.discs.new({ ...disc, setKey: 'SwingJazz' })
+  const first = db.discs.new({ ...astralVoiceDisc, location: 'Anby' })
+  const second = db.discs.new(astralVoiceDisc)
+  db.discs.new({ ...astralVoiceDisc, setKey: 'SwingJazz' })
   db.generatedBuildList.saveBuild({
     agent: 'Nicole',
     name: 'Jazz squad',
@@ -93,13 +76,11 @@ it('reviews copies separately, filters by source using the keyboard and preserve
     trash: false,
     location: 'Anby',
   })
-  // An old local decision must not hide a copy or suppress its source.
-  act(() => db.discReviews.decide(second, 'keep'))
   expect(spare.textContent).toContain('Selected')
   act(() => {
     db.discs.set(second, {
       level: 3,
-      substats: [...disc.substats, { key: 'pen', upgrades: 1 }],
+      substats: [...astralVoiceDisc.substats, { key: 'pen', upgrades: 1 }],
     })
   })
   const filter = screen.getByRole('combobox', { name: 'Show discs' })
@@ -153,7 +134,7 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   expect(await screen.findByText(/No discs to review/)).toBeTruthy()
   let id = ''
   act(() => {
-    id = db.discs.new(disc)
+    id = db.discs.new(astralVoiceDisc)
   })
   expect(screen.getByRole('article').textContent).toContain('New')
   open('Inventory')
@@ -172,7 +153,7 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   act(() => {
     db.discs.set(id, {
       level: 3,
-      substats: [...disc.substats, { key: 'pen', upgrades: 1 }],
+      substats: [...astralVoiceDisc.substats, { key: 'pen', upgrades: 1 }],
     })
   })
   rerender(page(db, <DiscsWithHeader />))

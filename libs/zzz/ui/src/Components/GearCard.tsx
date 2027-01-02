@@ -1,15 +1,13 @@
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
-import {
-  type CharacterKey,
-  type LocationKey,
-  type Raritykey,
-  type StatKey,
-  statKeyTextMap,
+import type {
+  CharacterKey,
+  LocationKey,
+  Raritykey,
+  StatKey,
 } from '@zenless-companion/zzz/consts'
 import { useKeepGear } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { cn } from 'cn'
 import { PencilIcon, ShieldIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
@@ -172,14 +170,13 @@ export function StatEntry({
   /** How many times the stat went up. Keeps room for it when 0. */
   upgrades?: number
 }) {
-  const name = statKeyTextMap[statKey] ?? statKey
   return (
     <div
       data-stat={statKey}
       className="flex min-w-0 items-baseline gap-1 rounded-sm"
     >
       <dt className="min-w-0 whitespace-normal text-muted-foreground">
-        <StatLabel statKey={statKey}>{name}</StatLabel>
+        <StatDisplay statKey={statKey} />
       </dt>
       <dd className="ml-auto flex whitespace-nowrap font-medium tabular-nums">
         {value}

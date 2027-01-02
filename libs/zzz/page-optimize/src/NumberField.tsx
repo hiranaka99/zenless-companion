@@ -14,6 +14,7 @@ export function NumberField({
   label,
   unit,
   className,
+  inputClassName,
   ...props
 }: {
   value: number
@@ -24,6 +25,7 @@ export function NumberField({
   /** Shown above the field. Use `aria-label` where its row names it. */
   label?: string
   unit?: string
+  inputClassName?: string
 } & Omit<
   ComponentProps<typeof Input>,
   'value' | 'onChange' | 'min' | 'max' | 'id'
@@ -63,7 +65,11 @@ export function NumberField({
               draft.onChange(event)
           }}
           onFocus={({ target }) => target.select()}
-          className={cn('h-11 text-right tabular-nums lg:h-9', unit && 'pr-7')}
+          className={cn(
+            'h-11 text-right tabular-nums lg:h-9',
+            unit && 'pr-7',
+            inputClassName
+          )}
         />
         {unit && (
           <span

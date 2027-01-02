@@ -32,7 +32,7 @@ import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
 import { InventoryNotice } from './InventoryNotice'
-import { useInventorySource } from './inventorySource'
+import { UpdateNotice, useInventorySource } from './inventorySource'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
 import { lazyPage, pageOf, renewFailedPages } from './pages'
@@ -193,6 +193,7 @@ function Content() {
         {t('skipToContent')}
       </Button>
       <Header />
+      {!demoMode && <UpdateNotice />}
       {/* Home reaches the edges of the window and sets its own margins. */}
       <main
         ref={main}

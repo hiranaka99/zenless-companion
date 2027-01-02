@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   hitGoalSetup,
   type LiveSnapshot,
@@ -83,9 +85,12 @@ it('opens one exact copy through rolls, and falls back on ID reuse', async () =>
     name: /Woodpecker Electro/,
   })
   const chosen = links[0]
+  const [discIcon, agentIcon] = within(chosen).getAllByAltText('')
+  expect(discIcon.getAttribute('src')).toBe(discDefIcon('WoodpeckerElectro'))
+  expect(agentIcon.getAttribute('src')).toBe(characterCircles.Billy)
   act(() => chosen.focus())
   expect(document.activeElement).toBe(chosen)
-  fireEvent.click(chosen)
+  fireEvent.click(agentIcon)
   const copy = await screen.findByRole('article', {
     name: /Woodpecker Electro/,
   })
@@ -217,14 +222,16 @@ it('explains an incomplete check without recommending a lock or leveling', async
   expect(summary.textContent).toContain('1 to assess')
   expect(summary.textContent).toContain('Profile checks incomplete')
   expect(summary.textContent).not.toMatch(/to lock|leveling candidate/)
-  fireEvent.click(within(summary).getByRole('link', { name: '1 to assess' }))
+  act(() => {
+    addDisc(db, '1')
+  })
+  fireEvent.click(within(summary).getByRole('link', { name: '2 to assess' }))
   expect(
-    await screen.findByRole('heading', { name: 'Incomplete checks · 1' })
+    await screen.findByRole('heading', { name: 'Incomplete checks · 2' })
   ).toBeTruthy()
   expect(screen.queryByText(/No current farming match/)).toBeNull()
-  expect((await screen.findByRole('article')).textContent).toContain(
-    'Profile checks incomplete'
-  )
+  for (const row of await screen.findAllByRole('article'))
+    expect(row.textContent).toContain('Profile checks incomplete')
 })
 
 it('keeps the focused copy reachable while new drops change the short list', async () => {
@@ -274,8 +281,13 @@ it('only requests a lock for a Watchlist rule and keeps leveling on game confirm
     })
   }
   report(2)
-  await screen.findByRole('link', { name: /Anby.*Consider/ })
-  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  const copyLink = await screen.findByRole('link', { name: /Anby.*Consider/ })
+  const queue = within(
+    screen.getByRole('region', { name: 'Discs to decide on' })
+  )
+  expect(queue.getByText('1 leveling candidate')).toBeTruthy()
+  expect(queue.getByRole('link')).toBe(copyLink)
+  expect(screen.queryByText('1 to lock')).toBeNull()
   act(() => {
     db.discFarming.set({
       rules: [
@@ -294,22 +306,25 @@ it('only requests a lock for a Watchlist rule and keeps leveling on game confirm
       ],
     })
   })
-  expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: /Anby.*Lock/ })).toBeTruthy()
+  expect(await screen.findByText('1 to lock')).toBeTruthy()
+  expect(queue.getByText('1 leveling candidate')).toBeTruthy()
+  expect(queue.getByRole('link')).toBe(copyLink)
+  expect(copyLink.textContent).toContain('Lock')
   act(() => {
     db.optConfigs.set(config, { allowRainbow: false })
   })
-  expect(screen.getByRole('link', { name: '1 to lock' })).toBeTruthy()
+  expect(screen.getByText('1 to lock')).toBeTruthy()
   report(3, true)
-  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  expect(screen.queryByText('1 to lock')).toBeNull()
   // A later snapshot omits the mark. The earlier report is all we know.
   report(4)
   expect(
     await screen.findByRole('link', { name: /Last reported as locked/ })
   ).toBeTruthy()
-  const leveling = screen.getByRole('link', { name: '1 leveling candidate' })
-  fireEvent.click(leveling)
+  expect(queue.getByText('1 leveling candidate')).toBeTruthy()
+  fireEvent.click(queue.getByRole('link'))
   expect(await screen.findByText(/Last reported as locked.*Anby/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Show all discs' })).toBeTruthy()
 })
 
 it('shows a pending copy on Home for a Plan goal alone, until the player opts out', async () => {

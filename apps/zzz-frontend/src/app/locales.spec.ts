@@ -34,44 +34,77 @@ it('keeps locale and display options distinct across repeated formatting', () =>
 const pages = {
   characters: {
     load: () => import('@zenless-companion/zzz/page-characters'),
-    texts: 'page_characters page_wengine sheet charNames_gen discNames_gen',
+    texts: [
+      'page_characters',
+      'page_wengine',
+      'sheet',
+      'charNames_gen',
+      'discNames_gen',
+    ],
   },
   discs: {
     load: () => import('@zenless-companion/zzz/page-discs'),
-    texts: 'disc page_characters discNames_gen statKey_gen',
+    texts: ['disc', 'page_characters', 'discNames_gen', 'statKey_gen'],
   },
   home: {
     load: () => import('@zenless-companion/zzz/page-home'),
-    texts: 'page_home charNames_gen',
+    texts: ['page_home', 'charNames_gen'],
   },
   inventory: {
     load: () => import('@zenless-companion/zzz/page-inventory'),
-    texts: 'page_inventory',
+    texts: ['page_inventory'],
   },
   optimize: {
     load: () => import('@zenless-companion/zzz/page-optimize'),
-    texts:
-      'page_optimize page_characters page_wengine disc sheet upgrades whatWouldHelp bangbooNames_gen',
+    texts: [
+      'page_optimize',
+      'page_characters',
+      'page_wengine',
+      'disc',
+      'sheet',
+      'upgrades',
+      'whatWouldHelp',
+      'bangbooNames_gen',
+    ],
   },
   plan: {
     load: () => import('@zenless-companion/zzz/page-plan'),
-    texts: 'page_plan charNames_gen discNames_gen wengineNames_gen',
+    texts: ['page_plan', 'charNames_gen', 'discNames_gen', 'wengineNames_gen'],
   },
   pulls: {
     load: () => import('@zenless-companion/zzz/page-pulls'),
-    texts: 'page_pulls charNames_gen wengineNames_gen',
+    texts: ['page_pulls', 'charNames_gen', 'wengineNames_gen'],
   },
   settings: {
     load: () => import('@zenless-companion/zzz/page-settings'),
-    texts: 'page_settings common charNames_gen discNames_gen statKey_gen',
+    texts: [
+      'page_settings',
+      'common',
+      'charNames_gen',
+      'discNames_gen',
+      'statKey_gen',
+    ],
   },
   squads: {
     load: () => import('@zenless-companion/zzz/page-squads'),
-    texts: 'page_squads bangbooNames_gen discNames_gen wengineNames_gen',
+    texts: [
+      'page_squads',
+      'bangbooNames_gen',
+      'discNames_gen',
+      'wengineNames_gen',
+    ],
+  },
+  endgame: {
+    load: () => import('@zenless-companion/zzz/page-squads/endgame'),
+    texts: ['page_squads'],
+  },
+  simulate: {
+    load: () => import('@zenless-companion/zzz/page-squads/simulate'),
+    texts: ['page_simulate', 'page_optimize', 'sheet'],
   },
   wengines: {
     load: () => import('@zenless-companion/zzz/page-wengines'),
-    texts: 'page_wengine disc charNames_gen wengineNames_gen',
+    texts: ['page_wengine', 'disc', 'charNames_gen', 'wengineNames_gen'],
   },
 }
 it.each(Object.entries(pages))(
@@ -80,9 +113,7 @@ it.each(Object.entries(pages))(
     vi.resetModules()
     await load()
     const { i18n } = await import('@zenless-companion/zzz/i18n')
-    expect(
-      texts.split(' ').filter((ns) => !i18n.hasLoadedNamespace(ns))
-    ).toEqual([])
+    expect(texts.filter((ns) => !i18n.hasLoadedNamespace(ns))).toEqual([])
   }
 )
 

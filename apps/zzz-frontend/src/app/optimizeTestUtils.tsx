@@ -44,7 +44,7 @@ import { testDatabaseContext } from '../../../../tools/testing/testDatabaseConte
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { Fetcher, login, stubFetcher } from './liveImportFetcher'
 
-// Game texts that the app fetches when a page needs them.
+// Other pages register the first two, and the app fetches the game texts.
 registerEnglish({
   page_home,
   page_plan,

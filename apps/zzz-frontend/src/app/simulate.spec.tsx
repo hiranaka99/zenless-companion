@@ -26,6 +26,7 @@ beforeEach(() => {
   registerEnglish({ char_Soldier11_gen })
   vi.stubGlobal('Worker', SolverWorker)
 })
+
 function setup(
   agents: CharacterKey[] = ['Soldier11', 'Norma', 'Lucy'],
   owned = agents

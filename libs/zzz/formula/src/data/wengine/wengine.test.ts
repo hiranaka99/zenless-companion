@@ -476,6 +476,7 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.enerRegen)).toBeCloseTo(0.64)
   })
 
+  // Phase 5: HakushinData `weapon/13006.json` (3.4, c89ce79)
   it.each([
     [{ enemyHpGE50: 1 }, 0.16],
     [{ enemyHpGE50: 1, enemyHpGE75: 1 }, 0.32],
@@ -543,6 +544,7 @@ describe('W-Engine sheets', () => {
     })
     expect(val(own.combat.atk_)).toBeCloseTo(0.128)
     expect(val(own.combat.anomProf)).toBeCloseTo(64)
+    // Phase 5: HakushinData `weapon/13128.json` (3.4, c89ce79)
     expect(val(own.combat.anomBuildup_)).toBeCloseTo(0.4)
   })
 
@@ -555,6 +557,7 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.dmg_.electric)).toBeCloseTo(0.32)
   })
 
+  // Phase 5: HakushinData `weapon/14126.json` (3.4, c89ce79)
   it.each([
     [2, 0],
     [3, 0.8],

@@ -27,6 +27,7 @@ vi.mock('@zenless-companion/zzz/formula-ui/upgrades', async (original) => {
 })
 
 beforeEach(() => void vi.mocked(upgrades.tryChanges).mockClear())
+
 const rolls = 'One more substat roll'
 
 /**

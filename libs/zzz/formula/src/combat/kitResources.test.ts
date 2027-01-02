@@ -127,7 +127,7 @@ it('opens strong attacks only after what leads to them', () => {
   ])
 })
 
-/** What a short generated fight uses, by the end of the names */
+/** What a generated fight uses, by the end of the names */
 const usesOf = async (key: CharacterKey, durationMs = 60000) => {
   await loadFormulaSheets([key], [], [], [])
   const { visits, unknownCosts } = generateSquadRotation(
@@ -155,7 +155,7 @@ it('ends the Burst Mode of Anton with his Energy', async () => {
 }, 60000)
 
 it('charges the strong attacks of Aria and Ellen', async () => {
-  // She charges too late for a shorter fight.
+  // Aria charges too late for a shorter fight.
   const aria = await usesOf('Aria', 120000)
   expect(aria.count(/^Aria\.EXSpecial/)).toBeGreaterThan(0)
   expect(aria.count(/EnhancedChargeAttack$/)).toBeGreaterThan(0)

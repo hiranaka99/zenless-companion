@@ -12,6 +12,3 @@ export function toDecimal(number: number, statKey: string) {
   if (statKey.endsWith('_')) return number / 100
   return number
 }
-export function fixFloat(val: number, precision = 100, factor = 1) {
-  return Math.round(val * precision) / (precision / factor)
-}

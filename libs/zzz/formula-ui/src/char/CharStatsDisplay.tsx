@@ -7,7 +7,7 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@zenless-companion/zzz/formula'
-import { listingJoinId, sameFormula } from '@zenless-companion/zzz/formula'
+import { sameFormula } from '@zenless-companion/zzz/formula'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { StatHighlightRules } from '@zenless-companion/zzz/ui/highlight'
 import { memo, useCallback, useMemo, useState } from 'react'
@@ -164,23 +164,10 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
     return dims
   }, [entry, reads, optRefs])
 
-  const readByJoinId = useMemo(
-    () => new Map(displayed.map(({ tag, read }) => [listingJoinId(tag), read])),
-    [displayed]
-  )
-
+  // Only asked for the tags in `fieldRefs`
   const getRead = useCallback(
-    (tag: Tag) => {
-      const key = listingJoinId(tag)
-      const read = readByJoinId.get(key)
-      if (!read) {
-        throw new Error(
-          `[zzz-formula-ui] CatalogFieldRow: missing read for ${key}`
-        )
-      }
-      return read
-    },
-    [readByJoinId]
+    (tag: Tag) => displayed.find((shown) => shown.tag === tag)!.read,
+    [displayed]
   )
 
   const sampleTag = displayed[0]?.tag

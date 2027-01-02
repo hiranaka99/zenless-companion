@@ -66,18 +66,13 @@ it('reports only Zenless databases in the storage breakdown and total', async ()
   expect(screen.queryByText(/almost full/)).toBeNull()
 })
 
-it('measures UTF-8 storage after render without allocating blobs or encoded copies', async () => {
-  // 16 bytes, including replacement characters for two unmatched surrogates.
-  localStorage.setItem('zzz_dbMeta', 'aé猫🎵\udc00\ud800'.repeat(65536))
-  const encode = vi.spyOn(TextEncoder.prototype, 'encode')
-  const blob = vi.fn(Blob)
-  vi.stubGlobal('Blob', blob)
+it('measures storage after render, in the UTF-16 units that the limit counts', async () => {
+  // Eight units
+  localStorage.setItem('zzz_dbMeta', 'aé猫🎵éaa'.repeat(65536))
   const reads = vi.spyOn(Storage.prototype, 'getItem')
   renderStorageUsage()
   expect(reads).not.toHaveBeenCalledWith('zzz_dbMeta')
-  expect(await screen.findByText('1.00 MB of 5 MB used')).toBeTruthy()
-  expect(blob).not.toHaveBeenCalled()
-  expect(encode.mock.calls.length).toBe(0)
+  expect(await screen.findByText('0.50 MB of 5 MB used')).toBeTruthy()
   // The total says it all for one database.
   expect(screen.queryByRole('table')).toBeNull()
 })

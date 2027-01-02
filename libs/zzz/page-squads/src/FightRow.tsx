@@ -6,7 +6,6 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { AttributeIcon } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { CircleAlertIcon } from 'lucide-react'
@@ -23,9 +22,6 @@ import {
 import { RecommendedTeams } from './RecommendedTeams'
 import type { Recommendations } from './recommendations'
 import { useNames } from './useNames'
-
-const attributeOf = (key: Parameters<typeof getCharacterMeta>[0]) =>
-  getCharacterMeta(key).attribute
 
 type FightProps = FightPlan & { place: RoomPlace }
 
@@ -211,7 +207,7 @@ function SquadFacts({
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const nameOf = usePlaceName(mode)
-  const matching = agentsMatching(squad.agents, place.fight, attributeOf)
+  const matching = agentsMatching(squad.agents, place.fight)
   const overlaps = overlapsOf(mode, places, place, squad, assignments)
   if (!matching.length && !overlaps.length) return null
   return (

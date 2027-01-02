@@ -130,8 +130,7 @@ export class DataManagerBase<
     key: CacheKey,
     valueOrFunc:
       | Partial<StorageValue>
-      | ((v: StorageValue) => Partial<StorageValue> | void | false),
-    notify = true
+      | ((v: StorageValue) => Partial<StorageValue> | void | false)
   ): boolean {
     // A preview can have a frozen record without a backing storage entry.
     // Update callbacks are allowed to mutate nested objects in their input.
@@ -152,7 +151,7 @@ export class DataManagerBase<
       this.trigger(key, 'invalid', value)
       return false
     }
-    return this.setValidated(key, validated, !old && notify ? 'new' : 'update')
+    return this.setValidated(key, validated, old ? 'update' : 'new')
   }
   protected setValidated(
     key: CacheKey,
@@ -211,12 +210,12 @@ export class DataManagerBase<
     this.cachedValues = undefined
     return rem
   }
-  remove(key: CacheKey, notify = true) {
+  remove(key: CacheKey) {
     const rem = this.uncache(key)
     if (!rem) return rem
     this.removeStorageEntry(key)
 
-    if (notify) this.trigger(key, 'remove', rem)
+    this.trigger(key, 'remove', rem)
     delete this.listeners[key]
     return rem
   }

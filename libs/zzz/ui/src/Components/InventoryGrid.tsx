@@ -391,7 +391,6 @@ export type InventoryTable = {
 export function ColumnHeading<Key extends string>({
   children,
   sort,
-  className,
 }: {
   children?: ReactNode
   sort?: {
@@ -400,7 +399,6 @@ export function ColumnHeading<Key extends string>({
     ascending: boolean
     onChange: (sort: { sortType: Key } | { ascending: boolean }) => void
   }
-  className?: string
 }) {
   const active = sort?.key === sort?.value
   const Icon = sort?.ascending ? ArrowUpIcon : ArrowDownIcon
@@ -414,7 +412,7 @@ export function ColumnHeading<Key extends string>({
             : 'descending'
           : undefined
       }
-      className={cn('text-left font-normal', className)}
+      className="text-left font-normal"
     >
       {sort ? (
         <button

@@ -483,21 +483,25 @@ function VsPinned({
   pinned: PinnedBuild
 }) {
   const { t } = useTranslation('page_optimize')
-  if (pinned.value === undefined)
-    // The scores of a search don't compare with a saved build's.
+  if (previous && pinned.value === undefined)
+    // The scores of an old search don't compare with a saved build's.
     return (
       <BuildCalculation
         fallback={<Skeleton aria-busy="true" className="h-5 w-36" />}
       >
-        <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
+        <CurrentScore pinned={pinned} now />
       </BuildCalculation>
     )
+  const base = pinned.value ?? pinned.currentValue
   return (
-    <Comparison
-      value={build.value}
-      base={pinned.value}
-      label={t('vsBuild', { name: pinned.name })}
-    />
+    base !== undefined &&
+    Number.isFinite(base) && (
+      <Comparison
+        value={build.value}
+        base={base}
+        label={t('vsBuild', { name: pinned.name })}
+      />
+    )
   )
 }
 
@@ -544,22 +548,14 @@ function SelectedBuild(props: ResultProps) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm empty:hidden">
-            {(multi || pinned) &&
-              baseValue !== undefined &&
+            {baseValue !== undefined &&
               plan?.slots.length !== 0 &&
-              build.value <= baseValue && (
+              ((!multi && !pinned) || build.value <= baseValue) && (
                 <GainOverGear value={build.value} base={baseValue} />
               )}
-            {!multi &&
-              (other ? (
-                <VsPinned build={build} pinned={other} previous={previous} />
-              ) : (
-                !pinned &&
-                baseValue !== undefined &&
-                plan?.slots.length !== 0 && (
-                  <GainOverGear value={build.value} base={baseValue} />
-                )
-              ))}
+            {!multi && other && (
+              <VsPinned build={build} pinned={other} previous={previous} />
+            )}
             {idleSet && <ResultSetConditionals setKey={idleSet} />}
           </div>
         </div>
@@ -846,6 +842,7 @@ function ResultRow({
   const detailsId = useId()
   const count = plan?.slots.length
   const recalculate = !!previous && !!plan && !!equippedValue
+  const recalculatePinned = !!previous && pinned && pinned.value === undefined
   const content = (
     // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot participate in the parent grid.
     <div role="group" aria-label={title} data-slot="build" className="contents">
@@ -947,8 +944,8 @@ function ResultRow({
                 ? t('results.vsBest')
                 : t('vsBuild', { name: pinned.name })}
             </span>
-            {pinned.value === undefined ? (
-              // The scores of a search don't compare with a saved build's.
+            {recalculatePinned ? (
+              // The scores of an old search don't compare with a saved build's.
               <LiveComparison
                 base={pinned.currentValue}
                 label={t('vsBuild', { name: pinned.name })}
@@ -956,7 +953,7 @@ function ResultRow({
             ) : (
               <ComparisonCell
                 value={build === pinned.build ? undefined : build.value}
-                base={pinned.value}
+                base={pinned.value ?? pinned.currentValue}
                 label={t('vsBuild', { name: pinned.name })}
               />
             )}
@@ -1005,7 +1002,12 @@ function ResultRow({
     </div>
   )
   return (
-    <BuildRow build={build} dim={dim} collapsed={!recalculate} pinned={pinned}>
+    <BuildRow
+      build={build}
+      dim={dim}
+      collapsed={!recalculate && !recalculatePinned}
+      pinned={pinned}
+    >
       {content}
     </BuildRow>
   )

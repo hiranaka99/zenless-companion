@@ -84,7 +84,6 @@ export function qualifyMappedLabel(
 /** Dev-only: log when a tag falls through to a raw q / stat key with no display mapping. */
 export function warnUnresolvedTagLabel(tag: Tag, label: string): void {
   if (!shouldShowDevComponents || !label) return
-  if (statKeyTextMap[label]) return
   console.error(
     '[zzz-formula-ui] Unresolved tag label: expected a mapped stat or sheet title',
     { tag, label }

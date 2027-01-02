@@ -9,10 +9,7 @@ import {
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
 import type { Tag } from '@zenless-companion/zzz/formula'
-import {
-  isAbilityDim,
-  registeredBuffEntryType,
-} from '@zenless-companion/zzz/formula'
+import { registeredBuffEntryType } from '@zenless-companion/zzz/formula'
 import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import {
@@ -49,10 +46,8 @@ export function TagLabel({
   tag: Tag
   showPercent?: boolean
 }) {
-  if (tag.name && tag.q && isAbilityDim(tag.q)) {
-    const label = namedAbilityDimLabel(tag)
-    if (label) return <span>{label}</span>
-  }
+  const label = namedAbilityDimLabel(tag)
+  if (label) return <span>{label}</span>
 
   const key = getTagLabel(tag)
   const mapped = statKeyTextMap[key]

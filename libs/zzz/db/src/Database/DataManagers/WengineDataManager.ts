@@ -87,13 +87,10 @@ export class WengineDataManager extends EquipmentDataManager<
     this.set(id, value)
     return id
   }
-  protected override removeCurrent(
-    id: string,
-    notify: boolean
-  ): ICachedWengine | undefined {
+  protected override removeCurrent(id: string): ICachedWengine | undefined {
     if (this.get(id))
       this.database.generatedBuildList.removeGear('wengines', id)
-    const wengine = super.removeCurrent(id, notify)
+    const wengine = super.removeCurrent(id)
     if (wengine?.location)
       this.database.chars.setEquippedWengine(wengine.location, '')
     return wengine

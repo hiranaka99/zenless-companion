@@ -1,10 +1,8 @@
 import { createContext, type ReactNode, useContext } from 'react'
 import type { Header } from '../types'
 
-export type DocumentHeading = 'h3' | 'h4' | 'h5' | 'h6'
-export const DocumentGroupContext = createContext<DocumentHeading | undefined>(
-  undefined
-)
+/** The level of the headings of documents. */
+export const DocumentHeadingContext = createContext<'h4' | 'h6'>('h6')
 
 export function HeaderDisplay({
   header: { icon, text },
@@ -14,7 +12,7 @@ export function HeaderDisplay({
   /** A control at the end of the line */
   children?: ReactNode
 }) {
-  const Heading = useContext(DocumentGroupContext) ?? 'h6'
+  const Heading = useContext(DocumentHeadingContext)
   return (
     <div className="flex min-h-8 items-center gap-2">
       {icon}

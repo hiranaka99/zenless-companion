@@ -8,31 +8,19 @@ import {
 } from '../../components/GearSheetSection'
 import { discUiSheets } from '../sheets'
 
-export function DiscSheetDisplay({
-  setKey,
-  fade2 = false,
-  fade4 = false,
-}: {
-  setKey: DiscSetKey
-  fade2?: boolean
-  fade4?: boolean
-}) {
+export function DiscSheetDisplay({ setKey }: { setKey: DiscSetKey }) {
   return (
     <GearSheetCard
       iconSrc={discDefIcon(setKey)}
       title={<DiscSetName setKey={setKey} />}
     >
       {Object.entries(discUiSheets[setKey]).map(([key, section]) => (
-        <div
+        <GearSheetSection
           key={key}
-          className={(key === '2' ? fade2 : fade4) ? 'opacity-70' : undefined}
-        >
-          <GearSheetSection
-            {...section}
-            documents={withoutPermanentStats(section.documents)}
-            collapse={key !== '2'}
-          />
-        </div>
+          {...section}
+          documents={withoutPermanentStats(section.documents)}
+          collapse={key !== '2'}
+        />
       ))}
     </GearSheetCard>
   )

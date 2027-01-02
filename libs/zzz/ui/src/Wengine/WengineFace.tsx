@@ -12,7 +12,6 @@ import {
   getWengineStats,
 } from '@zenless-companion/zzz/stats/wengine'
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearFace, rankText, StatEntry, StatList } from '../Components/GearCard'
 import { WengineTooltip } from '../GameTooltip'
@@ -72,14 +71,11 @@ export function WengineFace({
   wengine,
   nameArt = false,
   hideMaxLevel = false,
-  meta,
 }: {
   wengine: Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
   /** Gives the image the W-Engine's name. */
   nameArt?: boolean
   hideMaxLevel?: boolean
-  /** Follows the Phase. */
-  meta?: ReactNode
 }) {
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen', 'disc'])
   const { key, level, phase } = wengine
@@ -105,7 +101,6 @@ export function WengineFace({
             <span className="whitespace-nowrap">
               {t('ui:phase', { value: phase })}
             </span>
-            {meta}
           </>
         }
         mainStatKey={mainKey}

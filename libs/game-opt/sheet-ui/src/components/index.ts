@@ -1,4 +1,5 @@
 export * from './ConditionalDisplay'
 export * from './DocumentDisplay'
 export * from './FieldDisplay'
+export { DocumentHeadingContext } from './HeaderDisplay'
 export * from './NumberField'

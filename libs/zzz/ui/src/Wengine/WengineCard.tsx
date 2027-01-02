@@ -1,7 +1,5 @@
-import type { LocationKey } from '@zenless-companion/zzz/consts'
 import { useWengine } from '@zenless-companion/zzz/db-ui'
-import type { IWengine } from '@zenless-companion/zzz/schema'
-import { type JSX, memo } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { GearCard, GearEditButton } from '../Components/GearCard'
@@ -19,62 +17,35 @@ export const WengineCard = memo(function WengineCard({
   onClick?: (id: string) => void
   hideOwner?: boolean
 }) {
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { moveWengine } = useGearMoves()
   const wengine = useWengine(wengineId)
   if (!wengine) return null
-  return (
-    <WengineCardObj
-      wengine={wengine}
-      onEdit={onEdit && (() => onEdit(wengineId))}
-      setLocation={
-        hideOwner ? undefined : (location) => moveWengine(wengineId, location)
-      }
-      onClick={onClick && (() => onClick(wengineId))}
-    />
-  )
-})
-export function WengineCardObj({
-  wengine,
-  onClick,
-  onEdit,
-  setLocation,
-  extraButtons,
-}: {
-  wengine: IWengine
-  onClick?: () => void
-  onEdit?: () => void
-  setLocation?: (lk: LocationKey) => void
-  extraButtons?: JSX.Element
-}) {
-  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { key, level, phase, location } = wengine
   const copy = { name: t(`wengineNames_gen:${key}`), level, phase }
-
   return (
     <GearCard
-      location={setLocation ? location : ''}
-      onClick={onClick}
+      location={hideOwner ? '' : location}
+      onClick={onClick && (() => onClick(wengineId))}
       ownerControl={
-        setLocation && (
+        !hideOwner && (
           <LocationAutocomplete
             aria-label={t('card.owner', copy)}
             locKey={location}
-            setLocKey={setLocation}
+            setLocKey={(location) => moveWengine(wengineId, location)}
           />
         )
       }
       actions={
-        (onEdit || extraButtons) && (
-          <>
-            {onEdit && (
-              <GearEditButton label={t('card.edit', copy)} onEdit={onEdit} />
-            )}
-            {extraButtons}
-          </>
+        onEdit && (
+          <GearEditButton
+            label={t('card.edit', copy)}
+            onEdit={() => onEdit(wengineId)}
+          />
         )
       }
     >
       <WengineFace wengine={wengine} />
     </GearCard>
   )
-}
+})

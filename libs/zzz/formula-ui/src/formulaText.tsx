@@ -169,17 +169,12 @@ function format(
       break
     case 'max':
     case 'min':
-      {
-        const { head, joiner, end } = details[op]
-        prec = details[op].prec
-        formula = (
-          <span>
-            {head}
-            {joined(getString(ops, details[op].argPrec), joiner)}
-            {end}
-          </span>
-        )
-      }
+      // Arguments are comma-separated, so they never need their own parentheses
+      formula = (
+        <span>
+          {op}({joined(getString(ops, 0), ', ')})
+        </span>
+      )
       break
     case 'sumfrac': {
       const [dem] = getString(ops, 2)
@@ -339,21 +334,6 @@ function FormulaName({ tag }: { tag: Tag }) {
 const details = {
   sum: { prec: 1 },
   prod: { prec: 2 },
-  // Arguments are comma-separated, so they never need their own parentheses
-  max: {
-    head: 'max(',
-    joiner: ', ',
-    end: ')',
-    prec: Number.POSITIVE_INFINITY,
-    argPrec: 0,
-  },
-  min: {
-    head: 'min(',
-    joiner: ', ',
-    end: ')',
-    prec: Number.POSITIVE_INFINITY,
-    argPrec: 0,
-  },
 } as const
 
 function joined(nodes: ReactNode[], joiner: string): ReactNode {

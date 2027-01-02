@@ -20,7 +20,6 @@ import {
   createContext,
   memo,
   type ReactNode,
-  type Ref,
   useCallback,
   useContext,
   useId,
@@ -579,18 +578,11 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
 })
 
 /** Stat rows. Their formula buttons are one tab stop, with arrow keys. */
-export function FieldDisplayList({
-  children,
-  ref,
-}: {
-  children?: ReactNode
-  ref?: Ref<HTMLUListElement>
-}) {
+export function FieldDisplayList({ children }: { children?: ReactNode }) {
   const [focus] = useState(() => new RovingFocus())
   return (
     <RovingFocusContext.Provider value={focus}>
       <ul
-        ref={ref}
         onKeyDown={moveRovingFocus}
         className="empty:hidden [&>li+li]:border-border/60 [&>li+li]:border-t"
       >

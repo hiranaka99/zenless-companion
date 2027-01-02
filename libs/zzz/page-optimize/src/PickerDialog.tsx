@@ -13,7 +13,6 @@ import { type ReactNode, useLayoutEffect, useRef } from 'react'
 export function PickerDialog({
   open,
   title,
-  description,
   closeLabel,
   onClose,
   onEscape = onClose,
@@ -23,8 +22,6 @@ export function PickerDialog({
 }: {
   open: boolean
   title: string
-  /** Shown below the title. */
-  description?: string
   closeLabel: string
   onClose: () => void
   onEscape?: () => void
@@ -63,11 +60,6 @@ export function PickerDialog({
             <DialogTitle className="font-display font-normal text-3xl text-heading leading-none">
               {title}
             </DialogTitle>
-            {description && (
-              <p className="mt-2 text-muted-foreground text-sm">
-                {description}
-              </p>
-            )}
           </div>
           <DialogClose asChild>
             <Button

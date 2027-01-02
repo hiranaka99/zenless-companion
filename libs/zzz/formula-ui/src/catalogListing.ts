@@ -1,4 +1,7 @@
-import type { Read } from '@zenless-companion/game-opt/engine'
+import type {
+  Calculator as BaseCalculator,
+  Read,
+} from '@zenless-companion/game-opt/engine'
 import { type CharacterKey, isWengineKey } from '@zenless-companion/zzz/consts'
 import type {
   Calculator,
@@ -27,7 +30,7 @@ export type CatalogJoinedRow = {
 
 /** Whether the build of `calc` lists a formula, such as its W-Engine's hit. */
 export function listsFormula(
-  calc: Calculator,
+  calc: BaseCalculator,
   tag: Parameters<typeof listingJoinId>[0]
 ): boolean {
   const id = listingJoinId(tag)
@@ -92,17 +95,12 @@ export function refFromJoinedRow(
   dim = reads.keys().next().value
 ): FormulaRef | undefined {
   if (!dim) return undefined
-  const nextBase: FormulaRef = {
+  return lookupFormulaRef({
     sheet: entry.sheet,
     name: entry.name,
     dim,
-  }
-  const liveAttribute = reads.get(dim)?.tag.attribute
-  const next: FormulaRef =
-    entry.overlays?.attribute && liveAttribute
-      ? { ...nextBase, attribute: liveAttribute }
-      : nextBase
-  return lookupFormulaRef(next)?.ref
+    attribute: reads.get(dim)?.tag.attribute ?? undefined,
+  })?.ref
 }
 
 /**

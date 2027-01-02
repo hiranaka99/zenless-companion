@@ -80,7 +80,7 @@ export function compare(db: ZzzDatabase, key: CharacterKey, pieces: string[]) {
   const slots = new Set<string>()
   for (const id of pieces) {
     const item = db.discs.get(id) ?? db.wengines.get(id)
-    if (!item || item.id !== id)
+    if (!item)
       throw new Error('Unknown inventory piece. Refresh your gear records.')
     const slot = slotOf(item)
     if (slots.has(slot)) throw new Error('Choose only one item per slot.')

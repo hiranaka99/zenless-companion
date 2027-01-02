@@ -262,13 +262,11 @@ function Outcomes({
   const worst = upgrade.kind === 'exact' ? upgrade.value : upgrade.worst
   return (
     <div className="space-y-1 tabular-nums">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <strong className="text-positive">
-          {goalRange
-            ? t('goalDiscs.goal', { chance: goalRange.text })
-            : t('goalDiscs.possible')}
-        </strong>
-      </div>
+      <strong className="block text-positive">
+        {goalRange
+          ? t('goalDiscs.goal', { chance: goalRange.text })
+          : t('goalDiscs.possible')}
+      </strong>
       {goalRange?.bestFourth && (
         <BestFourth goal stats={goalRange.bestFourth} />
       )}
@@ -280,19 +278,19 @@ function Outcomes({
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-x-3 text-muted-foreground">
-        {upgrade.kind === 'rolled' && best !== worst && (
-          <span>
-            {t('goalDiscs.average', { value: value(upgrade.average) })}
-          </span>
-        )}
-        {upgrade.kind === 'rolled' && (
+      {upgrade.kind === 'rolled' && (
+        <div className="flex flex-wrap gap-x-3 text-muted-foreground">
+          {best !== worst && (
+            <span>
+              {t('goalDiscs.average', { value: value(upgrade.average) })}
+            </span>
+          )}
           <span>
             {t(projected ? 'nextAction.plannedChange' : 'discBuilds.change')}{' '}
             <Gain value={upgrade.average} current={current} unit={unit} />
           </span>
-        )}
-      </div>
+        </div>
+      )}
       <p className="text-muted-foreground">
         {best === worst
           ? t('goalDiscs.exact', { value: value(best) })

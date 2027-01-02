@@ -120,13 +120,7 @@ function AbilityOptTargetLabel({
   useTranslation([`char_${tag.sheet}_gen`, 'sheet'])
   const dynamic = useDynamicAttribute(tag)
   const parts = abilityLabelParts(tag)
-  if (!parts) {
-    console.error(
-      '[zzz-formula-ui] AbilityOptTargetLabel: tag missing ability identity',
-      { tag }
-    )
-    return null
-  }
+  if (!parts) return null
 
   const variant = dynamic ?? tag.attribute
   const { skill, name } = parts
@@ -210,7 +204,7 @@ export function OptTargetCategorySectionHeader({
       headings={headings}
       title={
         <>
-          {icon && <ImgIcon src={icon} size={1.25} />}
+          <ImgIcon src={icon} size={1.25} />
           {skill ? st(`skills.${category}`) : talentSheetElementLabel(category)}
         </>
       }

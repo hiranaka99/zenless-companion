@@ -16,18 +16,8 @@ type WengineRawData = {
   WeaponType: Record<string, string>
   Name: string
   Desc3: string
-  BaseProperty: {
-    Name: 'Base ATK'
-    Name2: 'Base ATK'
-    Format: '{0:0.#}'
-    Value: 40
-  }
-  RandProperty: {
-    Name: 'ATK'
-    Name2: 'Percent ATK'
-    Format: '{0:0.#%}'
-    Value: 1000
-  }
+  BaseProperty: { Name: keyof typeof baseStatMap; Value: number }
+  RandProperty: { Name2: keyof typeof subStatMap; Value: number }
   /** By the level to upgrade from, starting at 0. */
   Level: Record<string, { Exp: number }>
   /** One group for each modification, such as `10:7200,101010:2|10:16800`. */

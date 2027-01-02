@@ -1,4 +1,6 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
@@ -45,6 +47,7 @@ function Summary() {
       : []
   })
   if (!pending.length) return null
+  const single = pending.length === 1
   const priority = (item: (typeof pending)[number]) =>
     discActions.indexOf(item.actions[0])
   pending.sort((a, b) => priority(a) - priority(b))
@@ -60,45 +63,63 @@ function Summary() {
       <details open>
         <summary className="cursor-pointer py-3 font-semibold text-base text-heading">
           {t('queue.title')}
+          {single && (
+            <span className="ms-4 inline-flex flex-wrap gap-x-4 font-normal text-muted-foreground text-sm">
+              {pending[0].actions.map((action) => (
+                <span key={action}>{t(`queue.${action}`, { count: 1 })}</span>
+              ))}
+            </span>
+          )}
         </summary>
-        <div className="flex flex-wrap gap-x-4">
-          {discActions.map((action) => {
-            const count = pending.filter((item) =>
-              item.actions.includes(action)
-            ).length
-            return (
-              count > 0 && (
-                <Link
-                  key={action}
-                  className={textLink}
-                  to={`/discs?view=review&filter=${action}`}
-                >
-                  {t(`queue.${action}`, { count })}
-                </Link>
+        {!single && (
+          <div className="flex flex-wrap gap-x-4 border-b pb-2">
+            {discActions.map((action) => {
+              const count = pending.filter((item) =>
+                item.actions.includes(action)
+              ).length
+              return (
+                count > 0 && (
+                  <Link
+                    key={action}
+                    className={textLink}
+                    to={`/discs?view=review&filter=${action}`}
+                  >
+                    {t(`queue.${action}`, { count })}
+                  </Link>
+                )
               )
-            )
-          })}
-        </div>
-        <ul className="mt-2">
+            })}
+          </div>
+        )}
+        <ul className="divide-y">
           {shown.map(({ disc, advice, copy }) => (
-            <li key={copy} className="border-t">
+            <li key={copy}>
               <Link
-                className="block rounded-sm py-2 hover:bg-accent"
+                className="flex items-start gap-2 rounded-sm py-2 hover:bg-accent"
                 onFocus={() => setFocused(copy)}
                 onBlur={() => setFocused(undefined)}
                 to={`/discs?view=review&copy=${copy}`}
               >
-                <Copy disc={disc} advice={advice} />
+                <img
+                  src={discDefIcon(disc.setKey)}
+                  alt=""
+                  className="size-10 shrink-0"
+                />
+                <div className="min-w-0 text-pretty">
+                  <Copy disc={disc} advice={advice} />
+                </div>
               </Link>
             </li>
           ))}
         </ul>
-        <Link
-          className={`inline-flex items-center min-h-11 ${textLink}`}
-          to="/discs?view=review"
-        >
-          {t('queue.review')}
-        </Link>
+        {!single && (
+          <Link
+            className={`inline-flex items-center min-h-11 ${textLink}`}
+            to="/discs?view=review"
+          >
+            {t('queue.review')}
+          </Link>
+        )}
       </details>
     </section>
   )
@@ -132,13 +153,20 @@ function Copy({
           </>
         )}
       </span>
-      <span className="block">
-        {t(`charNames_gen:${check.agent}`)} ·{' '}
-        {t(
-          verdict === 'lock' && !pendingLock
-            ? 'advice.confirmed'
-            : `advice.${verdict ?? 'incomplete'}`
-        )}
+      <span className="my-1 flex items-center gap-1.5">
+        <img
+          src={characterCircles[check.agent]}
+          alt=""
+          className="size-6 shrink-0"
+        />
+        <span>
+          {t(`charNames_gen:${check.agent}`)} ·{' '}
+          {t(
+            verdict === 'lock' && !pendingLock
+              ? 'advice.confirmed'
+              : `advice.${verdict ?? 'incomplete'}`
+          )}
+        </span>
       </span>
       {odds && <UpgradeChance odds={odds} fillsSlot={!upgrade?.equipped} />}
     </>

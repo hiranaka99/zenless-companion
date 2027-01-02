@@ -393,6 +393,18 @@ describe('generated stats', () => {
       `${key} has unknown faction ${String(faction)}`
     ).toContain(faction)
   })
+  test('counts Robin as an Unknown Realm Defense agent', () => {
+    const calc = level1SquadCalculator(['Anby', 'Robin'])
+    expect(
+      calc.compute(team.common.count.withFaction('UnknownRealm')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withFaction('CunningHares')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withSpecialty('defense')).val
+    ).toEqual(1)
+  })
 })
 
 describe('sheet', () => {

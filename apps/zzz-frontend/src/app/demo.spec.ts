@@ -22,10 +22,11 @@ it('opens a fresh playable roster with valid gear and fictional plans and pulls'
   expect(demoDatabase().dbMeta.get().name).toBe('Sample')
 })
 
-it('keeps a full recommended set of spare discs for every other Agent', () => {
+it('keeps a full recommended set of spare discs for every Agent but Yixuan', () => {
   const db = demoDatabase()
   const spares = db.discs.values.filter((d) => !d.location && d.level === 15)
   for (const key of db.chars.keys) {
+    // Yixuan is on the watchlist with two spare discs instead.
     if (key === 'Yixuan') continue
     const picks = getRecommendedDiscs(key)
     for (const slot of allDiscSlotKeys) {

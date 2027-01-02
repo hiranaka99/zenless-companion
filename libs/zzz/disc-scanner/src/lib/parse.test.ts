@@ -45,7 +45,7 @@ describe('known set names', () => {
 
   // If a new set fails this, its name is too close to another one for a scan
   // with two wrong characters to tell them apart.
-  it('leaves room for two errors between every two names', () => {
+  it('allows at least two errors in a set name', () => {
     expect(maxSetNameErrors()).toBeGreaterThanOrEqual(2)
   })
 })

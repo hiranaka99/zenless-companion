@@ -3843,16 +3843,12 @@ describe('Vivian', () => {
       'BasicAttackFlutteringFrockSuspension_0',
       'anomBuildup'
     )
-    /** Vivian's Featherbloom buildup with `bonus` Anomaly Buildup Rate on all her hits */
-    const featherbloomWithAllHitsBonus = (
-      potential: number,
-      bonus: number,
-      mindscape = 0
-    ) =>
+    /** Vivian's Featherbloom buildup at Potential Lv. 1 with `bonus` Anomaly Buildup Rate on all her hits */
+    const featherbloomWithAllHitsBonus = (bonus: number, mindscape = 0) =>
       squad([
         {
           key: 'Vivian',
-          potential,
+          potential: 1,
           mindscape,
           stats: [ownBuff.combat.anomBuildup_.add(bonus)],
         },
@@ -3867,7 +3863,7 @@ describe('Vivian', () => {
       [6, 0.35],
     ])('at Potential Lv. %i adds %f against Lv. 1', (potential, bonus) => {
       expect(vivianAt(potential).formula('Vivian', featherbloom)).toBeCloseTo(
-        featherbloomWithAllHitsBonus(1, bonus)
+        featherbloomWithAllHitsBonus(bonus)
       )
       expect(
         vivianAt(potential).formula('Vivian', featherbloom)
@@ -3876,7 +3872,7 @@ describe('Vivian', () => {
 
     it("adds to M2's Ether Anomaly Buildup Rate", () => {
       expect(vivianAt(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
-        featherbloomWithAllHitsBonus(1, 0.11, 2)
+        featherbloomWithAllHitsBonus(0.11, 2)
       )
     })
 

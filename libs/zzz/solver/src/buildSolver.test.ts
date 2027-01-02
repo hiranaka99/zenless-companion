@@ -64,6 +64,7 @@ let solver: BuildSolver
 afterEach(() => {
   solver.cancel()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 beforeAll(async () => {
   await loadFormulaSheets(['Anby'], [])
@@ -308,12 +309,30 @@ test('stopping asks the worker for its best builds, and only while it searches',
   expect(requests).toHaveLength(2)
 })
 
+/** Leaves the sheets loading until the returned function is called. */
+function holdSheets() {
+  let loaded!: () => void
+  vi.mocked(loadFormulaSheets).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        loaded = resolve
+      })
+  )
+  return async () => {
+    loaded()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+}
+
 test('Stop during sheet loading ends the search before it starts', async () => {
-  const { requests } = fakeWorker(3)
+  const { workers, requests } = fakeWorker(3)
+  const release = holdSheets()
   const call = solver.findBuilds(args(), () => {})
   solver.stop()
   await expect(call).resolves.toEqual([])
+  await release()
   expect(requests).toHaveLength(0)
+  expect(workers).toHaveLength(0)
 })
 
 test('loads the sheets of W-Engines the team calculator does not know', async () => {
@@ -347,19 +366,12 @@ test.each(['findBuilds', 'checkLimits'] as const)(
   'cancelling %s while sheets load rejects at once and never starts a worker',
   async (method) => {
     const { workers } = fakeWorker()
-    let loaded!: () => void
-    vi.mocked(loadFormulaSheets).mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          loaded = resolve
-        })
-    )
+    const release = holdSheets()
     const query = args({ statFilters: [limit(atk, 1)] })
     const call = solver[method](query, () => {})
     solver.cancel()
     await expect(call).rejects.toThrow()
-    loaded()
-    await new Promise((resolve) => setTimeout(resolve))
+    await release()
     expect(workers).toHaveLength(0)
   }
 )
@@ -911,15 +923,11 @@ test('Rust WASM distributes the seeded engines and rainbow Search across eight c
   const events = observedSolver()
   vi.stubEnv('ZZZ_WASM_TEST', 'parallel')
   vi.stubGlobal('Worker', SolverWorker)
-  try {
-    expectSame(
-      await solver.findBuilds(query, () => {}),
-      await createBruteForceSolver().findBuilds(query, () => {})
-    )
-    expect(events.filter((e) => e === 'scored')).toHaveLength(8)
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  expectSame(
+    await solver.findBuilds(query, () => {}),
+    await createBruteForceSolver().findBuilds(query, () => {})
+  )
+  expect(events.filter((e) => e === 'scored')).toHaveLength(8)
 }, 20000)
 
 test('Rust WASM reuses children and compilation until the 30 second idle timeout', async () => {
@@ -943,57 +951,33 @@ test('Rust WASM reuses children and compilation until the 30 second idle timeout
 
 test('Rust WASM stops while compilation is still pending', async () => {
   vi.stubEnv('ZZZ_WASM_TEST', 'pending')
-  try {
-    const events = observedSolver()
-    const progress: Progress[] = []
-    const call = solver.findBuilds(args(), (p) => progress.push(p))
-    await vi.waitFor(() => expect(events).toContain('compile'))
-    solver.stop()
-    await expect(call).resolves.toEqual([])
-    expect(progress).toEqual([
-      { total: 0, remaining: 0, computed: 0, skipped: 0, failed: 0 },
-    ])
-    await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
-      { value: 6 },
-    ])
-    expect(events).toEqual(['compile', 'worker'])
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  const events = observedSolver()
+  const progress: Progress[] = []
+  const call = solver.findBuilds(args(), (p) => progress.push(p))
+  await vi.waitFor(() => expect(events).toContain('compile'))
+  solver.stop()
+  await expect(call).resolves.toEqual([])
+  expect(progress).toEqual([
+    { total: 0, remaining: 0, computed: 0, skipped: 0, failed: 0 },
+  ])
+  await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
+    { value: 6 },
+  ])
+  expect(events).toEqual(['compile', 'worker'])
 })
 
 test('Rust WASM retries compilation if it failed after Stop', async () => {
   vi.stubEnv('ZZZ_WASM_TEST', 'pending-failure')
-  try {
-    const events = observedSolver()
-    const call = solver.findBuilds(args(), () => {})
-    await vi.waitFor(() => expect(events).toContain('compile'))
-    solver.stop()
-    await expect(call).resolves.toEqual([])
-    await vi.waitFor(() => expect(events).toContain('failed'))
-    await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
-      { value: 6 },
-    ])
-    expect(events).toEqual(['compile', 'failed', 'compile', 'worker'])
-  } finally {
-    vi.unstubAllEnvs()
-  }
-})
-
-test('Rust WASM stops while loading sheets and never dispatches that Search', async () => {
   const events = observedSolver()
-  let release!: () => void
-  vi.mocked(loadFormulaSheets).mockImplementationOnce(
-    () =>
-      new Promise<void>((resolve) => {
-        release = resolve
-      })
-  )
   const call = solver.findBuilds(args(), () => {})
+  await vi.waitFor(() => expect(events).toContain('compile'))
   solver.stop()
   await expect(call).resolves.toEqual([])
-  release()
-  expect(events).toEqual([])
+  await vi.waitFor(() => expect(events).toContain('failed'))
+  await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
+    { value: 6 },
+  ])
+  expect(events).toEqual(['compile', 'failed', 'compile', 'worker'])
 })
 
 function longSearch() {
@@ -1095,26 +1079,18 @@ test.each([
 test('Rust WASM ignores a late failure arriving through a reused child port', async () => {
   observedSolver()
   vi.stubEnv('ZZZ_WASM_TEST', 'late')
-  try {
-    const expected = await solver.findBuilds(args(), () => {})
-    expect(await solver.findBuilds(args(), () => {})).toStrictEqual(expected)
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  const expected = await solver.findBuilds(args(), () => {})
+  expect(await solver.findBuilds(args(), () => {})).toStrictEqual(expected)
 })
 
 test('Rust WASM rejects if the child port fails while sending Stop', async () => {
   observedSolver()
   vi.stubEnv('ZZZ_WASM_TEST', 'stop')
-  try {
-    await expect(
-      solver.findBuilds(longSearch(), (p) => {
-        if (p.computed) solver.stop()
-      })
-    ).rejects.toThrow('Child unavailable')
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  await expect(
+    solver.findBuilds(longSearch(), (p) => {
+      if (p.computed) solver.stop()
+    })
+  ).rejects.toThrow('Child unavailable')
 })
 
 test('Rust WASM shares one large 4+2 group and keeps the first inventory ties', async () => {
@@ -1172,13 +1148,9 @@ test('Rust WASM ignores a queued coordinator failure after cancellation', async 
 test('Rust WASM can stop before a cold child delivers its first reply', async () => {
   const events = observedSolver()
   vi.stubEnv('ZZZ_WASM_TEST', 'loading')
-  try {
-    const result = await solver.findBuilds(args(), () => solver.stop())
-    expect(result).toEqual([])
-    expect(events).toContain('worker')
-  } finally {
-    vi.unstubAllEnvs()
-  }
+  const result = await solver.findBuilds(args(), () => solver.stop())
+  expect(result).toEqual([])
+  expect(events).toContain('worker')
 })
 
 test('Rust WASM rejects worker counts that would wrap to zero at the WASM boundary', async () => {

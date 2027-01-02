@@ -1,40 +1,18 @@
 import { act, screen } from '@testing-library/react'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { i18n, registerEnglish } from '@zenless-companion/zzz/i18n'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
-import { createInstance } from 'i18next'
+import '@zenless-companion/zzz/i18n/routes'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeAll } from 'vitest'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
-export const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: {
-      en: {
-        disc,
-        discNames_gen,
-        statKey_gen,
-        ui,
-        header,
-        page_wengine,
-        wengineNames_gen,
-        wengine_MagneticStormCharlie_gen,
-      },
-    },
-  })
-})
+registerEnglish({ wengine_MagneticStormCharlie_gen })
+
+export { i18n }
 
 export function page(
   database: ZzzDatabase,

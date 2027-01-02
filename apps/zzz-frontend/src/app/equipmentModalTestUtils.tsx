@@ -1,41 +1,12 @@
 import type { ICachedDisc, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
-import { createInstance } from 'i18next'
+import '@zenless-companion/zzz/i18n/routes'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { beforeAll } from 'vitest'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { astralVoiceDisc } from './gearTestUtils'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: {
-      escapeValue: false,
-      skipOnVariables: false,
-    },
-    resources: {
-      en: {
-        disc,
-        discNames_gen,
-        page_characters,
-        page_wengine,
-        ui,
-        wengineNames_gen,
-        charNames_gen,
-      },
-    },
-  })
-})
 
 export function page(database: ZzzDatabase, children: ReactNode) {
   return (

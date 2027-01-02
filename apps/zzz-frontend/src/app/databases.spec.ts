@@ -130,7 +130,6 @@ function normalizedExport(db: ZzzDatabase) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.useRealTimers()
   vi.restoreAllMocks()
   localStorage.clear()

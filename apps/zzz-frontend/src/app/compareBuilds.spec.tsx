@@ -11,7 +11,6 @@ import {
 } from './optimizeTestUtils'
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 

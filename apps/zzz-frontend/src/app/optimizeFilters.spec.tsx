@@ -17,7 +17,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import {
   closeSetting,
@@ -39,8 +39,6 @@ import { watchGearCards } from './watchElements'
 vi.mock('react/jsx-dev-runtime', async (original) =>
   (await import('./watchElements.js')).watchedRuntime(original)
 )
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('jumps from Setup to the gear filters in the desktop column, and counts the changed ones', async () => {
   stubWide()

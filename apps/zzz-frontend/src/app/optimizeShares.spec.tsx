@@ -22,7 +22,6 @@ import { targetRows } from './targetRows'
 
 afterEach(() => {
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 const hit = (name: string, count = 1, dim = 'standardDmg') =>

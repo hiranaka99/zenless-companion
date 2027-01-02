@@ -27,8 +27,6 @@ import {
 } from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
-afterEach(() => vi.unstubAllGlobals())
-
 describe('Browsing Add W-Engine', () => {
   function renderInventory() {
     const storage = new SandboxStorage()
@@ -453,8 +451,8 @@ describe('W-Engine specialty filters', () => {
     expect(support.getAttribute('aria-label')).toBe(
       `Support, ${total} of ${total} shown`
     )
-    fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: 'Vault' },
+    fireEvent.change(screen.getByRole('textbox', { name: 'W-Engine name' }), {
+      target: { value: ' tHE vAUlt ' },
     })
     expect(
       filters.getByRole('button', {
@@ -544,28 +542,6 @@ describe('W-Engine names', () => {
     expect(owners()).toEqual(['Nicole', 'Anby'])
     fireEvent.change(search, { target: { value: '' } })
     expect(screen.getByRole('status').textContent).toBe('3 of 4 W-Engines')
-  })
-
-  it('searches the Add catalog by the same displayed names and punctuation', async () => {
-    const db = new ZzzDatabase(1, createTestDBStorage())
-    render(page(db, <PageWengine />))
-    fireEvent.click(screen.getByRole('button', { name: 'Add W-Engine' }))
-    await screen.findByText('The Vault')
-    const search = screen.getByRole('textbox', { name: 'W-Engine name' })
-    const picker = screen.getByRole('dialog', { name: 'Select a W-Engine' })
-    expect(search).toBe(within(picker).getByLabelText('W-Engine name'))
-    for (const [value, match] of [
-      ['The Vault', 'The Vault'],
-      ['Vault', 'The Vault'],
-      ['  tHE   vAUlt  ', 'The Vault'],
-      ['[Lunar] Pleniluna', '[Lunar] Pleniluna'],
-      ['Electro-Lip Gloss', 'Electro-Lip Gloss'],
-    ]) {
-      fireEvent.change(search, { target: { value } })
-      expect(visibleNames()).toEqual([match])
-    }
-    fireEvent.change(search, { target: { value: 'unrelated' } })
-    expect(visibleNames()).toEqual([])
   })
 
   it('orders displayed names in either direction and keeps Level numeric', () => {

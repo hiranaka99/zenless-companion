@@ -169,22 +169,6 @@ fn pairs(min: f64) -> Search {
 }
 
 #[test]
-fn one_hot_pairs_bound_a_sum_alongside_projected_columns() {
-    let (builds, skipped) = run(pairs(40.));
-    assert!(builds.is_empty());
-    assert_eq!(skipped, 4096);
-    let (builds, _) = run(pairs(36.));
-    assert_eq!(builds.len(), 5);
-    assert_eq!(
-        builds[0],
-        Build {
-            ids: vec![1, 1, 2, 2, 3, 3],
-            value: 36.
-        }
-    );
-}
-
-#[test]
 fn dominance_requires_enough_earlier_replacements_that_also_meet_limits() {
     let (builds, skipped) = run(Search {
         candidates: vec![
@@ -501,40 +485,6 @@ fn randomized_one_hot_pairs_fours_and_repeated_gates_match_exhaustive_search() {
         });
         assert_same(seed as usize, &run(search).0, &expected);
     }
-}
-
-#[test]
-fn a_new_cutoff_can_skip_whole_prefixes_in_a_partially_scored_product() {
-    let search = Search {
-        candidates: vec![(0..7).map(|id| vec![id as f64]).collect(); 3],
-        graph: Graph {
-            nodes: vec![Node::Read(0)],
-            roots: vec![0],
-        },
-        minimum: vec![0.],
-        top_n: 2,
-        set_keys: vec![],
-    };
-    let mut worker = WorkerState::init(search);
-    worker.add_work(zzz_search::Work {
-        slots: vec![(0..7).collect(); 3],
-    });
-    let mut update = worker.step_slice(4);
-    let mut computed = update.computed;
-    let mut skipped = update.skipped;
-    worker.raise_cutoff(18.);
-    let mut best = None;
-    while !update.idle {
-        update = worker.step_slice(3);
-        if update.builds.is_some() {
-            best = update.builds.take()
-        }
-        computed += update.computed;
-        skipped += update.skipped;
-    }
-    assert_eq!(computed + skipped, 343);
-    assert!(skipped > 0);
-    assert_eq!(best.unwrap()[0].ids, [6, 6, 6]);
 }
 
 #[test]

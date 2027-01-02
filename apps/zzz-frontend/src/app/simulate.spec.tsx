@@ -15,7 +15,7 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import PageSquads from '@zenless-companion/zzz/page-squads'
 import PageSimulate from '@zenless-companion/zzz/page-squads/simulate'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import char_Soldier11_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Soldier11_gen.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -25,9 +25,6 @@ const run = { timeout: 60000 }
 beforeEach(() => {
   registerEnglish({ char_Soldier11_gen })
   vi.stubGlobal('Worker', SolverWorker)
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 function setup(

@@ -7,24 +7,12 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeAll, expect, it } from 'vitest'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
+import { expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: { en: { page_plan, charNames_gen, wengineNames_gen } },
-  })
-})
 
 const high = {
   level: 60,

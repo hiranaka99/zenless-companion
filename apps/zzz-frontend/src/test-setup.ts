@@ -3,6 +3,8 @@ import '../../../tools/testing/localeFetch'
 import { act, cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, vi } from 'vitest'
 
+afterEach(() => vi.unstubAllGlobals())
+
 // Testing Library's automatic hooks register only on the first import in a
 // shared worker. Each file needs cleanup and React's act environment.
 if (typeof window !== 'undefined') {

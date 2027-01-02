@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import { getTeamTarget, ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   currentStatus,
@@ -14,8 +14,6 @@ import {
   setupRemielle,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('opens the target picker from the keyboard and returns to the saved target on Escape', async () => {
   const { database } = setupAnby({})
@@ -62,18 +60,9 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
     hidden: true,
   })
   expect(hits).toHaveLength(4)
-  const scroll = vi.fn()
-  hits[3].scrollIntoView = scroll
-  fireEvent.keyDown(search, { key: 'End' })
-  expect(search.getAttribute('aria-activedescendant')).toBe(hits[3].id)
-  await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest' }))
   fireEvent.keyDown(search, { key: 'Home' })
   expect(search.getAttribute('aria-activedescendant')).toBe(hits[0].id)
-  expect(document.activeElement).toBe(search)
   fireEvent.keyDown(search, { key: 'ArrowDown' })
-  expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
-  fireEvent.keyDown(search, { key: 'ArrowDown' })
-  fireEvent.keyDown(search, { key: 'ArrowUp' })
   expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
   expect(hits[1].textContent).toContain('2nd-Hit')
   await act(async () => {

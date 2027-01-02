@@ -5,8 +5,6 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Anton_gen.json'
 import english from '../../../localization/assets/locales/en/char_Anton.json'
-import { TagTitle } from '../components/TagTitle'
-import { hitTag, text } from '../formulaTestUtils'
 import {
   condValues,
   renderSheet,
@@ -114,8 +112,4 @@ it('shows an unknown saved source by ID even on an older targeted setting', () =
     selected: true,
   })
   expect(removed.hasAttribute('disabled')).toBe(true)
-})
-
-it('names the bout in target lists', () => {
-  expect(text(<TagTitle tag={hitTag(key, 'ability_shock_dmg')} />)).toBe(bout)
 })

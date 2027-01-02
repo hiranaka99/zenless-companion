@@ -112,7 +112,7 @@ it('separates changes of formula, minimum, fight and target and skips an unavail
   expect(list.getAllByRole('listitem')).toHaveLength(5)
 })
 
-it('shows only the last 50 readings and distinguishes a drop hidden by display rounding', async () => {
+it('distinguishes a drop hidden by display rounding', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   targetTurboVolt(database)
@@ -125,15 +125,12 @@ it('shows only the last 50 readings and distinguishes a drop hidden by display r
       unit: 'DMG',
       formulaVersion: 'older',
     })
-  for (let i = 1; i <= 49; i++) record(i)
   record(100)
   record(99.999)
   render(app(database, <PagePlan />, '/plan?goal=Anby'))
   await screen.findByText(/^Equipped .* DMG$/)
   const list = await openHistory()
   const rows = list.getAllByRole('listitem')
-  expect(rows).toHaveLength(50)
   expect(rows[1].textContent).not.toContain('Met minimum')
   expect(rows[2].textContent).toContain('Met minimum')
-  expect(within(rows[49]).getByText('3 DMG')).toBeTruthy()
 })

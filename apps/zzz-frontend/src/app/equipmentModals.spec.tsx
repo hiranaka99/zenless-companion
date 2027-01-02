@@ -1,6 +1,7 @@
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 // The editor imports its body on demand. Load it before the tests start.
@@ -17,6 +18,8 @@ import {
 import { WengineSwapModal } from '@zenless-companion/zzz/ui/wengine-swap'
 import { MemoryRouter } from 'react-router-dom'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import wengine_TheBrimstone_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_TheBrimstone_gen.json'
+import wengine_TheVault_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_TheVault_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { addEditorDisc, page } from './equipmentModalTestUtils'
@@ -100,6 +103,9 @@ it('skips inventory reads and agent filtering while equipment modals are closed'
   expect(engineReads).not.toHaveBeenCalled()
   expect(filter).not.toHaveBeenCalled()
 })
+
+// The app fetches these texts when a tooltip opens.
+registerEnglish({ wengine_TheBrimstone_gen, wengine_TheVault_gen })
 
 it('keeps catalog focus and descriptions while delaying and dismissing game tooltips', () => {
   vi.useFakeTimers()
@@ -296,9 +302,6 @@ it('pages both swap dialogs and resets the count when filters change', async () 
       disconnect() {}
     }
   )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   const db = new ZzzDatabase(1, createTestDBStorage())
   // Add 8 slot-4 discs (6 AstralVoice, 2 SwingJazz) and 1 slot-1 disc so the
   // dialog paginates at the default xs breakpoint (6 per page) and ignores other slots.

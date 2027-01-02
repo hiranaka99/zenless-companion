@@ -15,21 +15,17 @@ import {
   DatabaseProvider,
   LiveImportProvider,
 } from '@zenless-companion/zzz/db-ui'
+import { i18n, registerEnglish } from '@zenless-companion/zzz/i18n'
 import { DatabaseSettings } from '@zenless-companion/zzz/ui/settings'
-import { createInstance } from 'i18next'
+import '@zenless-companion/zzz/i18n/inventory'
 import { I18nextProvider } from 'react-i18next'
-import { beforeAll, expect, vi } from 'vitest'
-import common from '../../../../libs/common/localization/assets/locales/en/common.json'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import { expect, vi } from 'vitest'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
+import { stubFetcher } from './liveImportFetcher'
 
-export const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: { en: { common, charNames_gen, page_settings } },
-  })
-})
+registerEnglish({ page_settings })
+
+export { i18n }
 
 export function settings() {
   return render(
@@ -116,13 +112,7 @@ export function savedSlot(slot: 1 | 2) {
 }
 
 export function stubLiveImport({ enabled }: { enabled: boolean }) {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
+  stubFetcher()
   if (enabled) localStorage.setItem('zzzLiveImportEnabled', 'true')
 }
 

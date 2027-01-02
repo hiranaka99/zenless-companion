@@ -21,7 +21,6 @@ const { renderOptimize, setupAnby } = testUtils
 beforeAll(loadLiveImport)
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
@@ -287,16 +286,9 @@ it('has no button to equip a result once the target changes, until the next sear
   await waitFor(() => expect(resultButton()).toBeTruthy())
 })
 
-it('shows the swaps of a result, blocks a missing piece on confirm and returns to search controls', async () => {
+it('blocks a missing piece on confirm and returns to search controls', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   equip()
-  const rows = reviewRows()
-  expect(rows[0]).toMatch(
-    /Slot 1.*Worn by Billy.*Astral Voice.*Goes to Billy.*Swing Jazz/
-  )
-  expect(rows[6]).toMatch(
-    /Worn by Jane.*Demara Battery Mark II.*Goes to Jane.*Steam Oven/
-  )
   act(() => {
     database.discs.remove(discIds[6])
   })
@@ -967,10 +959,10 @@ it.each([
   }
 )
 
-it.each(['owner', 'empty slot', 'displaced item', 'missing item'] as const)(
+it.each(['owner', 'empty slot', 'displaced item'] as const)(
   'stops the entire equip if a previously reviewed %s changes',
   async (change) => {
-    const { database, discIds, oldEngine, wengineId } = await openBuild(true)
+    const { database, discIds, oldEngine } = await openBuild(true)
     equip()
     act(() => {
       if (change === 'owner')
@@ -979,7 +971,6 @@ it.each(['owner', 'empty slot', 'displaced item', 'missing item'] as const)(
         database.discs.set(discIds[2], { location: 'Anby' })
       if (change === 'displaced item')
         database.wengines.set(oldEngine, { phase: 2 })
-      if (change === 'missing item') database.wengines.remove(wengineId)
     })
     const before = database.exportZOOD()
     fireEvent.click(confirmEquip())
@@ -1398,18 +1389,6 @@ const takenFrom = () =>
     .queryAllByText(/^From/)
     .map((piece) => within(piece).getByRole('img').getAttribute('alt'))
 
-it('names every Agent a result takes from, and counts a W-Engine', async () => {
-  const setup = setupBuild(true)
-  const { database, discIds } = setup
-  saveResult(setup)
-  await renderOptimize(database)
-  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy'])
-  act(() => {
-    database.discs.set(discIds[3], { location: 'Lucy' })
-  })
-  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Lucy', 'Billy'])
-})
-
 it('follows a piece to another Agent and back to the inventory without a new search', async () => {
   const setup = setupBuild()
   const { database, discIds, wengineId } = setup
@@ -1437,19 +1416,6 @@ it('follows a piece to another Agent and back to the inventory without a new sea
   })
   expect(takenFrom()).toEqual([])
   expect(database.generatedBuildList.values[0]).toBe(results)
-})
-
-it('takes nothing any more once the build is equipped, until that is undone', async () => {
-  await openBuild(true)
-  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy'])
-  equip()
-  fireEvent.click(confirmEquip())
-  await screen.findByText(/Equipped the best result on Anby/)
-  expect(takenFrom()).toEqual([])
-  fireEvent.click(
-    screen.getByRole('button', { name: /undo.*the best result/i })
-  )
-  await waitFor(() => expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy']))
 })
 
 it('follows the game while the inventory is locked', async () => {

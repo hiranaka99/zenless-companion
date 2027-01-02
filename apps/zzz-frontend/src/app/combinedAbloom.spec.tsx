@@ -1,12 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addSearchDiscs } from './gearTestUtils'
 import { renderOptimize, setupAnby } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 // #404. Every Agent used to list one hit that added up all active Abloom
 // sources. Saves from before the split can still name it.

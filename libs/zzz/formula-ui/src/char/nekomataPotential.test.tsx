@@ -55,29 +55,17 @@ it('keeps the toggle but no CRIT DMG outside Pawpad Ambush', () => {
 })
 
 // In Pawpad Ambush, every attack counts as hitting from behind (HakushinData
-// c89ce79, character/1021.json), which Mindscape 1 needs
-it.each([
-  { pawpad_ambush: 0, shown: [] },
-  { pawpad_ambush: 1, shown: [16] },
-])(
-  'shows $shown% RES ignore at Mindscape 1 with Pawpad Ambush set to $pawpad_ambush',
-  ({ pawpad_ambush, shown }) => {
-    const view = nekomataSheet(6, pawpad_ambush, 1)
-    expect(
-      rows(view, 'Physical Direct DMG RES Ignore').map(({ value }) => value)
-    ).toEqual(shown)
-  }
-)
-
+// c89ce79, character/1021.json), which Mindscape 1 needs.
 // "If the enemy is Stunned, all Nekomata's attacks against them are considered
 // back attacks" (HakushinData c89ce79, character/1021.json:1647)
 it.each([
-  { stunned: 0, shown: [] },
-  { stunned: 1, shown: [16] },
+  { pawpad_ambush: 0, stunned: 0, shown: [] },
+  { pawpad_ambush: 1, stunned: 0, shown: [16] },
+  { pawpad_ambush: 0, stunned: 1, shown: [16] },
 ])(
-  'shows $shown% RES ignore at Mindscape 1 with the enemy’s Stunned setting at $stunned',
-  ({ stunned, shown }) => {
-    const view = nekomataSheet(0, 0, 1, stunned)
+  'shows $shown% RES ignore at Mindscape 1 with Pawpad Ambush set to $pawpad_ambush and Stunned to $stunned',
+  ({ pawpad_ambush, stunned, shown }) => {
+    const view = nekomataSheet(6, pawpad_ambush, 1, stunned)
     expect(
       rows(view, 'Physical Direct DMG RES Ignore').map(({ value }) => value)
     ).toEqual(shown)

@@ -14,7 +14,6 @@ vi.mock('@zenless-companion/zzz/page-pulls', () => ({ default: () => null }))
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
   localStorage.clear()
 })
 

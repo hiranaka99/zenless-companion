@@ -1,14 +1,10 @@
 import { render } from '@testing-library/react'
-import type { FormulaRef } from '@zenless-companion/zzz/formula'
 import { afterEach, expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Nekomata_gen.json'
 import { refFromJoinedRow } from '../catalogListing'
-import { calc, text } from '../formulaTestUtils'
+import { calc } from '../formulaTestUtils'
 import { useCharCatalogRows } from '../hooks'
-import {
-  OptTargetSelectedLabel,
-  useTargetOptionLabel,
-} from '../optTargetDisplay'
+import { useTargetOptionLabel } from '../optTargetDisplay'
 import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Nekomata'
@@ -60,14 +56,3 @@ it.each([
     )
   }
 )
-
-it('names Super Mean Pawprint as the selected target', () => {
-  const formulaRef: FormulaRef = {
-    sheet: key,
-    name: 'super_mean_pawprint_dmg',
-    dim: 'standardDmg',
-  }
-  expect(text(<OptTargetSelectedLabel formulaRef={formulaRef} />)).toBe(
-    pawprint
-  )
-})

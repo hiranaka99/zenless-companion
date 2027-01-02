@@ -47,9 +47,6 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   const comparisons = vi.spyOn(db.discs, 'findDups')
   // Hold image decoding in flight so the queue stays visible.
   vi.stubGlobal('createImageBitmap', () => new Promise(() => {}))
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   function Editor() {
     const [show, setShow] = useState(false)
     return (

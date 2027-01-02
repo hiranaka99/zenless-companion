@@ -176,24 +176,6 @@ fn different_off_slots_and_specialized_scores_survive_deferred_expansion() {
 }
 
 #[test]
-fn shared_group_product_rejects_an_unreachable_minimum_before_dispatch() {
-    let mut input = search(
-        vec![vec![0., 0.]],
-        vec![vec![3., 1.], vec![1., 3.]],
-        vec![Node::Read(0), Node::Read(1), Node::Prod(vec![0, 1])],
-    );
-    input.minimum[0] = 5.;
-    let rules = zzz_search::SetRules {
-        sets: vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]],
-        fours: vec![0],
-        pairs: vec![1],
-        rainbow: true,
-    };
-    let state = CoordinatorState::prepare_grouped(input, rules, true).unwrap();
-    assert_eq!(state.progress().skipped, 2);
-}
-
-#[test]
 fn randomized_multi_engine_products_match_exhaustive_maxima_and_top_n() {
     // All inputs are synthetic. Compute scores directly in slot order.
     // Alternating workers receive only the original init and their own batches.

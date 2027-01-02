@@ -27,7 +27,6 @@ export function stubFetcher() {
   vi.stubGlobal('WebSocket', Fetcher)
   onTestFinished(() => {
     Fetcher.sockets = []
-    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 }

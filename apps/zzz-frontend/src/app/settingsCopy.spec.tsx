@@ -28,7 +28,6 @@ import {
 } from './settingsTestUtils'
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   localStorage.clear()
 })

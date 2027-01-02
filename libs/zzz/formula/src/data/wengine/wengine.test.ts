@@ -476,7 +476,15 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.enerRegen)).toBeCloseTo(0.64)
   })
 
-  // TODO: add PreciousFossilizedCore
+  // Phase 5: HakushinData `weapon/13006.json` (3.4, c89ce79)
+  it.each([
+    [{ enemyHpGE50: 1 }, 0.16],
+    [{ enemyHpGE50: 1, enemyHpGE75: 1 }, 0.32],
+    [{ enemyHpGE75: 1 }, 0],
+  ])('PreciousFossilizedCore: %o', (gearConds, daze) => {
+    const val = wearing('PreciousFossilizedCore', { gearConds })
+    expect(val(own.combat.dazeInc_)).toBeCloseTo(daze)
+  })
 
   it('RainforestGourmet', () => {
     const val = wearing('RainforestGourmet', {
@@ -531,10 +539,13 @@ describe('W-Engine sheets', () => {
   })
 
   it('RoaringRide', () => {
-    const val = wearing('RoaringRide', { gearConds: { atk_: 1, anomProf: 1 } })
+    const val = wearing('RoaringRide', {
+      gearConds: { atk_: 1, anomProf: 1, anomBuildup_: 1 },
+    })
     expect(val(own.combat.atk_)).toBeCloseTo(0.128)
     expect(val(own.combat.anomProf)).toBeCloseTo(64)
-    // TODO: check anomaly buildup rate
+    // Phase 5: HakushinData `weapon/13128.json` (3.4, c89ce79)
+    expect(val(own.combat.anomBuildup_)).toBeCloseTo(0.4)
   })
 
   it('SeveredInnocence', () => {
@@ -546,12 +557,16 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.dmg_.electric)).toBeCloseTo(0.32)
   })
 
-  it('SharpenedStinger', () => {
+  // Phase 5: HakushinData `weapon/14126.json` (3.4, c89ce79)
+  it.each([
+    [2, 0],
+    [3, 0.8],
+  ])('SharpenedStinger: %i stacks', (predatoryInstinct, buildup) => {
     const val = wearing('SharpenedStinger', {
-      gearConds: { predatoryInstinct: 3 },
+      gearConds: { predatoryInstinct },
     })
-    expect(val(own.combat.dmg_.physical)).toBeCloseTo(3 * 0.24)
-    // TODO: check anomaly buildup rate
+    expect(val(own.combat.dmg_.physical)).toBeCloseTo(predatoryInstinct * 0.24)
+    expect(val(own.combat.anomBuildup_)).toBeCloseTo(buildup)
   })
 
   it.each([

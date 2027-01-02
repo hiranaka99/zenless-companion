@@ -281,6 +281,8 @@ it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize
   expect(roxy).toBeGreaterThan(0)
   choose('Windswept owner', 'Velina')
   const ordinary = optimize('Velina', hit)!
+  expect(view.getByText('Piper')).toBeTruthy()
+  expect(view.getByText('Physical')).toBeTruthy()
   field('Cyclone summoned by Vortex', 'Condensed Cyclone')
   field('Vortex DMG Multiplier from Windbite', '0%')
   field('Velina’s Vortex Anomaly DMG Bonus', '25%')
@@ -303,6 +305,7 @@ it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize
   field('Cyclone summoned by Vortex', 'Sweeping Cyclone')
   choose('Windswept owner', 'Roxy')
   field('Vortex DMG Multiplier from Windbite', '0%')
+  expect(optimize('Velina', hit)).toBeUndefined()
   expect(optimize('Roxy', hit)).toBe(roxy)
   expect(optimize('Piper', hit)).toBe(roxy)
   choose('Windswept owner', 'Velina')
@@ -325,23 +328,6 @@ it('keeps Sweeping Cyclone available via Eye of the Storm without Windbite', () 
     view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
   )
   expect(sweeping()).toBe(ordinary)
-})
-
-it('asks for an owner and shows the chosen reaction from Optimize', () => {
-  const { view, optimize, choose } = renderSheet(['Velina', 'Piper', 'Roxy'])
-  const hit = 'vortexDmgInst_physical'
-  expect(view.getByText('Choose who inflicted Windswept.')).toBeTruthy()
-  expect(optimize('Velina', hit)).toBeUndefined()
-  choose('Windswept owner', 'Velina')
-  expect(view.getByText('Piper')).toBeTruthy()
-  expect(view.getByText('Physical')).toBeTruthy()
-  const dmg = optimize('Velina', hit)!
-  expect(dmg).toBeGreaterThan(0)
-  expect(optimize('Piper', hit)).toBe(dmg)
-  expect(view.getByText(valueString(dmg))).toBeTruthy()
-  choose('Windswept owner', 'Roxy')
-  expect(optimize('Velina', hit)).toBeUndefined()
-  expect(optimize('Roxy', hit)).toBe(optimize('Piper', hit))
 })
 
 it('explains unavailable Vortex for mixed buildup and distinguishes Ice and Frost', () => {

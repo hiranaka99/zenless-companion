@@ -3,14 +3,10 @@ import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 it('compares a broken set with the companion swap and withdraws the example if that copy disappears', async () => {
   vi.stubGlobal('Worker', SolverWorker)

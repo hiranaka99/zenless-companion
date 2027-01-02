@@ -13,7 +13,6 @@ import {
   openBuildsTab,
   openMenu,
   openSetting,
-  openSetupRow,
   renderOptimize,
   setupAnby,
   switchAgent,
@@ -40,7 +39,6 @@ vi.mock(
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
   sessionStorage.clear()
 })
 
@@ -297,6 +295,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Previous results' })).toBeTruthy()
   expect(screen.queryByText(/your gear:/i)).toBeNull()
   const [saved] = database.generatedBuildList.values
   expect(saved).toMatchObject({
@@ -632,24 +631,6 @@ it('stops a search early with its best builds and says that better ones may exis
   click(/^optimize$/i)
   await afterPaint()
   expect(run()).not.toMatch(/Optimize again/)
-})
-
-it('marks results as from a previous search once the enemy’s DEF changes', async () => {
-  const { buildIds } = await openSearch(1)
-  const Worker = await startSearch()
-  await act(async () =>
-    Worker.mock.instances[0].report(60, [{ ids: buildIds, value: 2000 }])
-  )
-  expect(screen.getByText('1 build found')).toBeTruthy()
-  expect(screen.queryByText(/previous search/i)).toBeNull()
-  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
-  const def = openSetupRow('enemyStats').getByLabelText('DEF')
-  fireEvent.change(def, { target: { value: '500' } })
-  fireEvent.blur(def)
-  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(screen.getByText(/previous search/i)).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Previous results' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
 })
 
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {

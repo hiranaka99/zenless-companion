@@ -8,12 +8,10 @@ import {
   DiscStages,
 } from '@zenless-companion/zzz/page-plan/today'
 import { Route, Routes } from 'react-router-dom'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addSearchDiscs } from './gearTestUtils'
 import { setupAnby, testApp } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
   const app = await testApp()
@@ -56,25 +54,6 @@ async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
   return { db, example }
 }
 
-it('shows the other Routine Cleanup drop with the replacement', async () => {
-  const { example } = await openReplacement()
-  expect(
-    example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
-  ).toMatch(/Astral Voice.*ATK%/)
-  expect(example.getByText(/PEN ×/)).toBeTruthy()
-  expect(example.getByText(/Also drops Branch & Blade Song.*3\.4/)).toBeTruthy()
-  expect(example.queryByText(/Also drops Swing Jazz/)).toBeNull()
-})
-
-it('pairs Bloodwing Nocturne with Monument of the Star', async () => {
-  const { example } = await openReplacement(6)
-  expect(
-    example.getByRole('group', { name: 'Slot 6 · Empty slot' }).textContent
-  ).toMatch(/Bloodwing Nocturne.*ATK%/)
-  expect(example.getByText(/PEN ×/)).toBeTruthy()
-  expect(example.getByText(/Also drops Monument of the Star/)).toBeTruthy()
-})
-
 it('withdraws a stale pairing as soon as the account reports another game version', async () => {
   const { db, example } = await openReplacement()
   const report = (gameVersion: string) =>
@@ -82,7 +61,7 @@ it('withdraws a stale pairing as soon as the account reports another game versio
       db.accountData.receive({ version: 1, gameVersion })
     })
   report('3.4')
-  expect(example.getByText(/Also drops Branch & Blade Song/)).toBeTruthy()
+  expect(example.getByText(/Also drops Branch & Blade Song.*3\.4/)).toBeTruthy()
   report('3.5')
   expect(example.queryByText(/Also drops Branch & Blade Song/)).toBeNull()
   expect(

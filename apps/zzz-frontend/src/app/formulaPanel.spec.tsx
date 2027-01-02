@@ -176,7 +176,7 @@ it('moves from the Agent’s row to a teammate’s and opens their own formula',
   const mechanics = openSetupRow('charSheet')
   const recovery = mechanics
     .getAllByRole('listitem')
-    .filter((row) => /healOverTime|teammateRecovery/.test(row.textContent))
+    .filter((row) => /Ultimate recovery/.test(row.textContent))
   // Chain Lv. 1 at M0 heals 0.85% of 680, 673 and 617 HP respectively.
   // HakushinData c89ce79, character/1421.json:72,970, 1371.json:78, 1091.json:78
   expect(recovery.map((row) => row.textContent)).toEqual([

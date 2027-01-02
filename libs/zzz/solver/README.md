@@ -117,14 +117,12 @@ Run these checks from the repository root.
 (cd libs/zzz/solver/wasm && cargo test --locked)
 node tools/scripts/check-zzz-wasm.mjs
 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
-ZZZ_WASM=0 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
 ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
 node tools/scripts/measure-startup.mjs --check --compare-wasm
 ```
 
-The solver suite runs on Rust by default and on TypeScript with `ZZZ_WASM=0`.
-For this suite, `ZZZ_WASM=1` runs the TypeScript reference alongside explicit
-Rust workers for parity and lifecycle checks. In PowerShell, set
+The solver suite runs on Rust by default. For this suite, `ZZZ_WASM=1` runs the
+TypeScript reference alongside explicit Rust workers for parity checks. In PowerShell, set
 `$env:ZZZ_WASM` before the command and use `Remove-Item Env:ZZZ_WASM` to reset it.
 
 The reproducibility check compares the locked release with a second build in

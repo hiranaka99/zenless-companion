@@ -1759,27 +1759,34 @@ test.each([
 )
 
 /** The best builds for one hit, from a search with one worker and no filters. */
-const search = (
+async function search(
   characterKey: CharacterKey,
   calc: OptimizeRequestArgs['calc'],
   tag: Tag,
   args: Pick<OptimizeRequestArgs, 'discsBySlot'> & Partial<OptimizeRequestArgs>
-) =>
-  new Solver(
-    createOptimizeConfig({
-      characterKey,
-      calc,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
-      numWorkers: 1,
-      numOfBuilds: 2,
-      ...args,
-    })!
-  ).results
+) {
+  const runner = new OptimizeRunner()
+  try {
+    return await runner.run(
+      createOptimizeRequest({
+        characterKey,
+        calc,
+        frames: [{ tag, multiplier: 1 }],
+        allowRainbow: false,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        wengines: [engine],
+        numWorkers: 1,
+        numOfBuilds: 2,
+        ...args,
+      }),
+      () => {}
+    )
+  } finally {
+    runner.terminate()
+  }
+}
 
 /** The sheet of `key` in this squad, against an enemy with 953 DEF. */
 function squadSheet({

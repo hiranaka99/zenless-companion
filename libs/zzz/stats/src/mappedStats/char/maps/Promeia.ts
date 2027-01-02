@@ -1,8 +1,8 @@
 import * as stats from '../../../../Data/Characters/Promeia.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Promeia'
 
-export const data_gen = stats as unknown as AllStats['char']['Promeia']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
   // ZZZ 3.4, HakushinData c89ce79, character/1541.json. The parameters follow
@@ -41,51 +41,7 @@ const dm = {
     /** Seconds Presumption of Guilt lasts */
     guilt_duration: data_gen.abilityParams[4],
   },
-  basic: {
-    BasicAttackSweepingEdge:
-      data_gen.skillParams['basic']['BasicAttackSweepingEdge'],
-    BasicAttackWhirlingBlade:
-      data_gen.skillParams['basic']['BasicAttackWhirlingBlade'],
-    BoundAbsolution: data_gen.skillParams['basic']['BoundAbsolution'],
-  },
-  dodge: {
-    DodgeVeiledStep: data_gen.skillParams['dodge']['DodgeVeiledStep'],
-    DashAttackGrimReap: data_gen.skillParams['dodge']['DashAttackGrimReap'],
-    DodgeCounterSoaringBat:
-      data_gen.skillParams['dodge']['DodgeCounterSoaringBat'],
-  },
-  special: {
-    SpecialAttackExecutionColdFlash:
-      data_gen.skillParams['special']['SpecialAttackExecutionColdFlash'],
-    EXSpecialAttackExecutionGlacialDeath:
-      data_gen.skillParams['special']['EXSpecialAttackExecutionGlacialDeath'],
-    EXSpecialAttackExecutionShroudedInShadow:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackExecutionShroudedInShadow'
-      ],
-    SpecialAttackExecutionDescendingFrost:
-      data_gen.skillParams['special']['SpecialAttackExecutionDescendingFrost'],
-    SpecialAttackExecutionLayeredFrost:
-      data_gen.skillParams['special']['SpecialAttackExecutionLayeredFrost'],
-    EXSpecialAttackExecutionMercilessJudgment:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackExecutionMercilessJudgment'
-      ],
-  },
-  chain: {
-    ChainAttackHangingJudgment:
-      data_gen.skillParams['chain']['ChainAttackHangingJudgment'],
-    UltimateGlaciatingImpalement:
-      data_gen.skillParams['chain']['UltimateGlaciatingImpalement'],
-  },
-  assist: {
-    QuickAssistAmbushingStrike:
-      data_gen.skillParams['assist']['QuickAssistAmbushingStrike'],
-    DefensiveAssistInjunction:
-      data_gen.skillParams['assist']['DefensiveAssistInjunction'],
-    AssistFollowUpInterceptingStrike:
-      data_gen.skillParams['assist']['AssistFollowUpInterceptingStrike'],
-  },
+  ...data_gen.skillParams,
   m1: {
     /** Additional squad Abloom DEF ignore against Presumption of Guilt */
     abloom_defIgn_: data_gen.mindscapeParams[0][1],

@@ -1,45 +1,10 @@
 import * as stats from '../../../../Data/Characters/Pulchra.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Pulchra']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackSwiftStrike:
-      data_gen.skillParams['basic']['BasicAttackSwiftStrike'],
-    BasicAttackLeapingStrike:
-      data_gen.skillParams['basic']['BasicAttackLeapingStrike'],
-  },
-  dodge: {
-    DodgeReversalShot: data_gen.skillParams['dodge']['DodgeReversalShot'],
-    DashAttackFirstStrikeAdvantage:
-      data_gen.skillParams['dodge']['DashAttackFirstStrikeAdvantage'],
-    DodgeCounterRelentlessRetribution:
-      data_gen.skillParams['dodge']['DodgeCounterRelentlessRetribution'],
-  },
-  special: {
-    SpecialAttackRendingClaw:
-      data_gen.skillParams['special']['SpecialAttackRendingClaw'],
-    SpecialAttackRendingClawNightmareShadow:
-      data_gen.skillParams['special'][
-        'SpecialAttackRendingClawNightmareShadow'
-      ],
-    EXSpecialAttackRendingClawFlashstep:
-      data_gen.skillParams['special']['EXSpecialAttackRendingClawFlashstep'],
-  },
-  chain: {
-    ChainAttackHeyDidntExpectThatRight:
-      data_gen.skillParams['chain']['ChainAttackHeyDidntExpectThatRight'],
-    UltimateOhTimeToPlay: data_gen.skillParams['chain']['UltimateOhTimeToPlay'],
-  },
-  assist: {
-    QuickAssistContractBodyguard:
-      data_gen.skillParams['assist']['QuickAssistContractBodyguard'],
-    EvasiveAssistContractOutsourcedCombat:
-      data_gen.skillParams['assist']['EvasiveAssistContractOutsourcedCombat'],
-    AssistFollowUpIndependentPricing:
-      data_gen.skillParams['assist']['AssistFollowUpIndependentPricing'],
-  },
+  ...data_gen.skillParams,
   core: {
     dazeInc_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],

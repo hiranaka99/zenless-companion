@@ -1,51 +1,12 @@
 import * as stats from '../../../../Data/Characters/Sigrid.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Sigrid']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
   tempered: { dmg_: data_gen.skillBonuses.tempered },
   successfulBlock: { dazeInc_: data_gen.skillBonuses.successfulBlock },
-  basic: {
-    BasicAttackFrostTippedSpear:
-      data_gen.skillParams['basic']['BasicAttackFrostTippedSpear'],
-    BasicAttackConvergingSpear:
-      data_gen.skillParams['basic']['BasicAttackConvergingSpear'],
-    BasicAttackConvergingSpear1stStage:
-      data_gen.skillParams['basic']['BasicAttackConvergingSpear1stStage'],
-    BasicAttackConvergingSpear2ndStage:
-      data_gen.skillParams['basic']['BasicAttackConvergingSpear2ndStage'],
-    BasicAttackConvergingSpear3rdStage:
-      data_gen.skillParams['basic']['BasicAttackConvergingSpear3rdStage'],
-  },
-  dodge: {
-    DodgeCloudstep: data_gen.skillParams['dodge']['DodgeCloudstep'],
-    DashAttackWindchase: data_gen.skillParams['dodge']['DashAttackWindchase'],
-    DodgeCounterCounterthrust:
-      data_gen.skillParams['dodge']['DodgeCounterCounterthrust'],
-  },
-  special: {
-    SpecialAttackFrostflower:
-      data_gen.skillParams['special']['SpecialAttackFrostflower'],
-    EXSpecialAttackScatteredJade:
-      data_gen.skillParams['special']['EXSpecialAttackScatteredJade'],
-    EXSpecialAttackShatteredJade:
-      data_gen.skillParams['special']['EXSpecialAttackShatteredJade'],
-  },
-  chain: {
-    ChainAttackEncroachingIce:
-      data_gen.skillParams['chain']['ChainAttackEncroachingIce'],
-    UltimateFrozenHeavens:
-      data_gen.skillParams['chain']['UltimateFrozenHeavens'],
-  },
-  assist: {
-    QuickAssistIronSentinel:
-      data_gen.skillParams['assist']['QuickAssistIronSentinel'],
-    DefensiveAssistDauntlessCold:
-      data_gen.skillParams['assist']['DefensiveAssistDauntlessCold'],
-    AssistFollowUpDevouringFrost:
-      data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
-  },
+  ...data_gen.skillParams,
   // ZZZ 3.4, HakushinData c89ce79, character/1591.json, Core and Talent.
   // Extracted parameter order verified in hiranaka99/zzz-optimizer#157.
   core: {

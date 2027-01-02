@@ -1,50 +1,10 @@
 import * as stats from '../../../../Data/Characters/Harumasa.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Harumasa']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackCloudPiercer:
-      data_gen.skillParams['basic']['BasicAttackCloudPiercer'],
-    BasicAttackCloudPiercerDrift:
-      data_gen.skillParams['basic']['BasicAttackCloudPiercerDrift'],
-    BasicAttackFallingFeather:
-      data_gen.skillParams['basic']['BasicAttackFallingFeather'],
-    BasicAttackHaOtoNoYa: data_gen.skillParams['basic']['BasicAttackHaOtoNoYa'],
-  },
-  dodge: {
-    DodgeQuickFlash: data_gen.skillParams['dodge']['DodgeQuickFlash'],
-    DashAttackHitenNoTsuru:
-      data_gen.skillParams['dodge']['DashAttackHitenNoTsuru'],
-    DodgeCounterHiddenEdge:
-      data_gen.skillParams['dodge']['DodgeCounterHiddenEdge'],
-    DashAttackHitenNoTsuruSlash:
-      data_gen.skillParams['dodge']['DashAttackHitenNoTsuruSlash'],
-    ChasingThunder: data_gen.skillParams['dodge']['ChasingThunder'],
-  },
-  special: {
-    SpecialAttackNowhereToHide:
-      data_gen.skillParams['special']['SpecialAttackNowhereToHide'],
-    EXSpecialAttackNowhereToRun:
-      data_gen.skillParams['special']['EXSpecialAttackNowhereToRun'],
-    EXSpecialAttackNowhereToRunPatrol:
-      data_gen.skillParams['special']['EXSpecialAttackNowhereToRunPatrol'],
-  },
-  chain: {
-    ChainAttackKaiHanare: data_gen.skillParams['chain']['ChainAttackKaiHanare'],
-    UltimateZanshin: data_gen.skillParams['chain']['UltimateZanshin'],
-    ZanshinScatteredBlossoms:
-      data_gen.skillParams['chain']['ZanshinScatteredBlossoms'],
-  },
-  assist: {
-    QuickAssistBracedBow:
-      data_gen.skillParams['assist']['QuickAssistBracedBow'],
-    DefensiveAssistYugamae:
-      data_gen.skillParams['assist']['DefensiveAssistYugamae'],
-    AssistFollowUpYugamaeSlash:
-      data_gen.skillParams['assist']['AssistFollowUpYugamaeSlash'],
-  },
+  ...data_gen.skillParams,
   core: {
     crit_: data_gen.coreParams[0],
     stacks_gained_dash: data_gen.coreParams[1][0],

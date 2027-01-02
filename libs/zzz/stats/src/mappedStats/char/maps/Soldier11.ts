@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Soldier11.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Soldier11']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackWarmupSparks:
-      data_gen.skillParams['basic']['BasicAttackWarmupSparks'],
-    BasicAttackFireSuppression:
-      data_gen.skillParams['basic']['BasicAttackFireSuppression'],
-    BasicAttackFireAssault:
-      data_gen.skillParams['basic']['BasicAttackFireAssault'],
-  },
-  dodge: {
-    DodgeTemperedFire: data_gen.skillParams['dodge']['DodgeTemperedFire'],
-    DashAttackBlazingFire:
-      data_gen.skillParams['dodge']['DashAttackBlazingFire'],
-    DashAttackFireSuppression:
-      data_gen.skillParams['dodge']['DashAttackFireSuppression'],
-    DodgeCounterBackdraft:
-      data_gen.skillParams['dodge']['DodgeCounterBackdraft'],
-  },
-  special: {
-    SpecialAttackRagingFire:
-      data_gen.skillParams['special']['SpecialAttackRagingFire'],
-    EXSpecialAttackFerventFire:
-      data_gen.skillParams['special']['EXSpecialAttackFerventFire'],
-  },
-  chain: {
-    ChainAttackUpliftingFlame:
-      data_gen.skillParams['chain']['ChainAttackUpliftingFlame'],
-    UltimateBellowingFlame:
-      data_gen.skillParams['chain']['UltimateBellowingFlame'],
-  },
-  assist: {
-    QuickAssistCoveringFire:
-      data_gen.skillParams['assist']['QuickAssistCoveringFire'],
-    DefensiveAssistHoldTheLine:
-      data_gen.skillParams['assist']['DefensiveAssistHoldTheLine'],
-    AssistFollowUpReignition:
-      data_gen.skillParams['assist']['AssistFollowUpReignition'],
-  },
+  ...data_gen.skillParams,
   core: {
     common_dmg_: data_gen.coreParams[0],
   },

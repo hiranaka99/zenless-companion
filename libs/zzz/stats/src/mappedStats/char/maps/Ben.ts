@@ -1,40 +1,10 @@
 import * as stats from '../../../../Data/Characters/Ben.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Ben']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDebtReconciliation:
-      data_gen.skillParams['basic']['BasicAttackDebtReconciliation'],
-  },
-  dodge: {
-    DodgeMissingInvoice: data_gen.skillParams['dodge']['DodgeMissingInvoice'],
-    DashAttackIncomingExpense:
-      data_gen.skillParams['dodge']['DashAttackIncomingExpense'],
-    DodgeCounterAccountsSettled:
-      data_gen.skillParams['dodge']['DodgeCounterAccountsSettled'],
-  },
-  special: {
-    SpecialAttackFiscalFist:
-      data_gen.skillParams['special']['SpecialAttackFiscalFist'],
-    EXSpecialAttackCashflowCounter:
-      data_gen.skillParams['special']['EXSpecialAttackCashflowCounter'],
-  },
-  chain: {
-    ChainAttackSignedAndSealed:
-      data_gen.skillParams['chain']['ChainAttackSignedAndSealed'],
-    UltimateCompletePayback:
-      data_gen.skillParams['chain']['UltimateCompletePayback'],
-  },
-  assist: {
-    QuickAssistJointAccount:
-      data_gen.skillParams['assist']['QuickAssistJointAccount'],
-    DefensiveAssistRiskAllocation:
-      data_gen.skillParams['assist']['DefensiveAssistRiskAllocation'],
-    AssistFollowUpDontBreakContract:
-      data_gen.skillParams['assist']['AssistFollowUpDontBreakContract'],
-  },
+  ...data_gen.skillParams,
   core: {
     atk: data_gen.coreParams[0],
     shield_: data_gen.coreParams[1],

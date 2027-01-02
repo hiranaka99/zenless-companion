@@ -1,42 +1,10 @@
 import * as stats from '../../../../Data/Characters/Lucy.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Lucy']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackLadysBat: data_gen.skillParams['basic']['BasicAttackLadysBat'],
-    GuardBoarsToArms: data_gen.skillParams['basic']['GuardBoarsToArms'],
-    GuardBoarsSpinningSwing:
-      data_gen.skillParams['basic']['GuardBoarsSpinningSwing'],
-  },
-  dodge: {
-    DodgeFoulBall: data_gen.skillParams['dodge']['DodgeFoulBall'],
-    DashAttackFearlessBoar:
-      data_gen.skillParams['dodge']['DashAttackFearlessBoar'],
-    DodgeCounterReturningTusk:
-      data_gen.skillParams['dodge']['DodgeCounterReturningTusk'],
-  },
-  special: {
-    SpecialAttackSolidHit:
-      data_gen.skillParams['special']['SpecialAttackSolidHit'],
-    EXSpecialAttackHomeRun:
-      data_gen.skillParams['special']['EXSpecialAttackHomeRun'],
-    CheerOn: data_gen.skillParams['special']['CheerOn'],
-  },
-  chain: {
-    ChainAttackGrandSlam: data_gen.skillParams['chain']['ChainAttackGrandSlam'],
-    UltimateWalkOffHomeRun:
-      data_gen.skillParams['chain']['UltimateWalkOffHomeRun'],
-  },
-  assist: {
-    QuickAssistHitByPitch:
-      data_gen.skillParams['assist']['QuickAssistHitByPitch'],
-    DefensiveAssistSafeOnBase:
-      data_gen.skillParams['assist']['DefensiveAssistSafeOnBase'],
-    AssistFollowUpScoredARun:
-      data_gen.skillParams['assist']['AssistFollowUpScoredARun'],
-  },
+  ...data_gen.skillParams,
   core: {
     cheer_on: data_gen.coreParams[0],
   },

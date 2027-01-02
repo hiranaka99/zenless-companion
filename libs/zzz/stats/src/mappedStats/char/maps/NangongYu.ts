@@ -1,43 +1,10 @@
 import * as stats from '../../../../Data/Characters/NangongYu.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['NangongYu']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackShootingStarStep:
-      data_gen.skillParams['basic']['BasicAttackShootingStarStep'],
-    BasicAttackAdorableExplosiveImpact:
-      data_gen.skillParams['basic']['BasicAttackAdorableExplosiveImpact'],
-  },
-  dodge: {
-    DodgeNaturalDancer: data_gen.skillParams['dodge']['DodgeNaturalDancer'],
-    DashAttackSpinningMeteor:
-      data_gen.skillParams['dodge']['DashAttackSpinningMeteor'],
-    DodgeCounterAsteroidWaltz:
-      data_gen.skillParams['dodge']['DodgeCounterAsteroidWaltz'],
-  },
-  special: {
-    SpecialAttackTheWeightOfLove:
-      data_gen.skillParams['special']['SpecialAttackTheWeightOfLove'],
-    EXSpecialAttackTheUnbearableWeightOfLove:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackTheUnbearableWeightOfLove'
-      ],
-  },
-  chain: {
-    ChainAttackCometGravity:
-      data_gen.skillParams['chain']['ChainAttackCometGravity'],
-    UltimateMeteorShower: data_gen.skillParams['chain']['UltimateMeteorShower'],
-  },
-  assist: {
-    QuickAssistEmergencySave:
-      data_gen.skillParams['assist']['QuickAssistEmergencySave'],
-    DefensiveAssistPerfectedChoreography:
-      data_gen.skillParams['assist']['DefensiveAssistPerfectedChoreography'],
-    AssistFollowUpImprovisedPerformance:
-      data_gen.skillParams['assist']['AssistFollowUpImprovisedPerformance'],
-  },
+  ...data_gen.skillParams,
   // ZZZ 3.4, HakushinData c89ce79, character/1511.json. The parameters follow
   // the order of the numbers in the text, checked one by one.
   // Core Passive and Additional Ability:

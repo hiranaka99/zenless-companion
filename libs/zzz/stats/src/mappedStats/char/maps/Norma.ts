@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Norma.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Norma']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackEngineeringInsurance:
-      data_gen.skillParams['basic']['BasicAttackEngineeringInsurance'],
-    BasicAttackHatTrick: data_gen.skillParams['basic']['BasicAttackHatTrick'],
-  },
-  dodge: {
-    DodgeDevelopmentProtocols:
-      data_gen.skillParams['dodge']['DodgeDevelopmentProtocols'],
-    DashAttackDeadlineRush:
-      data_gen.skillParams['dodge']['DashAttackDeadlineRush'],
-    DodgeCounterComplianceTesting:
-      data_gen.skillParams['dodge']['DodgeCounterComplianceTesting'],
-  },
-  special: {
-    SpecialAttackThermalShutdown:
-      data_gen.skillParams['special']['SpecialAttackThermalShutdown'],
-    EXSpecialAttackEnNahBarrage:
-      data_gen.skillParams['special']['EXSpecialAttackEnNahBarrage'],
-    SpecialAttackTargetPractice:
-      data_gen.skillParams['special']['SpecialAttackTargetPractice'],
-    EXSpecialAttackExplosiveExperiment:
-      data_gen.skillParams['special']['EXSpecialAttackExplosiveExperiment'],
-  },
-  chain: {
-    ChainAttackImpactDrill:
-      data_gen.skillParams['chain']['ChainAttackImpactDrill'],
-    UltimateDoctrineOfSuperiorFirepower:
-      data_gen.skillParams['chain']['UltimateDoctrineOfSuperiorFirepower'],
-  },
-  assist: {
-    QuickAssistRoaringBackup:
-      data_gen.skillParams['assist']['QuickAssistRoaringBackup'],
-    DefensiveAssistTechnologicalBastion:
-      data_gen.skillParams['assist']['DefensiveAssistTechnologicalBastion'],
-    AssistFollowUpTechnologicalSuppression:
-      data_gen.skillParams['assist']['AssistFollowUpTechnologicalSuppression'],
-  },
+  ...data_gen.skillParams,
   // ZZZ 3.4, HakushinData c89ce79, character/1571.json, Passive and Talent.
   // Parameter order verified against the Core, Additional Ability and
   // Mindscape text in char_Norma_gen.json (spec hiranaka99/zzz-optimizer#248).

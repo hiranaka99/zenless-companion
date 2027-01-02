@@ -1,47 +1,11 @@
 import * as stats from '../../../../Data/Characters/Phoenix.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Phoenix'
 
-export const data_gen = stats as unknown as AllStats['char']['Phoenix']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackSeverLife: data_gen.skillParams['basic']['BasicAttackSeverLife'],
-    BasicAttackPurifyingFlame:
-      data_gen.skillParams['basic']['BasicAttackPurifyingFlame'],
-    BasicAttackMeltdown: data_gen.skillParams['basic']['BasicAttackMeltdown'],
-  },
-  dodge: {
-    DodgeDriftingSway: data_gen.skillParams['dodge']['DodgeDriftingSway'],
-    DashAttackLunge: data_gen.skillParams['dodge']['DashAttackLunge'],
-    DodgeCounterTwinPassageOfKarmicFire:
-      data_gen.skillParams['dodge']['DodgeCounterTwinPassageOfKarmicFire'],
-  },
-  special: {
-    SpecialAttackFireSweep:
-      data_gen.skillParams['special']['SpecialAttackFireSweep'],
-    EXSpecialAttackBlazingSlash:
-      data_gen.skillParams['special']['EXSpecialAttackBlazingSlash'],
-    EXSpecialAttackDazzlingFlare:
-      data_gen.skillParams['special']['EXSpecialAttackDazzlingFlare'],
-    EXSpecialAttackFallingSun:
-      data_gen.skillParams['special']['EXSpecialAttackFallingSun'],
-  },
-  chain: {
-    ChainAttackLastMinuteSalvation:
-      data_gen.skillParams['chain']['ChainAttackLastMinuteSalvation'],
-    UltimatePerpetualResurrection:
-      data_gen.skillParams['chain']['UltimatePerpetualResurrection'],
-    SoulSearchingBlaze: data_gen.skillParams['chain']['SoulSearchingBlaze'],
-  },
-  assist: {
-    QuickAssistEmergencyAid:
-      data_gen.skillParams['assist']['QuickAssistEmergencyAid'],
-    DefensiveAssistPatientTurnedDoctor:
-      data_gen.skillParams['assist']['DefensiveAssistPatientTurnedDoctor'],
-    AssistFollowUpRegenerationTherapy:
-      data_gen.skillParams['assist']['AssistFollowUpRegenerationTherapy'],
-  },
+  ...data_gen.skillParams,
   core: {
     anomProf: data_gen.coreParams[0],
     searDuration: data_gen.coreParams[1][0],

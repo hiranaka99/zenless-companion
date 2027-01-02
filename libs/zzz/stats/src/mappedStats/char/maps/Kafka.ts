@@ -1,44 +1,11 @@
 import * as stats from '../../../../Data/Characters/Kafka.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Kafka'
 
-export const data_gen = stats as unknown as AllStats['char']['Kafka']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackTorture: data_gen.skillParams['basic']['BasicAttackTorture'],
-    BasicAttackDiscordantEcho:
-      data_gen.skillParams['basic']['BasicAttackDiscordantEcho'],
-  },
-  dodge: {
-    DodgeShadowPursuit: data_gen.skillParams['dodge']['DodgeShadowPursuit'],
-    DashAttackPlunder: data_gen.skillParams['dodge']['DashAttackPlunder'],
-    DodgeCounterEphemeral:
-      data_gen.skillParams['dodge']['DodgeCounterEphemeral'],
-  },
-  special: {
-    SpecialAttackNocturneHunt:
-      data_gen.skillParams['special']['SpecialAttackNocturneHunt'],
-    SpecialAttackNocturneHuntDelirium:
-      data_gen.skillParams['special']['SpecialAttackNocturneHuntDelirium'],
-    EXSpecialAttackNocturneHuntRecitative:
-      data_gen.skillParams['special']['EXSpecialAttackNocturneHuntRecitative'],
-    EXSpecialAttackNocturneHuntAria:
-      data_gen.skillParams['special']['EXSpecialAttackNocturneHuntAria'],
-  },
-  chain: {
-    ChainAttackMoonlightConcerto:
-      data_gen.skillParams['chain']['ChainAttackMoonlightConcerto'],
-    UltimateRequiemForYesterday:
-      data_gen.skillParams['chain']['UltimateRequiemForYesterday'],
-  },
-  assist: {
-    QuickAssistCaress: data_gen.skillParams['assist']['QuickAssistCaress'],
-    DefensiveAssistDominance:
-      data_gen.skillParams['assist']['DefensiveAssistDominance'],
-    AssistFollowUpMonologue:
-      data_gen.skillParams['assist']['AssistFollowUpMonologue'],
-  },
+  ...data_gen.skillParams,
   core: {
     anomProf: data_gen.coreParams[0],
     improvisedPerformanceGained: data_gen.coreParams[1][0],

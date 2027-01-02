@@ -1,40 +1,10 @@
 import * as stats from '../../../../Data/Characters/Billy.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Billy']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackFullFirepower:
-      data_gen.skillParams['basic']['BasicAttackFullFirepower'],
-  },
-  dodge: {
-    DodgeRiskyBusiness: data_gen.skillParams['dodge']['DodgeRiskyBusiness'],
-    DashAttackStarlightSanction:
-      data_gen.skillParams['dodge']['DashAttackStarlightSanction'],
-    DodgeCounterFairFight:
-      data_gen.skillParams['dodge']['DodgeCounterFairFight'],
-  },
-  special: {
-    SpecialAttackStandStill:
-      data_gen.skillParams['special']['SpecialAttackStandStill'],
-    EXSpecialAttackClearanceTime:
-      data_gen.skillParams['special']['EXSpecialAttackClearanceTime'],
-  },
-  chain: {
-    ChainAttackStarlightMirage:
-      data_gen.skillParams['chain']['ChainAttackStarlightMirage'],
-    UltimateStarlightShineBright:
-      data_gen.skillParams['chain']['UltimateStarlightShineBright'],
-  },
-  assist: {
-    QuickAssistPowerOfTeamwork:
-      data_gen.skillParams['assist']['QuickAssistPowerOfTeamwork'],
-    EvasiveAssistFlashSpin:
-      data_gen.skillParams['assist']['EvasiveAssistFlashSpin'],
-    AssistFollowUpFatalShot:
-      data_gen.skillParams['assist']['AssistFollowUpFatalShot'],
-  },
+  ...data_gen.skillParams,
   core: {
     common_dmg_: data_gen.coreParams[0],
   },

@@ -1,36 +1,14 @@
 import * as stats from '../../../../Data/Characters/Velina.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Velina']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDancingFans:
-      data_gen.skillParams['basic']['BasicAttackDancingFans'],
-  },
-  dodge: {
-    DodgeWindwardSweep: data_gen.skillParams['dodge']['DodgeWindwardSweep'],
-    DashAttackGaleStep: data_gen.skillParams['dodge']['DashAttackGaleStep'],
-    DodgeCounterCloudrend:
-      data_gen.skillParams['dodge']['DodgeCounterCloudrend'],
-  },
-  special: {
-    SpecialAttackWindShearPurgingSurge:
-      data_gen.skillParams['special']['SpecialAttackWindShearPurgingSurge'],
-    EXSpecialAttackWindShearPurifyingRise:
-      data_gen.skillParams['special']['EXSpecialAttackWindShearPurifyingRise'],
-    EXSpecialAttackWindShearTripleDeathblow:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackWindShearTripleDeathblow'
-      ],
-    EXSpecialAttackWindShearEyeOfTheStorm:
-      data_gen.skillParams['special']['EXSpecialAttackWindShearEyeOfTheStorm'],
-    // Wind [0] = 1561007, converted [1] = 1561020 (CNPRODWin3.4.0).
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40392-L40421
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40782-L40811
-    SweepingCyclone: data_gen.skillParams['special']['SweepingCyclone'],
-    CondensedCyclone: data_gen.skillParams['special']['CondensedCyclone'],
-  },
+  // `SweepingCyclone`: wind [0] = 1561007, converted [1] = 1561020
+  // (CNPRODWin3.4.0).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40392-L40421
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40782-L40811
+  ...data_gen.skillParams,
   // Absent from HakushinData's skill descriptions. Row 1561022 is inferred
   // from the Special 12 Wind Flux capture, which matches 39.3% on both hits
   // (CRIT and non-CRIT). Other levels follow the 3.4 row's growth.
@@ -42,20 +20,6 @@ const dm = {
     StunRatio: 0,
     StunRatioGrowth: 0,
     AttributeInfliction: 0,
-  },
-  chain: {
-    ChainAttackThousandfoldSpiral:
-      data_gen.skillParams['chain']['ChainAttackThousandfoldSpiral'],
-    UltimateHeedTheTempest:
-      data_gen.skillParams['chain']['UltimateHeedTheTempest'],
-  },
-  assist: {
-    QuickAssistEmergencyProtocol:
-      data_gen.skillParams['assist']['QuickAssistEmergencyProtocol'],
-    DefensiveAssistJudiciousIntervention:
-      data_gen.skillParams['assist']['DefensiveAssistJudiciousIntervention'],
-    AssistFollowUpNegotiationTechniques:
-      data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
   },
   // CNPRODWin3.4.0 rev 21230404, Velina_UniqueSkill overrides 15611201–15611207.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17598-L17729

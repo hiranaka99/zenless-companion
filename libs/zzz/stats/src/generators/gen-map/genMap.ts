@@ -1,9 +1,7 @@
 import { join } from 'node:path'
 import { generateFiles, readJson, type Tree } from '@nx/devkit'
 import { formatAndWriteFiles } from '@zenless-companion/common/pipeline'
-import { objMap } from '@zenless-companion/common/util'
 import type { WengineDatum } from '../../allStats'
-import type { CharacterDatum } from '../../char'
 import type { GenMapGeneratorSchema } from './schema'
 
 export default async function genMaps(
@@ -42,34 +40,18 @@ function collectMap(
     return
   }
 
-  const { skillParams } = readJson<CharacterDatum>(
-    tree,
-    `libs/zzz/stats/Data/Characters/${map}.json`
-  )
-  const file = `
+  // Names every skill. Add the Core, Additional Ability, Mindscape and
+  // Potential parameters by hand.
+  files[dest] = `
 import * as stats from '../../../../Data/Characters/${map}.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['${map}']
+export const data_gen = stats as CharData<typeof stats>
 
-const dm =
-  ${JSON.stringify(
-    objMap(skillParams, (param, skillKey) =>
-      objMap(
-        param,
-        (_skillParams, key) => `data_gen.skillParams['${skillKey}']['${key}']`
-      )
-    )
-  )
-    // Remove the double quotes inserted by stringify
-    .replace(
-      /"(data_gen.skillParams\[.*?\]\[.*?\])"/g,
-      (_match, contents) => contents
-    )} as const
+const dm = {
+  ...data_gen.skillParams,
+} as const
 
 export default dm
-
-  `
-
-  files[dest] = file
+`
 }

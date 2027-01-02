@@ -1,54 +1,10 @@
 import * as stats from '../../../../Data/Characters/Seed.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Seed']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackChrysanthemumWheelDance:
-      data_gen.skillParams['basic']['BasicAttackChrysanthemumWheelDance'],
-    BasicAttackFallingPetalsSlaughter:
-      data_gen.skillParams['basic']['BasicAttackFallingPetalsSlaughter'],
-    BasicAttackFallingPetalsDownfall:
-      data_gen.skillParams['basic']['BasicAttackFallingPetalsDownfall'],
-    BasicAttackFallingPetalsDownfallFirstForm:
-      data_gen.skillParams['basic'][
-        'BasicAttackFallingPetalsDownfallFirstForm'
-      ],
-    BasicAttackFallingPetalsDownfallSecondForm:
-      data_gen.skillParams['basic'][
-        'BasicAttackFallingPetalsDownfallSecondForm'
-      ],
-  },
-  dodge: {
-    DodgeRunningOnPetals: data_gen.skillParams['dodge']['DodgeRunningOnPetals'],
-    DashAttackMagneticWheelDance:
-      data_gen.skillParams['dodge']['DashAttackMagneticWheelDance'],
-    DodgeCounterBlossomBurst:
-      data_gen.skillParams['dodge']['DodgeCounterBlossomBurst'],
-  },
-  special: {
-    SpecialAttackWitheredInFrost:
-      data_gen.skillParams['special']['SpecialAttackWitheredInFrost'],
-    EXSpecialAttackRainingIronPetals:
-      data_gen.skillParams['special']['EXSpecialAttackRainingIronPetals'],
-    EXSpecialAttackRainingIronPetalsAway:
-      data_gen.skillParams['special']['EXSpecialAttackRainingIronPetalsAway'],
-  },
-  chain: {
-    ChainAttackTempestOfFrostyPetals:
-      data_gen.skillParams['chain']['ChainAttackTempestOfFrostyPetals'],
-    UltimateClockworkGardenBloom:
-      data_gen.skillParams['chain']['UltimateClockworkGardenBloom'],
-  },
-  assist: {
-    QuickAssistBarrageOfRainingFlowers:
-      data_gen.skillParams['assist']['QuickAssistBarrageOfRainingFlowers'],
-    DefensiveAssistSproutingBarrier:
-      data_gen.skillParams['assist']['DefensiveAssistSproutingBarrier'],
-    AssistFollowUpCrimsonCoreBurst:
-      data_gen.skillParams['assist']['AssistFollowUpCrimsonCoreBurst'],
-  },
+  ...data_gen.skillParams,
   core: {
     onslaught_atk: data_gen.coreParams[0],
     onslaught_crit_dmg_: data_gen.coreParams[1],

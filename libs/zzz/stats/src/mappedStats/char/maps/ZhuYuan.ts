@@ -1,43 +1,10 @@
 import * as stats from '../../../../Data/Characters/ZhuYuan.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['ZhuYuan']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDontMove: data_gen.skillParams['basic']['BasicAttackDontMove'],
-    BasicAttackPleaseDoNotResist:
-      data_gen.skillParams['basic']['BasicAttackPleaseDoNotResist'],
-  },
-  dodge: {
-    DodgeTacticalDetour: data_gen.skillParams['dodge']['DodgeTacticalDetour'],
-    DashAttackFirepowerOffensive:
-      data_gen.skillParams['dodge']['DashAttackFirepowerOffensive'],
-    DashAttackOverwhelmingFirepower:
-      data_gen.skillParams['dodge']['DashAttackOverwhelmingFirepower'],
-    DodgeCounterFireBlast:
-      data_gen.skillParams['dodge']['DodgeCounterFireBlast'],
-  },
-  special: {
-    SpecialAttackBuckshotBlast:
-      data_gen.skillParams['special']['SpecialAttackBuckshotBlast'],
-    EXSpecialAttackFullBarrage:
-      data_gen.skillParams['special']['EXSpecialAttackFullBarrage'],
-  },
-  chain: {
-    ChainAttackEradicationMode:
-      data_gen.skillParams['chain']['ChainAttackEradicationMode'],
-    UltimateMaxEradicationMode:
-      data_gen.skillParams['chain']['UltimateMaxEradicationMode'],
-  },
-  assist: {
-    QuickAssistCoveringShot:
-      data_gen.skillParams['assist']['QuickAssistCoveringShot'],
-    EvasiveAssistGuardedBackup:
-      data_gen.skillParams['assist']['EvasiveAssistGuardedBackup'],
-    AssistFollowUpDefensiveCounter:
-      data_gen.skillParams['assist']['AssistFollowUpDefensiveCounter'],
-  },
+  ...data_gen.skillParams,
   core: {
     dmg_: data_gen.coreParams[0],
     add_dmg_: data_gen.coreParams[1],

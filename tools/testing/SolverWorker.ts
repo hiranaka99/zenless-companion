@@ -1,6 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker as NodeWorker, workerData } from 'node:worker_threads'
@@ -58,7 +64,13 @@ function workerSource(entry: string): string {
     temp,
     JSON.stringify({ ...bundle, hash: fingerprint(bundle.inputs) })
   )
-  renameSync(temp, file)
+  try {
+    renameSync(temp, file)
+  } catch (error) {
+    // Windows can't replace a bundle that another test is reading.
+    if ((error as NodeJS.ErrnoException).code !== 'EPERM') throw error
+    rmSync(temp)
+  }
   return bundle.source
 }
 

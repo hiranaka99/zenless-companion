@@ -1,49 +1,11 @@
 import * as stats from '../../../../Data/Characters/Jane.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Jane'
 
-export const data_gen = stats as unknown as AllStats['char']['Jane']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDancingBlades:
-      data_gen.skillParams['basic']['BasicAttackDancingBlades'],
-    Passion: data_gen.skillParams['basic']['Passion'],
-    BasicAttackSalchowJump:
-      data_gen.skillParams['basic']['BasicAttackSalchowJump'],
-  },
-  dodge: {
-    DodgePhantom: data_gen.skillParams['dodge']['DodgePhantom'],
-    DashAttackEdgeJump: data_gen.skillParams['dodge']['DashAttackEdgeJump'],
-    DashAttackPhantomThrust:
-      data_gen.skillParams['dodge']['DashAttackPhantomThrust'],
-    DodgeCounterSwiftShadow:
-      data_gen.skillParams['dodge']['DodgeCounterSwiftShadow'],
-    DodgeCounterSwiftShadowDance:
-      data_gen.skillParams['dodge']['DodgeCounterSwiftShadowDance'],
-  },
-  special: {
-    SpecialAttackAerialSweep:
-      data_gen.skillParams['special']['SpecialAttackAerialSweep'],
-    EXSpecialAttackAerialSweepClearout:
-      data_gen.skillParams['special']['EXSpecialAttackAerialSweepClearout'],
-    EXSpecialAttackAerialSweepOnslaught:
-      data_gen.skillParams['special']['EXSpecialAttackAerialSweepOnslaught'],
-  },
-  chain: {
-    ChainAttackFlowersOfSin:
-      data_gen.skillParams['chain']['ChainAttackFlowersOfSin'],
-    UltimateFinalCurtain: data_gen.skillParams['chain']['UltimateFinalCurtain'],
-  },
-  assist: {
-    QuickAssistDarkThorn:
-      data_gen.skillParams['assist']['QuickAssistDarkThorn'],
-    QuickAssistLutzJump: data_gen.skillParams['assist']['QuickAssistLutzJump'],
-    DefensiveAssistLastDefense:
-      data_gen.skillParams['assist']['DefensiveAssistLastDefense'],
-    AssistFollowUpGaleSweep:
-      data_gen.skillParams['assist']['AssistFollowUpGaleSweep'],
-  },
+  ...data_gen.skillParams,
   core: {
     gnawed_duration: data_gen.coreParams[0][0],
     ...team.core,

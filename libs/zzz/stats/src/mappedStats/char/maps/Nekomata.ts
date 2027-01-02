@@ -1,43 +1,12 @@
 import * as stats from '../../../../Data/Characters/Nekomata.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Nekomata']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackKittySlash:
-      data_gen.skillParams['basic']['BasicAttackKittySlash'],
-    BasicAttackCrimsonBlade:
-      data_gen.skillParams['basic']['BasicAttackCrimsonBlade'],
-  },
-  dodge: {
-    DodgeCantTouchMeow: data_gen.skillParams['dodge']['DodgeCantTouchMeow'],
-    // Movement only (3.4 HakushinData c89ce79, character/1021.json:627–630).
-    DodgeDisappearingTail:
-      data_gen.skillParams['dodge']['DodgeDisappearingTail'],
-    DashAttackOverHere: data_gen.skillParams['dodge']['DashAttackOverHere'],
-    DodgeCounterPhantomClaws:
-      data_gen.skillParams['dodge']['DodgeCounterPhantomClaws'],
-    DodgeCounterFluffyPiercingClaw:
-      data_gen.skillParams['dodge']['DodgeCounterFluffyPiercingClaw'],
-  },
-  special: {
-    SpecialAttackSurpriseAttack:
-      data_gen.skillParams['special']['SpecialAttackSurpriseAttack'],
-    EXSpecialAttackSuperSurpriseAttack:
-      data_gen.skillParams['special']['EXSpecialAttackSuperSurpriseAttack'],
-  },
-  chain: {
-    ChainAttackClawSwipe: data_gen.skillParams['chain']['ChainAttackClawSwipe'],
-    UltimateClawSmash: data_gen.skillParams['chain']['UltimateClawSmash'],
-  },
-  assist: {
-    QuickAssistCatsPaw: data_gen.skillParams['assist']['QuickAssistCatsPaw'],
-    DefensiveAssistDesperateDefense:
-      data_gen.skillParams['assist']['DefensiveAssistDesperateDefense'],
-    AssistFollowUpShadowStrike:
-      data_gen.skillParams['assist']['AssistFollowUpShadowStrike'],
-  },
+  // `DodgeDisappearingTail` is movement only (3.4 HakushinData c89ce79,
+  // character/1021.json:627–630).
+  ...data_gen.skillParams,
   core: {
     common_dmg_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],

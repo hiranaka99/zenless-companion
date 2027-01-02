@@ -1,7 +1,7 @@
 import * as stats from '../../../../Data/Characters/Vivian.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Vivian']
+export const data_gen = stats as CharData<typeof stats>
 
 // The Core Passive's Abloom, as a multiplier of ATK per point of Anomaly
 // Proficiency. The game sets these as the final multiplier, for 3.4:
@@ -16,49 +16,9 @@ const strongAbloomPerAnomProf = [
 ]
 
 const dm = {
-  basic: {
-    BasicAttackFeatheredStrike:
-      data_gen.skillParams['basic']['BasicAttackFeatheredStrike'],
-    BasicAttackNoblewomanWaltz:
-      data_gen.skillParams['basic']['BasicAttackNoblewomanWaltz'],
-    BasicAttackFlutteringFrockSuspension:
-      data_gen.skillParams['basic']['BasicAttackFlutteringFrockSuspension'],
-    BasicAttackFeatherbloom:
-      data_gen.skillParams['basic']['BasicAttackFeatherbloom'],
-  },
-  dodge: {
-    DodgeLightstream: data_gen.skillParams['dodge']['DodgeLightstream'],
-    DashAttackSilverThornedMelody:
-      data_gen.skillParams['dodge']['DashAttackSilverThornedMelody'],
-    DodgeCounterWingbladeReverb:
-      data_gen.skillParams['dodge']['DodgeCounterWingbladeReverb'],
-    DodgeDaintySteps: data_gen.skillParams['dodge']['DodgeDaintySteps'],
-  },
-  special: {
-    SpecialAttackSongOfSilverWings:
-      data_gen.skillParams['special']['SpecialAttackSongOfSilverWings'],
-    EXSpecialAttackVioletRequiem:
-      data_gen.skillParams['special']['EXSpecialAttackVioletRequiem'],
-    // Enhanced kit, from Potential Lv. 1
-    EXSpecialAttackFlutteringFrockPlunge:
-      data_gen.skillParams['special']['EXSpecialAttackFlutteringFrockPlunge'],
-    EXSpecialAttackNoblewomanTwirl:
-      data_gen.skillParams['special']['EXSpecialAttackNoblewomanTwirl'],
-  },
-  chain: {
-    ChainAttackChorusOfCelestialWings:
-      data_gen.skillParams['chain']['ChainAttackChorusOfCelestialWings'],
-    UltimateSoaringBirdsSong:
-      data_gen.skillParams['chain']['UltimateSoaringBirdsSong'],
-  },
-  assist: {
-    QuickAssistFrostwingGuard:
-      data_gen.skillParams['assist']['QuickAssistFrostwingGuard'],
-    DefensiveAssistSilverUmbrellaFormation:
-      data_gen.skillParams['assist']['DefensiveAssistSilverUmbrellaFormation'],
-    AssistFollowUpFeatherbladeExecution:
-      data_gen.skillParams['assist']['AssistFollowUpFeatherbladeExecution'],
-  },
+  // `EXSpecialAttackFlutteringFrockPlunge` and `EXSpecialAttackNoblewomanTwirl`
+  // belong to the enhanced kit, from Potential Lv. 1.
+  ...data_gen.skillParams,
   core: {
     abloom: {
       ether: abloomPerAnomProf,

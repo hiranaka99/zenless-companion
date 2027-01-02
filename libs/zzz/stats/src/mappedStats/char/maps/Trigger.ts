@@ -1,47 +1,10 @@
 import * as stats from '../../../../Data/Characters/Trigger.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Trigger']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackColdBoreShot:
-      data_gen.skillParams['basic']['BasicAttackColdBoreShot'],
-    BasicAttackSilencedShot:
-      data_gen.skillParams['basic']['BasicAttackSilencedShot'],
-    BasicAttackHarmonizingShot:
-      data_gen.skillParams['basic']['BasicAttackHarmonizingShot'],
-    BasicAttackHarmonizingShotTartarus:
-      data_gen.skillParams['basic']['BasicAttackHarmonizingShotTartarus'],
-  },
-  dodge: {
-    DodgePhantomConcealment:
-      data_gen.skillParams['dodge']['DodgePhantomConcealment'],
-    DashAttackVengefulSpecter:
-      data_gen.skillParams['dodge']['DashAttackVengefulSpecter'],
-    DodgeCounterCondemnedSoul:
-      data_gen.skillParams['dodge']['DodgeCounterCondemnedSoul'],
-  },
-  special: {
-    SpecialAttackSpectralFlash:
-      data_gen.skillParams['special']['SpecialAttackSpectralFlash'],
-    EXSpecialAttackFlashBurial:
-      data_gen.skillParams['special']['EXSpecialAttackFlashBurial'],
-  },
-  chain: {
-    ChainAttackStygianGuide:
-      data_gen.skillParams['chain']['ChainAttackStygianGuide'],
-    UltimateUnderworldRequiem:
-      data_gen.skillParams['chain']['UltimateUnderworldRequiem'],
-  },
-  assist: {
-    QuickAssistColdBoreCoverFire:
-      data_gen.skillParams['assist']['QuickAssistColdBoreCoverFire'],
-    DefensiveAssistDelayingDemise:
-      data_gen.skillParams['assist']['DefensiveAssistDelayingDemise'],
-    AssistFollowUpPiercingThunder:
-      data_gen.skillParams['assist']['AssistFollowUpPiercingThunder'],
-  },
+  ...data_gen.skillParams,
   core: {
     stun_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1],

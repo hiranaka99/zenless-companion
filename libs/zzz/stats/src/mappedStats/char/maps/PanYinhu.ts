@@ -1,42 +1,10 @@
 import * as stats from '../../../../Data/Characters/PanYinhu.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['PanYinhu']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackUnyieldingStrikes:
-      data_gen.skillParams['basic']['BasicAttackUnyieldingStrikes'],
-  },
-  dodge: {
-    DodgeLightAsASwallow: data_gen.skillParams['dodge']['DodgeLightAsASwallow'],
-    DashAttackSizzlingOilSupreme:
-      data_gen.skillParams['dodge']['DashAttackSizzlingOilSupreme'],
-    DodgeCounterMovingMountainsAndSeas:
-      data_gen.skillParams['dodge']['DodgeCounterMovingMountainsAndSeas'],
-  },
-  special: {
-    SpecialAttackSonicPressurePointStrike:
-      data_gen.skillParams['special']['SpecialAttackSonicPressurePointStrike'],
-    SpecialAttackTouchOfDeath:
-      data_gen.skillParams['special']['SpecialAttackTouchOfDeath'],
-    EXSpecialAttackMountainousPulseStrike:
-      data_gen.skillParams['special']['EXSpecialAttackMountainousPulseStrike'],
-  },
-  chain: {
-    ChainAttackAnointedWithWokSteam:
-      data_gen.skillParams['chain']['ChainAttackAnointedWithWokSteam'],
-    UltimateAFeastFitForAnEmperor:
-      data_gen.skillParams['chain']['UltimateAFeastFitForAnEmperor'],
-  },
-  assist: {
-    QuickAssistLiftYourGazeToGoodFortune:
-      data_gen.skillParams['assist']['QuickAssistLiftYourGazeToGoodFortune'],
-    DefensiveAssistIntimidatingPresence:
-      data_gen.skillParams['assist']['DefensiveAssistIntimidatingPresence'],
-    AssistFollowUpRideTheMomentum:
-      data_gen.skillParams['assist']['AssistFollowUpRideTheMomentum'],
-  },
+  ...data_gen.skillParams,
   core: {
     sheerForce: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],

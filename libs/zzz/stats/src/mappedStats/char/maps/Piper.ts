@@ -1,41 +1,10 @@
 import * as stats from '../../../../Data/Characters/Piper.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Piper']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackLoadUpAndRollOut:
-      data_gen.skillParams['basic']['BasicAttackLoadUpAndRollOut'],
-  },
-  dodge: {
-    DodgeHandbrakeDrift: data_gen.skillParams['dodge']['DodgeHandbrakeDrift'],
-    DashAttackPedalToTheMetal:
-      data_gen.skillParams['dodge']['DashAttackPedalToTheMetal'],
-    DodgeCounterPowerDrift:
-      data_gen.skillParams['dodge']['DodgeCounterPowerDrift'],
-  },
-  special: {
-    SpecialAttackTireSpin:
-      data_gen.skillParams['special']['SpecialAttackTireSpin'],
-    SpecialAttackOneTrillionTons:
-      data_gen.skillParams['special']['SpecialAttackOneTrillionTons'],
-    EXSpecialAttackEngineSpin:
-      data_gen.skillParams['special']['EXSpecialAttackEngineSpin'],
-    EXSpecialAttackReallyHeavy:
-      data_gen.skillParams['special']['EXSpecialAttackReallyHeavy'],
-  },
-  chain: {
-    ChainAttackBuckleUp: data_gen.skillParams['chain']['ChainAttackBuckleUp'],
-    UltimateHoldOnTight: data_gen.skillParams['chain']['UltimateHoldOnTight'],
-  },
-  assist: {
-    QuickAssistBrakeTap: data_gen.skillParams['assist']['QuickAssistBrakeTap'],
-    DefensiveAssistEmergencyBrake:
-      data_gen.skillParams['assist']['DefensiveAssistEmergencyBrake'],
-    AssistFollowUpOvertakingManeuver:
-      data_gen.skillParams['assist']['AssistFollowUpOvertakingManeuver'],
-  },
+  ...data_gen.skillParams,
   core: {
     stack_gain: data_gen.coreParams[0][0],
     stacks: data_gen.coreParams[1][0],

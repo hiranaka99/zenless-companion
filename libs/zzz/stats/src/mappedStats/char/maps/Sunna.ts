@@ -1,8 +1,8 @@
 import * as stats from '../../../../Data/Characters/Sunna.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Sunna'
 
-export const data_gen = stats as unknown as AllStats['char']['Sunna']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
   etherVeil: data_gen.etherVeil,
@@ -39,42 +39,7 @@ const dm = {
     max_crit_dmg_: data_gen.mindscapeParams[5][2],
     ...team.m6,
   },
-  basic: {
-    BasicAttackMischiefMeteorHammer:
-      data_gen.skillParams['basic']['BasicAttackMischiefMeteorHammer'],
-    BasicAttackNaughtyCatSpotted:
-      data_gen.skillParams['basic']['BasicAttackNaughtyCatSpotted'],
-  },
-  dodge: {
-    DodgeCantHitMe: data_gen.skillParams['dodge']['DodgeCantHitMe'],
-    DashAttackSkywardHammer:
-      data_gen.skillParams['dodge']['DashAttackSkywardHammer'],
-    DodgeCounterDelusionStrikeout:
-      data_gen.skillParams['dodge']['DodgeCounterDelusionStrikeout'],
-  },
-  special: {
-    SpecialAttackStarShooter:
-      data_gen.skillParams['special']['SpecialAttackStarShooter'],
-    EXSpecialAttackBubblegumBarrage:
-      data_gen.skillParams['special']['EXSpecialAttackBubblegumBarrage'],
-    EXSpecialAttackSpecialPhotographyTechnique:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackSpecialPhotographyTechnique'
-      ],
-  },
-  chain: {
-    ChainAttackDontMessWithTheCat:
-      data_gen.skillParams['chain']['ChainAttackDontMessWithTheCat'],
-    UltimateSmashItAll: data_gen.skillParams['chain']['UltimateSmashItAll'],
-  },
-  assist: {
-    QuickAssistSonicBeatdown:
-      data_gen.skillParams['assist']['QuickAssistSonicBeatdown'],
-    DefensiveAssistStageFright:
-      data_gen.skillParams['assist']['DefensiveAssistStageFright'],
-    AssistFollowUpJumpTraining:
-      data_gen.skillParams['assist']['AssistFollowUpJumpTraining'],
-  },
+  ...data_gen.skillParams,
 } as const
 
 export default dm

@@ -1,43 +1,10 @@
 import * as stats from '../../../../Data/Characters/Manato.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Manato']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackBlazingWindSlash:
-      data_gen.skillParams['basic']['BasicAttackBlazingWindSlash'],
-    BasicAttackBlazingWindMistySlash:
-      data_gen.skillParams['basic']['BasicAttackBlazingWindMistySlash'],
-  },
-  dodge: {
-    DodgeRadiantBlade: data_gen.skillParams['dodge']['DodgeRadiantBlade'],
-    DashAttackRadiantBladeZanshin:
-      data_gen.skillParams['dodge']['DashAttackRadiantBladeZanshin'],
-    DodgeCounterRadiantBladeBattleSweep:
-      data_gen.skillParams['dodge']['DodgeCounterRadiantBladeBattleSweep'],
-  },
-  special: {
-    SpecialAttackReturnToAshes:
-      data_gen.skillParams['special']['SpecialAttackReturnToAshes'],
-    SpecialAttackReturnToAshesSacrifice:
-      data_gen.skillParams['special']['SpecialAttackReturnToAshesSacrifice'],
-    EXSpecialAttackReturnToAshesFall:
-      data_gen.skillParams['special']['EXSpecialAttackReturnToAshesFall'],
-  },
-  chain: {
-    ChainAttackBlazingEruption:
-      data_gen.skillParams['chain']['ChainAttackBlazingEruption'],
-    UltimateMusouAratama: data_gen.skillParams['chain']['UltimateMusouAratama'],
-  },
-  assist: {
-    QuickAssistLoneShadowRegroup:
-      data_gen.skillParams['assist']['QuickAssistLoneShadowRegroup'],
-    DefensiveAssistLoneShadowMountainStand:
-      data_gen.skillParams['assist']['DefensiveAssistLoneShadowMountainStand'],
-    AssistFollowUpLoneShadowBreakingFang:
-      data_gen.skillParams['assist']['AssistFollowUpLoneShadowBreakingFang'],
-  },
+  ...data_gen.skillParams,
   core: {
     hpPoint: data_gen.coreParams[0][0],
     sheerForce: data_gen.coreParams[1][0],

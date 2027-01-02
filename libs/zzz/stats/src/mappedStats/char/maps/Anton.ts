@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Anton.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Anton']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackEnthusiasticDrills:
-      data_gen.skillParams['basic']['BasicAttackEnthusiasticDrills'],
-    BasicAttackEnthusiasticDrillsBurstMode:
-      data_gen.skillParams['basic']['BasicAttackEnthusiasticDrillsBurstMode'],
-  },
-  dodge: {
-    DodgeLetsMove: data_gen.skillParams['dodge']['DodgeLetsMove'],
-    DashAttackFireWithFire:
-      data_gen.skillParams['dodge']['DashAttackFireWithFire'],
-    DodgeCounterRetaliation:
-      data_gen.skillParams['dodge']['DodgeCounterRetaliation'],
-    DodgeCounterOverloadDrillBurstMode:
-      data_gen.skillParams['dodge']['DodgeCounterOverloadDrillBurstMode'],
-  },
-  special: {
-    SpecialAttackSpinBro:
-      data_gen.skillParams['special']['SpecialAttackSpinBro'],
-    EXSpecialAttackSmashTheHorizonBro:
-      data_gen.skillParams['special']['EXSpecialAttackSmashTheHorizonBro'],
-    SpecialAttackExplosiveDrillBurstMode:
-      data_gen.skillParams['special']['SpecialAttackExplosiveDrillBurstMode'],
-  },
-  chain: {
-    ChainAttackGoGoGo: data_gen.skillParams['chain']['ChainAttackGoGoGo'],
-    UltimateGoGoGoGoGo: data_gen.skillParams['chain']['UltimateGoGoGoGoGo'],
-  },
-  assist: {
-    QuickAssistShoulderToShoulder:
-      data_gen.skillParams['assist']['QuickAssistShoulderToShoulder'],
-    QuickAssistProtectiveDrillBurstMode:
-      data_gen.skillParams['assist']['QuickAssistProtectiveDrillBurstMode'],
-    DefensiveAssistIronWrist:
-      data_gen.skillParams['assist']['DefensiveAssistIronWrist'],
-    AssistFollowUpLimitBurst:
-      data_gen.skillParams['assist']['AssistFollowUpLimitBurst'],
-  },
+  ...data_gen.skillParams,
   core: {
     piledriver_dmg_: data_gen.coreParams[0],
     drill_dmg_: data_gen.coreParams[1],

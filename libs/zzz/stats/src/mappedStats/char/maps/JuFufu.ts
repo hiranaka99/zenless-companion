@@ -1,64 +1,10 @@
 import * as stats from '../../../../Data/Characters/JuFufu.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['JuFufu']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackTigerSevenFormsFlamingClaw:
-      data_gen.skillParams['basic']['BasicAttackTigerSevenFormsFlamingClaw'],
-    BasicAttackHuWei: data_gen.skillParams['basic']['BasicAttackHuWei'],
-  },
-  dodge: {
-    DodgeTigerSevenFormsTigerwind:
-      data_gen.skillParams['dodge']['DodgeTigerSevenFormsTigerwind'],
-    DashAttackTigerSevenFormsTigerCharge:
-      data_gen.skillParams['dodge']['DashAttackTigerSevenFormsTigerCharge'],
-    DashAttackTigerSevenFormsMountainKingsGame:
-      data_gen.skillParams['dodge'][
-        'DashAttackTigerSevenFormsMountainKingsGame'
-      ],
-    DodgeCounterTigerSevenFormsReignitedMountain:
-      data_gen.skillParams['dodge'][
-        'DodgeCounterTigerSevenFormsReignitedMountain'
-      ],
-    DashAttackTigerSevenFormsMountainKingsGameMomentum:
-      data_gen.skillParams['dodge'][
-        'DashAttackTigerSevenFormsMountainKingsGameMomentum'
-      ],
-    DashAttackTigerSevenFormsMountainKingsGameHuWei:
-      data_gen.skillParams['dodge'][
-        'DashAttackTigerSevenFormsMountainKingsGameHuWei'
-      ],
-  },
-  special: {
-    SpecialAttackTigerSevenFormsMountainDescendingTiger:
-      data_gen.skillParams['special'][
-        'SpecialAttackTigerSevenFormsMountainDescendingTiger'
-      ],
-    EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger'
-      ],
-  },
-  chain: {
-    ChainAttackTigerCauldronCollapse:
-      data_gen.skillParams['chain']['ChainAttackTigerCauldronCollapse'],
-    ChainAttackSuppressingTigerCauldron:
-      data_gen.skillParams['chain']['ChainAttackSuppressingTigerCauldron'],
-    UltimateTigerSevenFormsRagingTigerExplosion:
-      data_gen.skillParams['chain'][
-        'UltimateTigerSevenFormsRagingTigerExplosion'
-      ],
-  },
-  assist: {
-    QuickAssistDecisiveStomp:
-      data_gen.skillParams['assist']['QuickAssistDecisiveStomp'],
-    DefensiveAssistSteadfastCrouchingTiger:
-      data_gen.skillParams['assist']['DefensiveAssistSteadfastCrouchingTiger'],
-    AssistFollowUpFeralBlazingMaw:
-      data_gen.skillParams['assist']['AssistFollowUpFeralBlazingMaw'],
-  },
+  ...data_gen.skillParams,
   core: {
     impact_atk_threshold: data_gen.coreParams[0][0],
     impact_atk_step: data_gen.coreParams[1][0],

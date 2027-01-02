@@ -1,39 +1,10 @@
 import * as stats from '../../../../Data/Characters/Miyabi.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Miyabi']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackKazahana: data_gen.skillParams['basic']['BasicAttackKazahana'],
-    BasicAttackShimotsuki:
-      data_gen.skillParams['basic']['BasicAttackShimotsuki'],
-  },
-  dodge: {
-    DodgeMizutori: data_gen.skillParams['dodge']['DodgeMizutori'],
-    DashAttackFuyubachi: data_gen.skillParams['dodge']['DashAttackFuyubachi'],
-    DodgeCounterKanSuzume:
-      data_gen.skillParams['dodge']['DodgeCounterKanSuzume'],
-  },
-  special: {
-    SpecialAttackMiyuki: data_gen.skillParams['special']['SpecialAttackMiyuki'],
-    EXSpecialAttackHisetsu:
-      data_gen.skillParams['special']['EXSpecialAttackHisetsu'],
-  },
-  chain: {
-    ChainAttackSpringsCall:
-      data_gen.skillParams['chain']['ChainAttackSpringsCall'],
-    UltimateLingeringSnow:
-      data_gen.skillParams['chain']['UltimateLingeringSnow'],
-  },
-  assist: {
-    QuickAssistDancingPetals:
-      data_gen.skillParams['assist']['QuickAssistDancingPetals'],
-    DefensiveAssistDriftingPetals:
-      data_gen.skillParams['assist']['DefensiveAssistDriftingPetals'],
-    AssistFollowUpFallingPetals:
-      data_gen.skillParams['assist']['AssistFollowUpFallingPetals'],
-  },
+  ...data_gen.skillParams,
   core: {
     icefire_duration: data_gen.coreParams[0][0],
     frost_anomBuildup_: data_gen.coreParams[1][0],

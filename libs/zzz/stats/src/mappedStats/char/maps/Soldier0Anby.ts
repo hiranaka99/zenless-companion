@@ -1,44 +1,10 @@
 import * as stats from '../../../../Data/Characters/Soldier0Anby.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Soldier0Anby']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackPenetratingShock:
-      data_gen.skillParams['basic']['BasicAttackPenetratingShock'],
-  },
-  dodge: {
-    DodgeStrobe: data_gen.skillParams['dodge']['DodgeStrobe'],
-    DashAttackTorrent: data_gen.skillParams['dodge']['DashAttackTorrent'],
-    DodgeCounterGroundFlashCounter:
-      data_gen.skillParams['dodge']['DodgeCounterGroundFlashCounter'],
-  },
-  special: {
-    SpecialAttackCelestialThunder:
-      data_gen.skillParams['special']['SpecialAttackCelestialThunder'],
-    SpecialAttackAzureFlash:
-      data_gen.skillParams['special']['SpecialAttackAzureFlash'],
-    SpecialAttackThunderSmite:
-      data_gen.skillParams['special']['SpecialAttackThunderSmite'],
-    SpecialAttackAzureFlashBoundary:
-      data_gen.skillParams['special']['SpecialAttackAzureFlashBoundary'],
-    EXSpecialAttackSunderingBolt:
-      data_gen.skillParams['special']['EXSpecialAttackSunderingBolt'],
-  },
-  chain: {
-    ChainAttackLeapingThunderstrike:
-      data_gen.skillParams['chain']['ChainAttackLeapingThunderstrike'],
-    UltimateVoidstrike: data_gen.skillParams['chain']['UltimateVoidstrike'],
-  },
-  assist: {
-    QuickAssistCloudFlash:
-      data_gen.skillParams['assist']['QuickAssistCloudFlash'],
-    DefensiveAssistCounterSurge:
-      data_gen.skillParams['assist']['DefensiveAssistCounterSurge'],
-    AssistFollowUpConductingBlow:
-      data_gen.skillParams['assist']['AssistFollowUpConductingBlow'],
-  },
+  ...data_gen.skillParams,
   core: {
     common_dmg_: data_gen.coreParams[0],
     aftershock_crit_dmg_scaling_: data_gen.coreParams[1],

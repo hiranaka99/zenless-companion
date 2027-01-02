@@ -1,49 +1,11 @@
 import * as stats from '../../../../Data/Characters/Roxy.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Roxy'
 
-export const data_gen = stats as unknown as AllStats['char']['Roxy']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDoStayAWhile:
-      data_gen.skillParams['basic']['BasicAttackDoStayAWhile'],
-  },
-  dodge: {
-    DodgeExcuseMe: data_gen.skillParams['dodge']['DodgeExcuseMe'],
-    DashAttackForgiveMyRudeness:
-      data_gen.skillParams['dodge']['DashAttackForgiveMyRudeness'],
-    DodgeCounterReturnedCourtesy:
-      data_gen.skillParams['dodge']['DodgeCounterReturnedCourtesy'],
-  },
-  special: {
-    SpecialAttackMuchObliged:
-      data_gen.skillParams['special']['SpecialAttackMuchObliged'],
-    SpecialAttackForgiveMeForNotSeeingYouOff:
-      data_gen.skillParams['special'][
-        'SpecialAttackForgiveMeForNotSeeingYouOff'
-      ],
-    EXSpecialAttackDontCatchAChill:
-      data_gen.skillParams['special']['EXSpecialAttackDontCatchAChill'],
-    EXSpecialAttackKindlyRestInPeace:
-      data_gen.skillParams['special']['EXSpecialAttackKindlyRestInPeace'],
-    EyeOfTheStorm: data_gen.skillParams['special']['EyeOfTheStorm'],
-  },
-  chain: {
-    ChainAttackGaleBurialGreatHammer:
-      data_gen.skillParams['chain']['ChainAttackGaleBurialGreatHammer'],
-    UltimateRequiemForTheNightBurial:
-      data_gen.skillParams['chain']['UltimateRequiemForTheNightBurial'],
-  },
-  assist: {
-    AssistMoreOvertime: data_gen.skillParams['assist']['AssistMoreOvertime'],
-    QuickAssistAtYourService:
-      data_gen.skillParams['assist']['QuickAssistAtYourService'],
-    DefensiveAssistAllowMeToAssist:
-      data_gen.skillParams['assist']['DefensiveAssistAllowMeToAssist'],
-    AssistFollowUpMidnightCode:
-      data_gen.skillParams['assist']['AssistFollowUpMidnightCode'],
-  },
+  ...data_gen.skillParams,
   core: {
     windEnergy: data_gen.coreParams[0][0],
     energyConsumed: data_gen.coreParams[1][0],

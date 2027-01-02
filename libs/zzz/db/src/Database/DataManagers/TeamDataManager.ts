@@ -938,7 +938,10 @@ function getTeamFrame0(team: Team): OptFrame {
 /** Adds a row at index -1, and replaces or removes the one at any other. */
 function editRow<T>(rows: readonly T[], row: T | null, index: number) {
   if (index === -1) return row !== null && [...rows, row]
-  return index in rows && rows.toSpliced(index, 1, ...(row ? [row] : []))
+  if (!(index in rows)) return false
+  const edited = [...rows]
+  edited.splice(index, 1, ...(row === null ? [] : [row]))
+  return edited
 }
 
 /** Shared settings only change the Stunned state of the first hit. */

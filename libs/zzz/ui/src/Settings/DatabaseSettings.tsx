@@ -96,6 +96,7 @@ export function DatabaseSettings() {
   )
 }
 
+/** Follows everything that `slotSummaryOf` reads from the open database. */
 function useActiveSummary(): SlotSummary {
   const { database } = useDatabaseContext()
   useDataEntryBase(database.dbMeta)

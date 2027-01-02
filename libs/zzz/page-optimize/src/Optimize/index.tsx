@@ -49,6 +49,7 @@ import {
   focusSearchControls,
   openSetting,
   revealSearchFeedback,
+  type SetupSection,
   searchButtonId,
   searchFeedbackClass,
 } from '../optimizeSections'
@@ -86,7 +87,7 @@ type OptimizeProps = {
   active: boolean
   wide: boolean
   targetRef: RefObject<OptTargetHandle | null>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }
 
 // Changing the target rerenders Results, but the filters follow their own inputs.

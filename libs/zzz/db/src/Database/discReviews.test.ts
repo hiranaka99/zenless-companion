@@ -90,6 +90,27 @@ it('restores reviews only to the matching backup copies, independently of anothe
   expect(legacy.discReviews.get().rows).toEqual([])
 })
 
+it('loads reviews from versions that also saved a decision', () => {
+  const db = newDatabase()
+  importFile(db, inventory)
+  db.discReviews.select(db.discs.keys)
+  const saved = db.discReviews.get()
+  const choice = {
+    decision: 'later',
+    lastReviewed: { level: 0, substats: disc.substats },
+  }
+  const older = {
+    ...saved,
+    rows: saved.rows.map((row) => ({ ...row, ...choice, previous: choice })),
+  }
+  const backup = file(db, { discReviews: older })
+  const restored = newDatabase()
+  importFile(restored, backup)
+  expect(restored.discReviews.get().rows).toEqual(saved.rows)
+  db.storage.set('zzz_discReviews', older)
+  expect(new ZzzDatabase(1, db.storage).discReviews.get()).toEqual(saved)
+})
+
 it('never carries a review over to a replacement with the same ID', () => {
   const db = newDatabase()
   importFile(db, inventory)

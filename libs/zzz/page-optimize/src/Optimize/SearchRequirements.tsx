@@ -22,6 +22,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
   openSetting,
+  type SetupSection,
   searchFeedbackClass,
   searchRequirementsId,
 } from '../optimizeSections'
@@ -184,7 +185,7 @@ export function SearchRequirements({
   targetMessage: ReactNode
   squad: readonly CharacterKey[]
   gear: ReturnType<typeof useSearchedGear>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const {
     discs,

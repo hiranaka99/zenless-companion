@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from '@zenless-companion/zzz/kit/sheet'
 import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { cn } from 'cn'
 import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -120,8 +121,14 @@ function CharacterFilterToggle<Key extends string>({
         narrow ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-1'
       }
     >
-      {narrow && (
-        <span aria-hidden className="col-span-2 text-muted-foreground text-sm">
+      {(narrow || compact) && (
+        <span
+          aria-hidden
+          className={cn(
+            'text-muted-foreground text-sm',
+            narrow ? 'col-span-2' : 'basis-full'
+          )}
+        >
           {label}
         </span>
       )}

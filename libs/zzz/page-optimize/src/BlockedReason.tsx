@@ -16,6 +16,7 @@ import { SearchedGearContext } from './Optimize/useSearchedGear'
 import {
   openSetting,
   revealSearchFeedback,
+  type SetupSection,
   searchRequirementsId,
 } from './optimizeSections'
 import { TargetChoiceContext } from './targetChoice'
@@ -33,7 +34,7 @@ function showRequirements() {
 }
 
 /** In the order of `SearchRequirements`, which has the details. */
-function useBlockers(openSetup: (section: string) => void): Blocker[] {
+function useBlockers(openSetup: (section: SetupSection) => void): Blocker[] {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const ownsDiscs = !!useDataManagerSize(database.discs)
@@ -103,7 +104,7 @@ export function BlockedReason({
   openSetup,
 }: {
   id: string
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const { t } = useTranslation('page_optimize')
   const [first, ...others] = useBlockers(openSetup)

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { BlockedReason } from './BlockedReason'
 import {
   revealSearchFeedback,
+  type SetupSection,
   searchButtonId,
   searchRequirementsId,
 } from './optimizeSections'
@@ -36,7 +37,7 @@ export function SearchButton({
   /** What a search lacks is listed next to the results. */
   resultsShown: boolean
   onStart: () => void
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const { t } = useTranslation('page_optimize')
   const search = useSearch()

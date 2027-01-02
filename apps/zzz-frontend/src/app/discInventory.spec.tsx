@@ -447,14 +447,11 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
 })
 
 it('shows the level on a compact card only below the maximum of its rank', () => {
-  const astralVoiceDisc = inventory().discs.get('spare')!
+  const base = inventory().discs.get('spare')!
   const card = (level: number) =>
     page(
       inventory(),
-      <CompactDiscCard
-        slotKey="4"
-        disc={{ ...astralVoiceDisc, rarity: 'A', level }}
-      />
+      <CompactDiscCard slotKey="4" disc={{ ...base, rarity: 'A', level }} />
     )
   const { container, rerender } = render(card(9))
   const hidden = () =>

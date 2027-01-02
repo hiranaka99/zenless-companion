@@ -109,8 +109,7 @@ function identity(c: Omit<Override, 'value'>) {
   return `${c.agent}/${c.equipment ?? c.agent}/${c.name}`
 }
 
-// ZZZ 3.4, HakushinData c89ce79. The default incoming Agent stays fixed
-// when evaluating other members' hits. Saved rows already have destinations.
+/** Effects for the Agent who enters. ZZZ 3.4, HakushinData c89ce79: */
 // character/1311.json#L1763, character/1131.json#L1855, equipment/32800.json#L4
 const entrantEffects = new Set([
   'AstraYao/graceful_andante',
@@ -118,6 +117,8 @@ const entrantEffects = new Set([
   'AstralVoice/astral',
 ])
 
+// The default incoming Agent stays fixed when evaluating other members' hits.
+// Saved rows already have destinations.
 function recipients(
   c: Override,
   anchor: CharacterKey

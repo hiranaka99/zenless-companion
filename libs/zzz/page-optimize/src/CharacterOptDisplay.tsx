@@ -25,7 +25,12 @@ import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
 import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { TrackGoal } from './OptTargetRow/TrackGoal'
-import { type OptimizeTab, panelId, tabId } from './optimizeSections'
+import {
+  type OptimizeTab,
+  panelId,
+  type SetupSection,
+  tabId,
+} from './optimizeSections'
 import { EditorSheets } from './SettingRow'
 import { SetupProvider } from './SetupProvider'
 import { AgentRows, SetupRows } from './SetupRows'
@@ -59,7 +64,7 @@ export function CharacterOptDisplay({
   /** The button that starts a search, and why the last one stopped. */
   search: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
-  openSetup: (section: string) => void
+  openSetup: (section: SetupSection) => void
 }) {
   const { key } = useCharacterContext()!
   const [edited, setEdited] = useState<CharacterKey>()

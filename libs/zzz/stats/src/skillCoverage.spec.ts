@@ -13,6 +13,7 @@ const shipped = objKeyMap(
       readFileSync(join(__dirname, `../Data/Characters/${key}.json`), 'utf8')
     )
 )
+
 it('keeps every roster identity and filter field aligned with the combat tables', () => {
   for (const key of allCharacterKeys) {
     const { id, rarity, attribute, specialty, faction } = shipped[key]

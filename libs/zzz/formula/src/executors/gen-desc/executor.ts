@@ -38,8 +38,8 @@ function readListing(
 }
 
 /**
- * Hits that every Agent lists. Like the numbered ones, they are indexed with all
- * dimensions in the catalog.
+ * Hits that shared code registers, rather than one sheet. Like the numbered
+ * ones, they are indexed with all dimensions in the catalog.
  */
 const sharedHit =
   /_(?:aftershock)?\d+$|DmgInst(?:_\w+)?$|^(?:anomalyBuildupInst|dazeInst|catsGaze|supportGrant|supportProgress)$/

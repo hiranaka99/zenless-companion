@@ -24,12 +24,15 @@ export function listedTargetValue(
   return view.compute(target).val
 }
 
-/** The value of a target as Optimize reads it, detached from its calculator */
-export function optimizedValue(calc: Calculator, key: CharacterKey, tag: Tag) {
-  const [target] = detach(
-    [read({ ...tag, src: key, dst: key })],
-    calc,
-    () => undefined
-  )
+/**
+ * The value of a target as Optimize reads it: detached from its calculator, and
+ * without the `dst` that the listing on the page has
+ */
+export function optimizedValue(
+  calc: Calculator,
+  key: CharacterKey,
+  { dst: _, ...tag }: Tag
+) {
+  const [target] = detach([read({ ...tag, src: key })], calc, () => undefined)
   return calc.compute(target).val
 }

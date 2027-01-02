@@ -21,9 +21,11 @@ const sheet = registerDisc(
     )),
   buff(
     'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))),
+    teamBuff.combat.common_dmg_.add(
+      gate(listConditional.map({ val1: 1, val2: 2 }))
+    )),
   buff(
     'enemy_defIgn_',
-    enemyDebuff.common.dmgRed_.add(numConditional))
+    enemyDebuff.common.dmgRed_.add(gate(numConditional)))
 )
 export default sheet

@@ -163,7 +163,7 @@ const kafkaShock = cmpEq(
  * extensions and the self-only Phoenix M2.
  * https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867987884
  */
-function anomalyDuration(
+export function anomalyDuration(
   attribute: DisorderAttribute,
   ofBuilder: OfBuilder = ownStats
 ) {
@@ -192,10 +192,6 @@ export const baseDurations: Record<DisorderAttribute, number> = {
   frost: 20,
   wind: windsweptBaseDuration,
 }
-/** How long (s) an Anomaly of the reader lasts, with what the squad adds */
-export const squadAnomalyDuration = (attribute: DisorderAttribute) =>
-  anomalyDuration(attribute)
-
 /**
  * `anomTimePassed` of the member that a team buff goes to. Use it in team buffs,
  * where `anomTimePassed` itself is the clock of the member giving the buff.

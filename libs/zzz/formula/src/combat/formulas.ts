@@ -18,7 +18,7 @@ import type { Calculator } from '../calculator'
 import { getConditional, sheetConditionals } from '../conditionalUtil'
 import { contaminatedAttributes } from '../data/common/anomaly'
 import {
-  squadAnomalyDuration,
+  anomalyDuration,
   squadWindsweptDuration,
 } from '../data/common/vortexTiming'
 import { conditionalEntries, isSheet, own, type Sheet } from '../data/util'
@@ -373,9 +373,7 @@ export function squadReplayer(
         const known = lasts.get(id)
         if (known !== undefined) return known
         const seconds =
-          gauge === 'wind'
-            ? squadWindsweptDuration
-            : squadAnomalyDuration(gauge)
+          gauge === 'wind' ? squadWindsweptDuration : anomalyDuration(gauge)
         const ms = view(by).compute(seconds).val * 1000
         lasts.set(id, ms)
         return ms

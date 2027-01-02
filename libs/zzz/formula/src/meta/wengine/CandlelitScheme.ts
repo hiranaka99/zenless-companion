@@ -1,26 +1,18 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   cond_crit_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_',
     sheet: 'CandlelitScheme',
     name: 'cond_crit_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_',
-      sheet: 'CandlelitScheme',
-      name: 'cond_crit_',
-    },
   },
   cond_common_dmg_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'common_dmg_',
     sheet: 'CandlelitScheme',
     name: 'cond_common_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'CandlelitScheme',
-      name: 'cond_common_dmg_',
-    },
   },
 } as const
 export const conditionals = {
@@ -35,4 +27,3 @@ export const conditionals = {
     type: 'bool',
   },
 } as const
-export const formulas = {} as const

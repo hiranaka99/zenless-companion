@@ -17,7 +17,7 @@ export default wengineSheet(key, [
       fields: [
         {
           title: ch('basic_dash_electric_dmg_'),
-          fieldRef: buff.basic_dash_electric_dmg_.tag,
+          fieldRef: buff.basic_dash_electric_dmg_,
         },
         durationField(dm.duration),
         cooldownField(dm.cooldown),

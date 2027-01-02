@@ -1,6 +1,5 @@
 import { ImgIcon } from '@zenless-companion/common/ui'
 import { objKeyMap } from '@zenless-companion/common/util'
-import type { IFormulaData } from '@zenless-companion/game-opt/engine'
 import type {
   Document,
   UISheetElement,
@@ -61,11 +60,14 @@ export function createBaseSheet(
   }
 }
 
-export type AgentFormula = IFormulaData<Tag> & { sheet: CharacterKey }
+export type AgentFormula = Tag & { sheet: CharacterKey; name: string }
 
 /** Use the Agent's label for this buff or formula instead of the generic stat title. */
-export function agentField({ sheet, name, tag }: AgentFormula, label = name) {
-  return tagToTagField(tag, <Translate ns={`char_${sheet}`} key18={label} />)
+export function agentField(tag: AgentFormula, label = tag.name) {
+  return tagToTagField(
+    tag,
+    <Translate ns={`char_${tag.sheet}`} key18={label} />
+  )
 }
 
 export function abloomDmgDocument(source: AgentFormula): Document {
@@ -83,7 +85,6 @@ function createSkillsSheets(
   return objKeyMap(
     allSkillKeys,
     (skill): UISheetElement => ({
-      title: skill,
       documents: Object.keys(dm[skill]).flatMap((ability): Document[] => [
         skillAbilityTextDocument({
           abilityKey: ability,
@@ -111,7 +112,6 @@ function createCoreAndAbilitySheet(
   { core = [], ability = [] }: AddlDocuments
 ): UISheetElement {
   return {
-    title: 'core',
     documents: [
       {
         type: 'text',
@@ -142,7 +142,6 @@ function createMindscapeSheet(
 ): UISheetElement {
   const mindscape = mindscapeLevels[section]
   return {
-    title: `mindscape${mindscape}`,
     documents: [
       {
         type: 'text',
@@ -178,7 +177,6 @@ function createPotentialSheet(
   { potential = [], hidePotentialUntilAwakened }: AddlDocuments
 ): UISheetElement {
   return {
-    title: 'potential',
     hidden: hidePotentialUntilAwakened
       ? (calc) =>
           !isPotentialAwakened(charKey, calc.compute(own.char.potential).val)

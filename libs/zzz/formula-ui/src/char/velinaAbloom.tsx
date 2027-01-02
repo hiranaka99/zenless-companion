@@ -22,9 +22,7 @@ function WindAbloomEvent() {
   const { t } = useTranslation('char_Velina')
   const calc = useZzzCalcContext()
   const event = useSheetSettings(sheet).value(name)
-  const teaParty = calc?.compute(
-    read(Velina.buffs.ability_windswept_buff_.tag)
-  ).val
+  const teaParty = calc?.compute(read(Velina.buffs.ability_windswept_buff_)).val
   return (
     <div className="flex flex-col gap-2">
       <VelinaSelect field="windAbloom" value={event}>

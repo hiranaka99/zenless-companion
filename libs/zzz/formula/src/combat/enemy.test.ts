@@ -23,30 +23,37 @@ const enemy: Enemy = {
 const hit = (
   atMs: number,
   owner: CharacterKey,
-  result: Partial<HitResult>
+  result: Partial<HitResult>,
+  {
+    name = 'row',
+    ...rest
+  }: { name?: string; share?: number; heavy?: true | undefined } = {}
 ): { event: CombatEvent & { type: 'hit' }; hit: HitResult } => ({
   event: {
     type: 'hit',
     atMs,
     owner,
-    formula: { sheet: owner, name: 'row', dim: 'standardDmg' },
+    formula: { sheet: owner, name, dim: 'standardDmg' },
     ...(result.buildup && { heavy: true as const }),
+    ...rest,
   },
   hit: { damage: 1, ...result },
 })
-const heavy = (atMs: number, owner: CharacterKey, name: string) => {
-  const { event, hit: result } = hit(atMs, owner, {})
-  const formula = { ...event.formula, name }
-  return { event: { ...event, formula, heavy: true as const }, hit: result }
-}
+const heavy = (atMs: number, owner: CharacterKey, name: string) =>
+  hit(atMs, owner, {}, { name, heavy: true })
 /** A squad whose members have all of their kits' damage */
-const squad = (...keys: CharacterKey[]): SquadAnomalies => ({
-  mindscapes: new Map(keys.map((key) => [key, 0])),
+const squad = (...keys: CharacterKey[]) =>
+  squadAt(Object.fromEntries(keys.map((key) => [key, 0])))
+/** The same, by Mindscape */
+const squadAt = (
+  levels: Partial<Record<CharacterKey, number>>
+): SquadAnomalies => ({
+  mindscapes: new Map(Object.keys(levels).map((key) => [key, levels[key]!])),
   lasts: (gauge) => (gauge === 'wind' ? 50000 : 10000),
   deals: () => true,
-  reactions: keys.flatMap((actor) =>
+  reactions: Object.keys(levels).flatMap((actor) =>
     (kitReactions[actor] ?? [])
-      .filter(({ mindscape = 0 }) => !mindscape)
+      .filter(({ mindscape = 0 }) => mindscape <= levels[actor]!)
       .map((reaction) => ({ actor, reaction }))
   ),
 })
@@ -138,11 +145,8 @@ it('waits for a heavy attack of the attribute once the bar is full', () => {
     enemyEvents(ledger, enemy).flatMap((e) =>
       e.type === 'anomaly' ? [e.atMs] : []
     )
-  const light = (atMs: number, buildup: number, name = 'row') => {
-    const { event, hit: result } = hit(atMs, 'Lucy', builds('fire', buildup))
-    const formula = { ...event.formula, name }
-    return { event: { ...event, formula, heavy: undefined }, hit: result }
-  }
+  const light = (atMs: number, buildup: number, name?: string) =>
+    hit(atMs, 'Lucy', builds('fire', buildup), { name, heavy: undefined })
   const other = hit(100, 'Piper', builds('physical', 1))
   const next = hit(500, 'Lucy', builds('fire', 1))
   expect(anomalies(light(0, 300), other, next)).toEqual([501])
@@ -163,8 +167,10 @@ it('waits for a heavy attack of the attribute once the bar is full', () => {
 })
 
 it('builds nothing up in another attribute than that of the Agent', () => {
-  const { event, hit: result } = hit(0, 'Nicole', builds('physical', 600))
-  const ofNicole = enemyEvents([{ event, hit: result }], enemy)
+  const ofNicole = enemyEvents(
+    [hit(0, 'Nicole', builds('physical', 600))],
+    enemy
+  )
   expect(ofNicole.filter((e) => e.type === 'anomaly')).toEqual([])
 })
 
@@ -177,12 +183,10 @@ it('lets few attacks inflict Anomalies off the field', () => {
       attribute: 'fire',
     }
   ) => {
-    const { event, hit: result } = hit(0, owner, builds(attribute, 300))
-    const formula = { ...event.formula, name }
-    return enemyEvents(
-      [{ event: { ...event, formula }, hit: result, active }],
-      enemy
-    ).filter((e) => e.type === 'anomaly').length
+    const row = hit(0, owner, builds(attribute, 300), { name })
+    return enemyEvents([{ ...row, active }], enemy).filter(
+      (e) => e.type === 'anomaly'
+    ).length
   }
   expect(anomalies('BasicAttackSeverLife_3', 'Phoenix')).toBe(1)
   expect(anomalies('BasicAttackSeverLife_3', 'Lucy')).toBe(0)
@@ -481,12 +485,13 @@ it('triggers Abloom with the finishing hit while there is an Anomaly', () => {
 })
 
 it('counts whole uses of attacks that are recorded as steady hits', () => {
-  const steady = (atMs: number, share: number) => {
-    const { event, hit: result } = hit(atMs, 'Promeia', {})
-    const name = 'EXSpecialAttackExecutionMercilessJudgment_0'
-    const formula = { ...event.formula, name }
-    return { event: { ...event, formula, share }, hit: result }
-  }
+  const steady = (atMs: number, share: number) =>
+    hit(
+      atMs,
+      'Promeia',
+      {},
+      { name: 'EXSpecialAttackExecutionMercilessJudgment_0', share }
+    )
   const ledger = [
     hit(0, 'Burnice', builds('fire', 300)),
     ...[1000, 2000, 3000, 4000, 5000].map((t) => steady(t, 0.33333)),
@@ -498,14 +503,13 @@ it('counts whole uses of attacks that are recorded as steady hits', () => {
 })
 
 it('triggers one Abloom with the first of the five hits of a Featherbloom', () => {
-  const bloom = (atMs: number) => {
-    const { event, hit: result } = heavy(
+  const bloom = (atMs: number) =>
+    hit(
       atMs,
       'Vivian',
-      'BasicAttackFeatherbloom_0'
+      {},
+      { name: 'BasicAttackFeatherbloom_0', share: 0.2, heavy: true }
     )
-    return { event: { ...event, share: 0.2 }, hit: result }
-  }
   const ledger = [
     hit(0, 'Burnice', builds('fire', 300)),
     ...[1000, 1140, 1295, 1450, 1595, 2000, 2140].map(bloom),
@@ -514,12 +518,11 @@ it('triggers one Abloom with the first of the five hits of a Featherbloom', () =
 })
 
 it('reacts to the Anomaly that the same hit inflicts', () => {
-  const { event, hit: result } = hit(0, 'NangongYu', builds('ether', 300))
-  const name = 'EXSpecialAttackTheUnbearableWeightOfLove_0'
-  const formula = { ...event.formula, name }
   const ledger = [
     hit(0, 'Lucy', { daze: 100 }),
-    { event: { ...event, atMs: 100, formula }, hit: result },
+    hit(100, 'NangongYu', builds('ether', 300), {
+      name: 'EXSpecialAttackTheUnbearableWeightOfLove_0',
+    }),
   ]
   expect(reacting(ledger, 'NangongYu')[0]).toMatchObject({
     atMs: 101,
@@ -531,11 +534,9 @@ it('reacts to the Anomaly that the same hit inflicts', () => {
 it("turns Physical into a Disorder with Alice's Polarity Assault", () => {
   const ledger = [
     hit(0, 'Alice', builds('physical', 400)),
-    ...[3000, 3100].map((t) => {
-      const { event, hit: result } = hit(t, 'Alice', {})
-      const formula = { ...event.formula, name: 'BasicAttackStarshineWaltz_2' }
-      return { event: { ...event, formula, share: 0.5 }, hit: result }
-    }),
+    ...[3000, 3100].map((t) =>
+      hit(t, 'Alice', {}, { name: 'BasicAttackStarshineWaltz_2', share: 0.5 })
+    ),
   ]
   expect(seen(enemyEvents(ledger, enemy, undefined, squad('Alice')))).toEqual([
     '1 anomaly',
@@ -580,10 +581,12 @@ it.each([
   'starts Remielle at Mindscape %i with special Voidflares',
   (mindscape, counts) => {
     const flaresOf = (hits: Parameters<typeof enemyEvents>[0]) =>
-      enemyEvents(hits, enemy, undefined, {
-        ...squad('Remielle'),
-        mindscapes: new Map([['Remielle', mindscape]]),
-      }).flatMap((e) =>
+      enemyEvents(
+        hits,
+        enemy,
+        undefined,
+        squadAt({ Remielle: mindscape })
+      ).flatMap((e) =>
         e.type === 'hit' && e.formula.name.includes('uminize')
           ? [`${e.atMs} ${e.formula.name}`]
           : []
@@ -630,13 +633,12 @@ it('collects Vibrato: Modified before a Stun from Mindscape 6 on', () => {
     hit(2000, 'Lucy', { daze: 100 }),
   ]
   const abloom = (mindscape: number) =>
-    enemyEvents(ledger, enemy, undefined, {
-      ...squad('NangongYu'),
-      mindscapes: new Map([['NangongYu', mindscape]]),
-      reactions: kitReactions
-        .NangongYu!.filter((r) => (r.mindscape ?? 0) <= mindscape)
-        .map((reaction) => ({ actor: 'NangongYu', reaction })),
-    }).flatMap((e) =>
+    enemyEvents(
+      ledger,
+      enemy,
+      undefined,
+      squadAt({ NangongYu: mindscape })
+    ).flatMap((e) =>
       e.type === 'hit' && /vibrato/i.test(e.formula.name) ? [e.atMs] : []
     )
   expect(abloom(5)).toEqual([])
@@ -645,10 +647,11 @@ it('collects Vibrato: Modified before a Stun from Mindscape 6 on', () => {
 
 const bomb = (atMs: number) =>
   heavy(atMs, 'Yuzuha', 'EXSpecialAttackCavityAlert_0')
-const sparkles = (atMs: number, buildup: number) => {
-  const { event } = heavy(atMs, 'Yuzuha', 'BasicAttackSugarburstSparkles_0')
-  return { event, hit: { damage: 1, ...builds('physical', buildup) } }
-}
+const sparkles = (atMs: number, buildup: number) =>
+  hit(atMs, 'Yuzuha', builds('physical', buildup), {
+    name: 'BasicAttackSugarburstSparkles_0',
+    heavy: true,
+  })
 
 it('gives Sparkles the attribute of the first active Agent in Sweet Scare', () => {
   const by = (
@@ -703,13 +706,11 @@ it('lets Sparkles build up an Anomaly that others deal', () => {
 
 it('lets Ultimates inflict Anomalies right after a Disorder', () => {
   const anomalies = (name: string) => {
-    const { event, hit: result } = hit(2000, 'Grace', builds('electric', 300))
-    const formula = { ...event.formula, name }
     return enemyEvents(
       [
         hit(0, 'Lucy', builds('fire', 300)),
         hit(1000, 'Piper', builds('physical', 400)),
-        { event: { ...event, formula }, hit: result },
+        hit(2000, 'Grace', builds('electric', 300), { name }),
       ],
       enemy
     ).filter((e) => e.type === 'anomaly').length
@@ -724,13 +725,12 @@ const stuns = (
   actor: CharacterKey,
   mindscape = 0
 ) =>
-  enemyEvents(ledger, enemy, undefined, {
-    ...squad(actor),
-    mindscapes: new Map([[actor, mindscape]]),
-    reactions: kitReactions[actor]!.filter(
-      (r) => (r.mindscape ?? 0) <= mindscape
-    ).map((reaction) => ({ actor, reaction })),
-  }).flatMap((e) => (e.type === 'stun' ? [`${e.atMs} ${e.durationMs}`] : []))
+  enemyEvents(
+    ledger,
+    enemy,
+    undefined,
+    squadAt({ [actor]: mindscape })
+  ).flatMap((e) => (e.type === 'stun' ? [`${e.atMs} ${e.durationMs}`] : []))
 
 it('makes a Stun longer, before or during it', () => {
   const daze = hit(1000, 'Lucy', { daze: 100 })
@@ -809,13 +809,7 @@ it('summons a cyclone of Velina with every Vortex that has Windbite', () => {
       ],
       enemy,
       undefined,
-      {
-        ...squad('Velina', 'Lucy'),
-        mindscapes: new Map([
-          ['Velina', mindscape],
-          ['Lucy', 0],
-        ]),
-      }
+      squadAt({ Velina: mindscape, Lucy: 0 })
     )
     const cyclones = events.flatMap((e) =>
       e.type === 'hit' && /Cyclone_0/.test(e.formula.name)

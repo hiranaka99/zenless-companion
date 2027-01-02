@@ -1,38 +1,25 @@
-import { cmpEq, cmpGE } from '@zenless-companion/pando/engine'
+import { cmpEq } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'TheSkyAblaze'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { exSpecialUltUsed } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
-      cmpGE(discCount, 4, cmpEq(own.char.attribute, 'ether', percent(0.3)))
-    ),
-    showCond4Set
+      gate(cmpEq(own.char.attribute, 'ether', percent(0.3)))
+    )
   ),
-  registerBuff(
+  buff(
     'set4_atk_',
-    ownBuff.combat.atk_.add(
-      cmpGE(discCount, 4, exSpecialUltUsed.ifOn(percent(0.1)))
-    ),
-    showCond4Set
+    ownBuff.combat.atk_.add(gate(exSpecialUltUsed.ifOn(percent(0.1))))
   )
 )
 export default sheet

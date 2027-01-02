@@ -1,15 +1,11 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   cond_crit_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_',
     sheet: 'UnfetteredGameBall',
     name: 'cond_crit_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_',
-      sheet: 'UnfetteredGameBall',
-      name: 'cond_crit_',
-    },
   },
 } as const
 export const conditionals = {
@@ -19,4 +15,3 @@ export const conditionals = {
     type: 'bool',
   },
 } as const
-export const formulas = {} as const

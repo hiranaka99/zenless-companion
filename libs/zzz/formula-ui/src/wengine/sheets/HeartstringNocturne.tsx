@@ -21,7 +21,7 @@ export default wengineSheet(key, [
       fields: [
         {
           title: ch('chain_ult_resIgn_fire_'),
-          fieldRef: buff.chain_ult_resIgn_fire_.tag,
+          fieldRef: buff.chain_ult_resIgn_fire_,
         },
         durationField(dm.duration),
       ],

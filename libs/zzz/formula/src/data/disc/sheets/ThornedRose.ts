@@ -1,28 +1,19 @@
 import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import { own, ownBuff, percent, registerBuff } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { own, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'ThornedRose'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
-    'set4_dmg_',
-    ownBuff.combat.common_dmg_.add(cmpGE(discCount, 4, percent(0.15))),
-    showCond4Set
-  ),
-  registerBuff(
+  buff('set4_dmg_', ownBuff.combat.common_dmg_.add(gate(percent(0.15)))),
+  buff(
     'set4_crit_',
     ownBuff.combat.crit_.add(
-      cmpGE(
-        discCount,
-        4,
+      gate(
         cmpGE(
           own.initial.def,
           1800,
@@ -30,8 +21,7 @@ const sheet = registerDisc(
           cmpGE(own.initial.def, 1000, percent(0.08))
         )
       )
-    ),
-    showCond4Set
+    )
   )
 )
 export default sheet

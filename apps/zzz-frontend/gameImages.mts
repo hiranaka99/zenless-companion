@@ -14,8 +14,6 @@ function displayHeight(id: string) {
         return 120
       case 'circle.png':
         return 64
-      case 'interknot.png':
-        return 80
     }
   }
   if (id.includes('/gen/wengines/')) return 256

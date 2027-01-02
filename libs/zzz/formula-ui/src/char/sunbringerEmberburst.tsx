@@ -17,7 +17,7 @@ const cond = Sunbringer.conditionals
 
 export const sunbringerEmberburstField: TagField = {
   title: ch('emberburst_dmg'),
-  fieldRef: Sunbringer.formulas.core_emberburst.tag,
+  fieldRef: Sunbringer.formulas.core_emberburst,
 }
 
 /** `<ability>_uses` (Core Passive skills) or `m2_<ability>_uses` (other skills) */

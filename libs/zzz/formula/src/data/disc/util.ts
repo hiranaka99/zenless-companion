@@ -16,11 +16,28 @@ import type {
 } from '../util'
 import { getStatFromStatKey, own, ownBuff, registerBuff } from '../util'
 
+/** Registers the 2-Piece bonus and `data`. */
 export function registerDisc(
   sheet: DiscSetKey,
   ...data: (TagMapNodeEntry | TagMapNodeEntries)[]
 ): TagMapNodeEntries {
-  return registerEquipment<Tag>(sheet, ...data)
+  return registerEquipment<Tag>(sheet, entriesForDisc(sheet), ...data)
+}
+
+/**
+ * The check that a 4-Piece effect needs.
+ * @returns `gate` makes a value 0 without 4 pieces, `shown` hides a listing
+ * without them. `buff` uses `shown`. Wrap the value in `gate`.
+ */
+export function discBuffs(key: DiscSetKey) {
+  const count = own.common.count.sheet(key)
+  const shown = cmpGE(count, 4, 'infer', '')
+  return {
+    gate: (value: NumNode | number) => cmpGE(count, 4, value),
+    shown,
+    buff: (name: string, entries: TagMapNodeEntry | TagMapNodeEntries) =>
+      registerBuff(name, entries, shown),
+  }
 }
 
 export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {

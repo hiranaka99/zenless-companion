@@ -11,9 +11,7 @@ const cond = Robin.conditionals
 const buff = Robin.buffs
 const formula = Robin.formulas
 
-function shieldField(
-  shield: AgentFormula & { tag: { q: 'shield' } }
-): Document {
+function shieldField(shield: AgentFormula & { q: 'shield' }): Document {
   return { type: 'fields', fields: [agentField(shield)] }
 }
 

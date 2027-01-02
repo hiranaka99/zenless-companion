@@ -20,7 +20,7 @@ export default wengineSheet(key, [
       fields: [
         {
           title: ch('basic_dash_ether_dmg_'),
-          fieldRef: buff.basic_dash_ether_dmg_.tag,
+          fieldRef: buff.basic_dash_ether_dmg_,
         },
       ],
     },

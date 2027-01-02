@@ -60,28 +60,17 @@ type PruneResult<I extends OP, ID> = {
 }
 
 /**
- * Reduce the complexity of the optimization problem
- *
- *     maximize constraints[0]
- *     s.t. constraints[0..minimum.length] >= minimum
- *
- * returning a new optimization with the same `topN` builds
- * @param nodes
- *    A set of nodes used for minimum constraints, objective function, and other calculations.
- *    The nodes must be in the order [minConstraints, other calc], and `minConstraint[0]` is
- *    the obj function.
- * @param candidates Candidates used to construct the builds. Keys in `candidates` except 'id' may be removed in the results.
- * @param dynTagCat Tag category used by `compile` in the actual computation
- * @param minimum Minimum values for min constraint nodes.
- * @param topN The number of top builds to keep.
+ * Shrink the optimization `maximize nodes[0] s.t. nodes[i] >= minimum[i]` while
+ * keeping the same `topN` builds.
+ * @param nodes First one node per `minimum`, starting with the objective, then
+ * any other calculation.
  * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
  * @param preserveArithmetic Keep the arithmetic order already chosen for every partition.
  * @param reuse Worker-local cache, split ranges or original ranges before group pruning.
- * @returns
- *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
- *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
- *    computation needs to pass in to `nodes` as well, else they'll become unusable. `minConstraints`
- *    in `nodes` may be removed, excepts for `minConstraints[0]` if the constraint is always satisfied.
+ * @returns New `nodes`, `candidates` and `minimum`. Don't mix them with the old
+ * ones, and pass everything you compute from `candidates` in `nodes`: unread keys
+ * other than `id` are removed. So are constraints that always hold, except the
+ * objective.
  */
 export function prune<I extends OP, ID>(
   nodes: NumNode<I>[],

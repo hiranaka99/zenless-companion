@@ -50,7 +50,7 @@ export function AttributionField({
     return contributor ? t(`sheet:attributes.${contributor.attribute}`) : '—'
   if (field === 'vortexCyclone') {
     if (owner?.key !== 'Velina' || !contributor) return '—'
-    const addition = read(Velina.buffs.core_windbiteMult_.tag)
+    const addition = read(Velina.buffs.core_windbiteMult_)
     return t(
       calc.compute(addition).val ? 'sweepingCyclone' : 'condensedCyclone'
     )

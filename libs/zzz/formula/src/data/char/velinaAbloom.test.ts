@@ -1,4 +1,3 @@
-import { detach, read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import {
@@ -11,6 +10,7 @@ import {
   withMember,
 } from '../..'
 import { gearEntries } from '../testGear'
+import { optimizedValue } from './listedTargetValue'
 import {
   characterId,
   neutralEnemy,
@@ -91,12 +91,7 @@ function squad({
         name: 'windAbloomDmg',
         dim: 'derivedDmg',
       })!
-      const [hit] = detach(
-        [read({ ...tag, src: 'Velina', dst: 'Velina' })],
-        calc,
-        () => undefined
-      )
-      return calc.compute(hit).val
+      return optimizedValue(calc, 'Velina', tag)
     },
     abloom: damage('windAbloomDmg'),
     wind: damage('anomalyDmgInst')!,

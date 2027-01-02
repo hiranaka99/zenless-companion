@@ -2,7 +2,6 @@ import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   cmpEq,
   cmpGE,
-  constant,
   max,
   min,
   prod,
@@ -134,7 +133,7 @@ const sheet = register(
             sum(own.initial.crit_, prod(-1, percent(dm.core.crit_threshold)))
           ),
           subscript(char.core, dm.core.impact),
-          constant(100)
+          1 / dm.core.crit_step
         )
       )
     )

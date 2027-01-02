@@ -18,7 +18,7 @@ export default discSheet(key, {
         fields: [
           {
             title: ch('set4_inEtherVeil_crit_'),
-            fieldRef: buff.set4_inEtherVeil_crit_.tag,
+            fieldRef: buff.set4_inEtherVeil_crit_,
           },
         ],
       },

@@ -1,22 +1,10 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-  teamBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, allListConditionals, allNumConditionals, enemyDebuff, ownBuff, percent, teamBuff } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = '<%= sheet %>'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 // TODO: Add conditionals
 const { boolConditional } = allBoolConditionals(key)
@@ -25,25 +13,19 @@ const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
   // TODO: Add formulas/buffs
-  registerBuff(
+  buff(
     'set4_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpGE(discCount, 4, boolConditional.ifOn(percent(0.1)))
-    ),
-    showCond4Set
-  ),
-  registerBuff(
+      gate(boolConditional.ifOn(percent(0.1)))
+    )),
+  buff(
     'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 })),
-    showCond4Set
-  ),
-  registerBuff(
+    teamBuff.combat.common_dmg_.add(
+      gate(listConditional.map({ val1: 1, val2: 2 }))
+    )),
+  buff(
     'enemy_defIgn_',
-    enemyDebuff.common.dmgRed_.add(numConditional),
-    showCond4Set
-  )
+    enemyDebuff.common.dmgRed_.add(gate(numConditional)))
 )
 export default sheet

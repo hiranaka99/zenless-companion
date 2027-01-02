@@ -1,4 +1,3 @@
-import type { IFormulaData } from '@zenless-companion/game-opt/engine'
 import type { Field, TagField } from '@zenless-companion/game-opt/sheet-ui'
 import type { Tag } from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
@@ -17,9 +16,8 @@ export function tagToTagField(
   }
 }
 
-export function fieldForBuff(buff: IFormulaData<Tag>) {
-  return tagToTagField(buff.tag)
-}
+/** `tag` is an entry of `buffs` or `formulas` of the sheet, which the game's generic stat title describes */
+export const fieldForBuff = (tag: Tag) => tagToTagField(tag)
 
 export const durationField = (fieldValue: ReactNode): Field => ({
   title: st('duration'),

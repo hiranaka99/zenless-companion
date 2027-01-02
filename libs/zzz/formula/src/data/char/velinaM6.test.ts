@@ -1,7 +1,7 @@
 import { read } from '@zenless-companion/pando/engine'
 import { expect, it } from 'vitest'
 import { conditionalEntries, own } from '../..'
-import { Phoenix, Roxy, Velina } from '../../meta'
+import { formulas } from '../testFormulas'
 import { characterId, squadCalculator } from './testSquad'
 
 const members = ['Velina', 'Roxy'] as const
@@ -37,16 +37,9 @@ function calculator(
 
 function squad(...args: Parameters<typeof calculator>) {
   const calc = calculator(...args)
-  return (
-    key: WindAgent,
-    name:
-      | (keyof typeof Velina.formulas & keyof typeof Roxy.formulas)
-      | 'basicAbloomDmg'
-  ) => {
-    const { tag } =
-      name === 'basicAbloomDmg'
-        ? Phoenix.formulas[name]
-        : { Velina, Roxy }[key].formulas[name]
+  return (key: WindAgent, name: string) => {
+    const sheet = name === 'basicAbloomDmg' ? 'Phoenix' : key
+    const { tag } = formulas[sheet][name]
     return calc.withTag({ src: key, dst: key }).compute(read(tag)).val
   }
 }

@@ -62,7 +62,7 @@ const core_totalize_addlMult_ = isStunned.ifOn(
       stun_left,
       dm.core.stun_window2,
       prod(
-        sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
+        sum(stun_left, -dm.core.stun_window2),
         percent(subscript(char.core, dm.core.addlMult_3))
       )
     )

@@ -30,7 +30,6 @@ import {
 import { enemy, own, recommendedTarget } from '@zenless-companion/zzz/formula'
 import * as Dialyn from '@zenless-companion/zzz/formula/meta/char/Dialyn'
 import * as validation from '@zenless-companion/zzz/formula/validation'
-import { i18n } from '@zenless-companion/zzz/i18n'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
 import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
@@ -43,21 +42,8 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { expect, it, onTestFinished, vi } from 'vitest'
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
-import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
-import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
-import lucia from '../../../dm-localization/assets/locales/en/char_Lucia_gen.json'
-import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
-import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
-import yidhari from '../../../dm-localization/assets/locales/en/char_Yidhari_gen.json'
-import zhao from '../../../dm-localization/assets/locales/en/char_Zhao_gen.json'
-import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
-import luciaLabels from '../../../localization/assets/locales/en/char_Lucia.json'
-import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json'
-import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.json'
-import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
 import {
   addSourceNames,
@@ -79,6 +65,8 @@ import { BuildCalcProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
+
+beforeAll(addSourceNames)
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -141,7 +129,6 @@ function TeamBuffs({ teammateKey }: { teammateKey: CharacterKey }) {
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
 it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card together', async () => {
   await loadTeamSheets(['Nicole', 'Aria'], [])
-  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
   const { database, wrapper } = setup('Nicole')
   const { teams, chars } = database
   chars.getOrCreate('Aria')
@@ -223,15 +210,11 @@ it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target',
 // 30% of 108 ATK.
 const squadBuffs = {
   Aria: {
-    labels: ariaLabels,
-    generated: aria,
     grant: 50,
     grantLabel: undefined,
     control: /Ether Veil: Delusion Reprise.*50.*ATK.*30s/,
   },
   Sunna: {
-    labels: sunnaLabels,
-    generated: sunna,
     grant: 32.4,
     grantLabel: 'Squad ATK from Sunna’s initial ATK',
     control: /Angelic Chord-ination.*40s/,
@@ -245,11 +228,8 @@ it.each([
 ] as const)(
   'keeps %s’s squad buff in sync with the saved Optimize ATK target for %s',
   async (source, key) => {
-    const { labels, generated, grant, grantLabel, control } = squadBuffs[source]
+    const { grant, grantLabel, control } = squadBuffs[source]
     await loadTeamSheets([source, 'Anby'], [])
-    i18n.addResourceBundle('en', `char_${source}`, labels)
-    i18n.addResourceBundle('en', `char_${source}_gen`, generated)
-    i18n.addResourceBundle('en', 'sheet', sheetLabels)
     const storage = new SandboxStorage()
     const mate = key === source ? 'Anby' : source
     const { database } = setup(key, storage)
@@ -304,11 +284,6 @@ it.each([
 
 async function veilSquad() {
   await loadTeamSheets(['Anby', 'Sunna', 'Aria'], [])
-  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
-  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
-  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
-  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup('Anby', storage)
   database.chars.getOrCreate('Aria')
@@ -360,13 +335,6 @@ it('shows only one Delusion Reprise grant on the squad and saved ATK target', as
 // 1341.json:1625.
 it('grants one Wellspring to a saved team that has it on for three Agents', async () => {
   await loadTeamSheets(['Yidhari', 'Lucia', 'Zhao'], [])
-  i18n.addResourceBundle('en', 'char_Yidhari', yidhariLabels)
-  i18n.addResourceBundle('en', 'char_Yidhari_gen', yidhari)
-  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
-  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
-  i18n.addResourceBundle('en', 'char_Zhao', zhaoLabels)
-  i18n.addResourceBundle('en', 'char_Zhao_gen', zhao)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const saved = [
     ['Yidhari', 'etherVeil'],
@@ -421,11 +389,6 @@ it('grants one Wellspring to a saved team that has it on for three Agents', asyn
 // initial Max HP, once in any Ether Veil.
 it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellspring', async () => {
   await loadTeamSheets(['Anby', 'Zhao', 'Lucia'], [])
-  i18n.addResourceBundle('en', 'char_Zhao', zhaoLabels)
-  i18n.addResourceBundle('en', 'char_Zhao_gen', zhao)
-  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
-  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup('Anby', storage)
   for (const key of ['Zhao', 'Lucia'] as const) {
@@ -529,10 +492,6 @@ it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved se
 // with 50 Level Factor vs 50 DEF.
 it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync', async () => {
   await loadTeamSheets(['Anby', 'Sunna', 'Ellen'], [])
-  i18n.addResourceBundle('en', 'char_Anby_gen', anby)
-  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
-  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup('Anby', storage)
   const { chars, teams } = database
@@ -658,9 +617,6 @@ function useCatsGazeTarget(key: CharacterKey) {
 it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', async () => {
   const key = 'Sunna'
   await loadTeamSheets([key, 'Piper'], [])
-  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
-  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup(key, storage)
   database.chars.set(key, { level: 1, promotion: 0, core: 0, mindscape: 6 })
@@ -740,7 +696,6 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
 it('names the next Agent’s attribute on Remielle’s direct hits', async () => {
   const key = 'Remielle'
   await loadTeamSheets([key, 'Jane', 'Anby'], [])
-  i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
   const { database, wrapper } = setup(key)
   database.chars.getOrCreate('Jane')
   database.chars.getOrCreate('Anby')
@@ -1285,7 +1240,7 @@ it('reads the previous squad member of Dialyn from the saved squad and its gear'
   const { result } = renderHook(useZzzCalcContext, { wrapper })
   const bonus = () =>
     result.current!.compute(
-      read(Dialyn.buffs.ability_prevMember_dmg.tag, undefined)
+      read(Dialyn.buffs.ability_prevMember_dmg, undefined)
     ).val
   const billyAtk = () =>
     result.current!.compute(own.final.atk.withTag({ src: 'Billy' })).val
@@ -1396,7 +1351,7 @@ it('offers the own ATK buffs of the previous squad member of Dialyn on their car
   const bonus = () =>
     result.current.calc
       .withTag({ src: 'Dialyn', dst: 'Dialyn' })
-      .compute(read(Dialyn.buffs.ability_prevMember_dmg.tag, undefined)).val
+      .compute(read(Dialyn.buffs.ability_prevMember_dmg, undefined)).val
   const atk = () =>
     result.current.calc.withTag({ src: 'Billy' }).compute(own.final.atk).val
   expect(settings()).toEqual(['hit_basic_dash_dodge'])
@@ -1527,9 +1482,6 @@ function openSheet(
 // Aria.test.ts, and this checks that the sheet and Optimize show the same.
 it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and in Optimize', async () => {
   await loadTeamSheets(['Aria', 'Anby', 'Billy'], [])
-  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
-  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup('Aria', storage)
   database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 1 })
@@ -1618,7 +1570,6 @@ it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and i
 
 it('lists enabled custom bonus stats apart from the default stats', async () => {
   const key = 'Anby'
-  addSourceNames()
   await loadTeamSheets([key], [])
   const { database, wrapper } = setup(key)
   database.teams.setTargetSettings(key, {

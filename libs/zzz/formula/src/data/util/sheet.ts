@@ -21,6 +21,7 @@ import {
 import type { Attribute, DamageType, Sheet } from './listing'
 
 export type FormulaArg = {
+  /** Hides the listing without it */
   cond?: string | StrNode
 }
 

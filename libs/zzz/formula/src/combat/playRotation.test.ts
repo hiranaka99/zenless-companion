@@ -187,7 +187,6 @@ describe('Attack', () => {
       failure: { reason: 'Insufficient energy for Soldier11:ferventFire' },
       failedStep: { index: 3, loop: 0 },
     })
-    expect(result.dps).toBeUndefined()
     expect(result.damage).toBeGreaterThan(0)
     expect(
       replaySquadRotation(
@@ -274,7 +273,7 @@ it('raises the Sheer DMG of a Rupture squad through Max HP', () => {
   expect(after.breakdown).toMatchObject([
     { owner: 'Manato', attribute: 'fire' },
   ])
-  expect(after.balances[0]).toMatchObject({ spent: 80, current: 0 })
+  expect(after.balances[0]).toMatchObject({ current: 0 })
   expect(
     replaySquadRotation(members(0), { ...rotation, loops: 2 }).failure?.reason
   ).toContain('Insufficient adrenaline')
@@ -381,18 +380,10 @@ it('times gear of the squad and lists the settings it leaves alone', () => {
       hit('Soldier11', 'EXSpecialAttackFerventFire_0', 300),
     ],
   }
-  const { ledger, uptime, held } = replaySquadRotation(calc, rotation)
+  const { ledger, held } = replaySquadRotation(calc, rotation)
   const [first, during, last] = ledger.flatMap((r) => r.hit?.damage ?? [])
   expect(during).toBeGreaterThan(first)
   expect(last).toBe(first)
-  expect(uptime).toEqual([
-    {
-      actor: 'Lucy',
-      sheet: 'KaboomTheCannon',
-      condition: 'allyHitsEnemy',
-      activeMs: 200,
-    },
-  ])
   expect(held).toEqual([])
   const saved = zzzCalculatorWithEntries(
     squadEntries([{ key: 'Soldier11' }, { key: 'Lucy', conds: { cheerOn: 1 } }])

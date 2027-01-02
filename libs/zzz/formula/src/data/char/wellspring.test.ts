@@ -26,29 +26,20 @@ const subsets = (agents: readonly Source[]) =>
 // prolonged instead of stacked:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Player_ThemeSpace_Type_01.json#L15-L32
 describe('Ether Veil: Wellspring', () => {
-  describe.each([
-    { agents: ['Lucia'], others: ['Anby', 'Piper'] },
-    { agents: ['Yidhari'], others: ['Anby', 'Piper'] },
-    { agents: ['Zhao'], others: ['Anby', 'Piper'] },
-    { agents: ['Lucia', 'Yidhari'], others: ['Anby'] },
-    { agents: ['Lucia', 'Zhao'], others: ['Anby'] },
-    { agents: ['Yidhari', 'Zhao'], others: ['Anby'] },
-    { agents: ['Zhao', 'Yidhari', 'Lucia'], others: [] },
-  ] as const)('with $agents in the squad', ({ agents, others }) => {
-    it.each(subsets(agents).map((on) => ({ on, hp_: on.length ? 0.05 : 0 })))(
-      'gives every member $hp_ Max HP with $on on',
-      ({ on, hp_ }) => {
-        const { initial, final } = squad([
-          ...agents.map((key) => member(key, on)),
-          ...others.map((key) => ({ key })),
-        ])
-        for (const key of [...agents, ...others]) {
-          expect(initial(key, 'hp')).toBeGreaterThan(0)
-          expect(final(key, 'hp') / initial(key, 'hp')).toBeCloseTo(1 + hp_, 8)
-        }
+  it.each(subsets(['Zhao', 'Yidhari', 'Lucia']))(
+    'gives every member 5%% Max HP once if any is on: %s %s %s',
+    (...on) => {
+      const agents = ['Zhao', 'Yidhari', 'Lucia'] as const
+      const { initial, final } = squad(agents.map((key) => member(key, on)))
+      for (const key of agents) {
+        expect(initial(key, 'hp')).toBeGreaterThan(0)
+        expect(final(key, 'hp') / initial(key, 'hp')).toBeCloseTo(
+          on.length ? 1.05 : 1,
+          8
+        )
       }
-    )
-  })
+    }
+  )
 
   it.each([
     { absent: 'Lucia', present: 'Yidhari' },

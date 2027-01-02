@@ -24,7 +24,7 @@ export default wengineSheet(key, [
         fieldForBuff(buff.cond_electric_dmg_),
         {
           title: ch('cond_basic_ult_defIgn_'),
-          fieldRef: buff.cond_basic_ult_defIgn_.tag,
+          fieldRef: buff.cond_basic_ult_defIgn_,
         },
       ],
     },

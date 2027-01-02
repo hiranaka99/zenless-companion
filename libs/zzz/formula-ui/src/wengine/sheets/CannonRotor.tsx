@@ -18,7 +18,7 @@ export default wengineSheet(key, [
     fields: [
       {
         title: ch('damage'),
-        fieldRef: formula.damage.tag,
+        fieldRef: formula.damage,
       },
       cooldownField(
         <PhaseWrapper wKey={key}>{(phase) => dm.cooldown[phase]}</PhaseWrapper>

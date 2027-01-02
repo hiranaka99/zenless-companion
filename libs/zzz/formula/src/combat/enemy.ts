@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { flavors } from '../data/char/yuzuhaFlavorMatch'
+import { baseDurations } from '../data/common/vortexTiming'
 import type { FormulaRef } from '../persistence'
 import { type AttackingBangboo, bangbooHits } from './bangboo'
 import { damageRef, skillOfRow } from './damageRef'
@@ -109,8 +110,7 @@ export type SquadAnomalies = {
   rewards?: readonly { owner: CharacterKey; reward: KitReward }[]
 }
 
-const usualMs = (gauge: Gauge) =>
-  gauge === 'wind' ? 30000 : gauge === 'frost' ? 20000 : 10000
+const usualMs = (gauge: Gauge) => baseDurations[gauge] * 1000
 /** Without builds, everything lasts as long as usual and nothing reacts. */
 const noSquad: SquadAnomalies = {
   mindscapes: new Map(),

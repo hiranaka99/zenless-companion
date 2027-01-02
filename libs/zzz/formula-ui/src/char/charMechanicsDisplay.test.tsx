@@ -36,52 +36,32 @@ import {
   validateFormulaRef,
 } from '@zenless-companion/zzz/formula'
 import { conditionals as sunbringerSettings } from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
-import { i18n } from '@zenless-companion/zzz/i18n'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
-import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
-import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
-import graceGenerated from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
-import remielleGenerated from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
-import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
-import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
-import aria from '../../../localization/assets/locales/en/char_Aria.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
-import grace from '../../../localization/assets/locales/en/char_Grace.json'
 import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
-import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { attributeOfText, stubLongText } from '../formulaTestUtils'
 import { ResolvedOptTargetProvider, useEquippedOptTargetValue } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { charSheets, loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { setupSheets } from './sheetTestUtils'
 
-const agents = [
-  ['Aria', aria, ariaGenerated],
-  ['Claret', claret, claretGenerated],
-  ['Grace', grace, graceGenerated],
-  ['Remielle', remielle, remielleGenerated],
-  ['Anby', anby, anbyGenerated],
-  ['Sigrid', sigrid, sigridGenerated],
-  ['Sunbringer', sunbringer, sunbringerGenerated],
-] as const
-
+setupSheets(
+  'Aria',
+  'Claret',
+  'Grace',
+  'Remielle',
+  'Anby',
+  'Sigrid',
+  'Sunbringer'
+)
 beforeAll(stubLongText)
-beforeAll(async () => {
-  await loadTeamSheets(
-    agents.map(([agent]) => agent),
-    []
-  )
-  for (const [agent, labels, generated] of agents) {
-    i18n.addResourceBundle('en', `char_${agent}`, labels)
-    i18n.addResourceBundle('en', `char_${agent}_gen`, generated)
-  }
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+beforeAll(() => {
   // Show zero values so formula thresholds cannot hide locked rows for us.
   vi.stubEnv('NODE_ENV', 'development')
 })

@@ -31,7 +31,6 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
-import * as Ellen from '@zenless-companion/zzz/formula/meta/char/Ellen'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
@@ -49,7 +48,7 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
-import { disc } from './solverTestUtils'
+import { disc, hitTag } from './solverTestUtils'
 import createCoordinator from './wasm/backend.mjs'
 
 vi.mock('@zenless-companion/zzz/formula', async (original) => {
@@ -272,7 +271,7 @@ test('Ellen’s default search pairs her best discs, though the game doesn’t r
         enemy.common.def.add(953),
         enemy.common.unstun_.add(1),
       ]).withTag({ src: key, dst: key }),
-      target: [{ tag: Ellen.formulas.standardDmgInst.tag, multiplier: 1 }],
+      target: [{ tag: hitTag('Ellen', 'standardDmgInst'), multiplier: 1 }],
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,

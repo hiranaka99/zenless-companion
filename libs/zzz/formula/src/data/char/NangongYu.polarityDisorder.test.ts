@@ -1,9 +1,9 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import { conditionalEntries, own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargetValue, optimizedValue } from './listedTargetValue'
 import {
   anomalyBuiltBy,
   type EnemyAnomalySetup,
@@ -328,12 +328,7 @@ describe('Nangong Yu — whose Anomaly Polarity Disorder uses', () => {
 
   it('scores a saved Optimize target with Aria’s stats', () => {
     const { calc, hit } = withAria()
-    const saved = read({
-      ...toTag({ sheet: key, name: target, dim: 'anomalyDmg' })!,
-      src: key,
-      dst: key,
-    })
-    const [detached] = detach([saved], calc, () => undefined)
-    expect(calc.compute(detached).val).toBeCloseTo(hit(), 6)
+    const tag = toTag({ sheet: key, name: target, dim: 'anomalyDmg' })!
+    expect(optimizedValue(calc, key, tag)).toBeCloseTo(hit(), 6)
   })
 })

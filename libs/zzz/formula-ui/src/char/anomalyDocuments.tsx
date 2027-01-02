@@ -19,7 +19,7 @@ function tagDisplayField(tag: Tag): TagField {
 
 /** Windswept's direct DMG bonus, as the Windswept toggles show it */
 export const windsweptDirectDmgField = tagDisplayField(
-  anomalyMeta.buffs.windswept_direct_dmg_.tag
+  anomalyMeta.buffs.windswept_direct_dmg_
 )
 
 /**
@@ -99,7 +99,7 @@ export const anomalyDocuments: Document[] = [
     conditional: {
       label: 'Frostbite',
       metadata: anomalyMeta.conditionals.frostbite,
-      fields: [tagDisplayField(anomalyMeta.buffs.frostbite_crit_dmg_.tag)],
+      fields: [tagDisplayField(anomalyMeta.buffs.frostbite_crit_dmg_)],
     },
   },
   {

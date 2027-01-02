@@ -1,4 +1,4 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import {
   type AttributeAnomalyKey,
   allAttributeAnomalyKeys,
@@ -17,6 +17,7 @@ import {
 } from '../..'
 import { FeatheredFate } from '../../meta'
 import { gearEntries } from '../testGear'
+import { optimizedValue } from './listedTargetValue'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Remielle'
@@ -75,12 +76,7 @@ it('keeps saved direct hits on the next attribute, including last-to-first', () 
         .find(({ tag }) => tag.name === name && tag.q === ref.dim)!
       const value = view.compute(hit).val
       expect(value / plain, name).toBeCloseTo(factor, 6)
-      const [optimized] = detach(
-        [read({ ...tag, src: key })],
-        result.calc,
-        () => undefined
-      )
-      expect(result.calc.compute(optimized).val).toBeCloseTo(value, 6)
+      expect(optimizedValue(result.calc, key, tag)).toBeCloseTo(value, 6)
     }
   }
 })
@@ -139,12 +135,7 @@ it('lists solo damage and scores a saved target the same', () => {
     expect(value, name).toBeGreaterThan(0)
     const tag = toTag({ sheet: key, name, dim: 'standardDmg' })!
     expect(view.compute(read(tag)).val, name).toBeCloseTo(value, 6)
-    const [optimized] = detach(
-      [read({ ...tag, src: key })],
-      calc,
-      () => undefined
-    )
-    expect(calc.compute(optimized).val, name).toBeCloseTo(value, 6)
+    expect(optimizedValue(calc, key, tag), name).toBeCloseTo(value, 6)
   }
 })
 
@@ -307,9 +298,9 @@ it('keeps Lumiflux membership and Feathered Fate without gaining an Attribute An
   expect(view.compute(own.char.attribute).val).toBe('lumiflux')
   expect(view.compute(team.common.count.lumiflux).val).toBe(1)
   expect(view.compute(team.common.count.physical).val).toBe(1)
-  expect(
-    view.compute(read(FeatheredFate.buffs.set4_buff_.tag)).val
-  ).toBeCloseTo(0.15)
+  expect(view.compute(read(FeatheredFate.buffs.set4_buff_)).val).toBeCloseTo(
+    0.15
+  )
   expect(
     view
       .listFormulas(own.listing.formulas)

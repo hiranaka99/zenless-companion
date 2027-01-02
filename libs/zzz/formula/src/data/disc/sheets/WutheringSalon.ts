@@ -1,41 +1,31 @@
-import { cmpEq, cmpGE, prod } from '@zenless-companion/pando/engine'
+import { cmpEq, prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
   allNumConditionals,
   own,
   ownBuff,
-  registerBuff,
 } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'WutheringSalon'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { windsweptTriggered } = allBoolConditionals(key)
 const { exSpecialUsed } = allNumConditionals(key, true, 0, 2)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_anomProf',
-    ownBuff.combat.anomProf.add(cmpGE(discCount, 4, prod(exSpecialUsed, 25))),
-    showCond4Set
+    ownBuff.combat.anomProf.add(gate(prod(exSpecialUsed, 25)))
   ),
-  registerBuff(
+  buff(
     'set4_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpGE(
-        discCount,
-        4,
-        cmpEq(own.char.attribute, 'wind', windsweptTriggered.ifOn(0.18))
-      )
-    ),
-    showCond4Set
+      gate(cmpEq(own.char.attribute, 'wind', windsweptTriggered.ifOn(0.18)))
+    )
   )
 )
 export default sheet

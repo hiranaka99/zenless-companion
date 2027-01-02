@@ -1,5 +1,5 @@
 import { stackToken } from '@zenless-companion/game-opt/engine'
-import { cmpEq, cmpGE } from '@zenless-companion/pando/engine'
+import { cmpEq } from '@zenless-companion/pando/engine'
 import { allAttributeAnomalyKeys } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
@@ -8,13 +8,12 @@ import {
   registerBuff,
   type Tag,
 } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key = 'FreedomBlues'
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { gate, shown } = discBuffs(key)
 const { exSpecialHit } = allBoolConditionals(key)
-const reduction = cmpGE(discCount, 4, exSpecialHit.ifOn(-0.2))
+const reduction = gate(exSpecialHit.ifOn(-0.2))
 
 // ZZZ 3.4 checks the wearer's base Attribute and replaces each reduction
 // independently. Lumiflux (300) has no matching modifier, even during Flux.
@@ -23,7 +22,6 @@ const reduction = cmpGE(discCount, 4, exSpecialHit.ifOn(-0.2))
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/DamageElementConfigTemplateTb.json#L14-L178
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
   allAttributeAnomalyKeys.flatMap((attribute) => {
     const { entries, out } = stackToken<Tag>(
       key,
@@ -35,7 +33,7 @@ const sheet = registerDisc(
       ...registerBuff(
         `${attribute}_anomBuildupRes_`,
         enemyDebuff.common.anomBuildupRes_[attribute].add(out),
-        cmpEq(own.char.attribute, attribute, showCond4Set, '')
+        cmpEq(own.char.attribute, attribute, shown, '')
       ),
     ]
   })

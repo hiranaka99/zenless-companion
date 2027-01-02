@@ -22,8 +22,7 @@ export default wengineSheet(key, [
         fieldForBuff(buff.qingmingCompanionStacks_ether_dmg_),
         {
           title: ch('qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_'),
-          fieldRef:
-            buff.qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_.tag,
+          fieldRef: buff.qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_,
         },
         durationField(dm.duration),
       ],

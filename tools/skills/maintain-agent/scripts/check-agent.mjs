@@ -152,6 +152,7 @@ function check() {
       )
         fail(`Missing or invalid PNG ${path}`)
       if (
+        kind !== 'interknot' &&
         !read(`assets/src/gen/chars/${kind}/index.ts`).includes(
           `/${key}/${kind}.png`
         )

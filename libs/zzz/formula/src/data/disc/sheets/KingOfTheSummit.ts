@@ -6,16 +6,14 @@ import {
   allBoolConditionals,
   own,
   percent,
-  registerBuff,
   type Tag,
   teamBuff,
 } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'KingOfTheSummit'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { launchExSpecialOrChain } = allBoolConditionals(key)
 
@@ -24,11 +22,7 @@ const { launchExSpecialOrChain } = allBoolConditionals(key)
 // come from a different wearer.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Suit_Ability_50433200.json#L42-L82
 const triggered = (bonus: NumNode | number) =>
-  cmpGE(
-    discCount,
-    4,
-    cmpEq(own.char.specialty, 'stun', launchExSpecialOrChain.ifOn(bonus))
-  )
+  gate(cmpEq(own.char.specialty, 'stun', launchExSpecialOrChain.ifOn(bonus)))
 const baseCritDmg = stackToken<Tag>(
   key,
   triggered(percent(0.15)),
@@ -42,14 +36,11 @@ const highCritCritDmg = stackToken<Tag>(
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
   baseCritDmg.entries,
   highCritCritDmg.entries,
-  registerBuff(
+  buff(
     'set4_team_launchExSpecialOrChain_crit_dmg_',
-    teamBuff.combat.crit_dmg_.add(sum(baseCritDmg.out, highCritCritDmg.out)),
-    showCond4Set
+    teamBuff.combat.crit_dmg_.add(sum(baseCritDmg.out, highCritCritDmg.out))
   )
 )
 export default sheet

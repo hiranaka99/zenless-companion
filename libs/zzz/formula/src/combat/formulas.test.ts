@@ -8,10 +8,7 @@ import {
 import {
   type CombatEvent,
   type CombatTrial,
-  charTagMapNodeEntries,
   conditionalEntries,
-  discTagMapNodeEntries,
-  enemy,
   type FormulaRef,
   formulaCatalog,
   isDmgQ,
@@ -19,7 +16,6 @@ import {
   own,
   replaySquadCombat,
   teamData,
-  withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '..'
@@ -40,42 +36,21 @@ function build(
   saved = false,
   extraAttack = 0
 ) {
-  return zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
+  return zzzCalculatorWithEntries(
+    squadEntries(
+      members.map((key, i) => ({
         key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          basic: 11,
-          dodge: 11,
-          special: 11,
-          chain: 11,
-          assist: 11,
-          mindscape: 0,
-          potential: 0,
-          core: 6,
-        }),
-        ...discTagMapNodeEntries(
-          { atk: key === members[0] ? extraAttack : 0 },
-          {}
-        )
-      )
-    ),
-    enemy.common.def.add(953),
-    enemy.common.stun_.add(1.5),
-    enemy.common.unstun_.add(1),
-    ...withPreset('preset0', own.common.critMode.add('avg')),
-    ...(saved
-      ? withPreset(
-          'preset0',
-          conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
-          conditionalEntries('Zhao', 'Zhao', null)('wellspringAtkLingers', 1)
-        )
-      : []),
-  ])
+        stats: [ownBuff.initial.atk.add(i ? 0 : extraAttack)],
+      })),
+      saved
+        ? withPreset(
+            'preset0',
+            conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
+            conditionalEntries('Zhao', 'Zhao', null)('wellspringAtkLingers', 1)
+          )
+        : []
+    )
+  )
 }
 
 function basic(
@@ -126,7 +101,6 @@ it('replays a Basic from every sheet with one shared enemy and matches independe
       expect(stunned, owner).toBeGreaterThan(normal)
       expect(result.agents[j].damage).toBe(normal + stunned)
     }
-    expect(result.dps).toBe(result.damage / 2)
   }
   expect(dimensions).toEqual(new Set(['standardDmg', 'sheerDmg', 'sharpDmg']))
 }, 30000)
@@ -167,14 +141,6 @@ it('keeps contributions separate across swaps, refresh, expiry and build changes
   expect(result.failure).toBeUndefined()
   const hits = result.ledger.flatMap((row) => (row.hit ? [row.hit.damage] : []))
   expect(hits).toHaveLength(5)
-  expect(result.uptime).toEqual([
-    {
-      actor: buff.actor,
-      sheet: buff.actor,
-      condition: buff.condition,
-      activeMs: 350,
-    },
-  ])
   expect(result.breakdown).toHaveLength(2)
   expect(result.breakdown[0]).toMatchObject({
     count: 4,
@@ -261,7 +227,6 @@ it('stops at a missing, unavailable or non-damage row without scoring the rest',
     expect(result.status).toBe('partial')
     expect(result.failure?.index).toBe(1)
     expect(result.ledger).toHaveLength(1)
-    expect(result.dps).toBeUndefined()
   }
 })
 

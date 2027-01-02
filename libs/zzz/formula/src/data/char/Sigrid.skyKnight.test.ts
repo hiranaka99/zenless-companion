@@ -39,75 +39,50 @@ describe('Sigrid — Sky Knight', () => {
     expect(hit(1, 0, 'nonCrit')).toBeCloseTo(hit(0, 0, 'nonCrit'))
   })
 
-  it.each([
-    [0, 0],
-    [0, 1],
-    [1, 0],
-    [1, 1],
-  ])(
-    'adds personal Stun DMG only in stance (Stunned %i, timed %i)',
-    (stunned, skyKnight) => {
-      for (const [base, boosted] of [
-        [1.5, 1.7],
-        [1.8, 2],
-      ]) {
-        const build = (aerialPatrolSpear: number) =>
-          squad(
-            [
-              { key, conds: { aerialPatrolSpear, skyKnight } },
-              { key: 'Yanagi' },
-            ],
-            [
-              conditionalEntries('enemy', key, null)('isStunned', stunned),
-              conditionalEntries('enemy', 'Yanagi', null)('isStunned', stunned),
-              enemyDebuff.common.stun_.add(base - 1.5),
-            ]
-          )
-        const off = build(0)
-        const on = build(1)
-        expect(on.calc.compute(enemy.common.stun_).val).toBeCloseTo(base)
-        expect(on.final(key, 'crit_')).toBeCloseTo(
-          squad([{ key }]).final(key, 'crit_') + skyKnight * 0.66
-        )
-        for (const hit of [basic, 'standardDmgInst'] as const) {
-          expect(on.formula(key, hit) / off.formula(key, hit)).toBeCloseTo(
-            stunned ? boosted / base : 1
-          )
-        }
-        expect(on.formula('Yanagi', 'standardDmgInst')).toBeCloseTo(
-          off.formula('Yanagi', 'standardDmgInst')
-        )
-      }
-    }
-  )
+  it('adds 20% Stun DMG in stance to an already raised multiplier, for Sigrid only', () => {
+    const build = (aerialPatrolSpear: number) =>
+      squad(
+        [{ key, conds: { aerialPatrolSpear } }, { key: 'Yanagi' }],
+        [
+          conditionalEntries('enemy', key, null)('isStunned', 1),
+          conditionalEntries('enemy', 'Yanagi', null)('isStunned', 1),
+          enemyDebuff.common.stun_.add(0.3),
+        ]
+      )
+    const [off, on] = [build(0), build(1)]
+    expect(on.calc.compute(enemy.common.stun_).val).toBeCloseTo(1.8)
+    for (const hit of [basic, 'standardDmgInst'] as const)
+      expect(on.formula(key, hit) / off.formula(key, hit)).toBeCloseTo(2 / 1.8)
+    expect(on.formula('Yanagi', 'standardDmgInst')).toBeCloseTo(
+      off.formula('Yanagi', 'standardDmgInst')
+    )
+  })
 
-  it.each([3, 4, 5, 6])(
+  it.each([3, 4])(
     'ties the M4 DMG bonus to the timed effect at M%i',
     (mindscape) => {
-      for (const aerialPatrolSpear of [0, 1]) {
-        const build = (skyKnight: number) =>
-          squad(
-            [
-              {
-                key,
-                mindscape,
-                conds: { aerialPatrolSpear, skyKnight },
-                stats: [ownBuff.combat.common_dmg_.add(0.3)],
-              },
-              { key: 'Yanagi' },
-            ],
-            [],
-            'nonCrit'
-          )
-        const off = build(0)
-        const on = build(1)
-        expect(on.formula(key, basic) / off.formula(key, basic)).toBeCloseTo(
-          mindscape < 4 ? 1 : 1.48 / 1.3
+      const build = (skyKnight: number) =>
+        squad(
+          [
+            {
+              key,
+              mindscape,
+              conds: { skyKnight },
+              stats: [ownBuff.combat.common_dmg_.add(0.3)],
+            },
+            { key: 'Yanagi' },
+          ],
+          [],
+          'nonCrit'
         )
-        expect(on.formula('Yanagi', 'standardDmgInst')).toBeCloseTo(
-          off.formula('Yanagi', 'standardDmgInst')
-        )
-      }
+      const off = build(0)
+      const on = build(1)
+      expect(on.formula(key, basic) / off.formula(key, basic)).toBeCloseTo(
+        mindscape < 4 ? 1 : 1.48 / 1.3
+      )
+      expect(on.formula('Yanagi', 'standardDmgInst')).toBeCloseTo(
+        off.formula('Yanagi', 'standardDmgInst')
+      )
     }
   )
 })

@@ -1,37 +1,20 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { isStunned } from '../../common/enemy'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'ShiningAria'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { enemyHit } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
-    'set4_anomProf',
-    ownBuff.combat.anomProf.add(cmpGE(discCount, 4, enemyHit.ifOn(36))),
-    showCond4Set
-  ),
-  registerBuff(
+  buff('set4_anomProf', ownBuff.combat.anomProf.add(gate(enemyHit.ifOn(36)))),
+  buff(
     'set4_common_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(discCount, 4, isStunned.ifOn(percent(0.25)))
-    ),
-    showCond4Set
+    ownBuff.combat.common_dmg_.add(gate(isStunned.ifOn(percent(0.25))))
   )
 )
 export default sheet

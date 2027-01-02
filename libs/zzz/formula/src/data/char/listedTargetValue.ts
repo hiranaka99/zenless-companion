@@ -1,5 +1,6 @@
+import { detach, read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { type Calculator, own } from '../..'
+import { type Calculator, own, type Tag } from '../..'
 
 export function listedTargets(calc: Calculator, key: CharacterKey) {
   return calc.withTag({ src: key, dst: key }).listFormulas(own.listing.formulas)
@@ -21,4 +22,17 @@ export function listedTargetValue(
     .find(({ tag }) => tag.name === name)
   if (!target) throw new Error(`Missing Optimize target ${key} / ${name}`)
   return view.compute(target).val
+}
+
+/**
+ * The value of a target as Optimize reads it: detached from its calculator, and
+ * without the `dst` that the listing on the page has
+ */
+export function optimizedValue(
+  calc: Calculator,
+  key: CharacterKey,
+  { dst: _, ...tag }: Tag
+) {
+  const [target] = detach([read({ ...tag, src: key })], calc, () => undefined)
+  return calc.compute(target).val
 }

@@ -1,9 +1,13 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import { enemy, own, ownBuff } from '../util'
-import { listedTargetNames, listedTargetValue } from './listedTargetValue'
+import {
+  listedTargetNames,
+  listedTargetValue,
+  optimizedValue,
+} from './listedTargetValue'
 import {
   type EnemyAnomalyChoice,
   type EnemyAnomalySetup,
@@ -262,13 +266,14 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
     (anomaly) => {
       const { calc, hit } = kafka({ anomaly, time: 3 })
       for (const name of hits) {
-        const tag = toTag({ sheet: 'Kafka', name, dim: 'anomalyDmg' })
+        const tag = toTag({ sheet: 'Kafka', name, dim: 'anomalyDmg' })!
         expect(tag, name).toBeDefined()
-        // The solver reads detached targets
-        const target = read({ ...tag!, src: 'Kafka', dst: 'Kafka' })
-        const [detached] = detach([target], calc, () => undefined)
+        const target = read({ ...tag, src: 'Kafka', dst: 'Kafka' })
         expect(calc.compute(target).val, name).toBe(hit(name))
-        expect(calc.compute(detached).val, name).toBeCloseTo(hit(name), 6)
+        expect(optimizedValue(calc, 'Kafka', tag), name).toBeCloseTo(
+          hit(name),
+          6
+        )
       }
       const locked = kafka({ anomaly, mindscape: 3 }).calc
       const tag = toTag({ sheet: 'Kafka', name: m4, dim: 'anomalyDmg' })!

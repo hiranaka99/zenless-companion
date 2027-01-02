@@ -1,30 +1,18 @@
-import { cmpGE, prod } from '@zenless-companion/pando/engine'
+import { prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allNumConditionals,
-  own,
-  percent,
-  registerBuff,
-  teamBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allNumConditionals, percent, teamBuff } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'AstralVoice'
 const { astral } = allNumConditionals(key, true, 0, 3)
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-  registerBuff(
+  buff(
     'set4_team_dmg_',
-    teamBuff.combat.common_dmg_.addOnce(
-      key,
-      cmpGE(discCount, 4, prod(astral, percent(0.08)))
-    ),
-    showCond4Set
+    teamBuff.combat.common_dmg_.addOnce(key, gate(prod(astral, percent(0.08))))
   )
 )
 export default sheet

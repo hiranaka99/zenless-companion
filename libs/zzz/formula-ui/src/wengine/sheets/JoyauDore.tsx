@@ -37,8 +37,7 @@ function BuildupCoverage() {
   // A teammate card normally targets the main Agent.
   if (
     stacks?.condValue !== cond.windExSpecialUsed.max ||
-    !calc?.compute(read({ ...buff.cond_vortex_windswept_buff_.tag, dst: src }))
-      .val
+    !calc?.compute(read({ ...buff.cond_vortex_windswept_buff_, dst: src })).val
   )
     return null
   return <ContributorShares />
@@ -103,10 +102,10 @@ export default wengineSheet(key, [
       fields: [
         {
           title: ch('cond_vortex_windswept_buff_'),
-          fieldRef: buff.cond_vortex_windswept_buff_.tag,
+          fieldRef: buff.cond_vortex_windswept_buff_,
         },
         fieldForBuff(buff.cond_anomProf),
-        teamBuffControl(buff.cond_anomProf.tag, <BuildupCoverage />),
+        teamBuffControl(buff.cond_anomProf, <BuildupCoverage />),
       ],
     },
   },

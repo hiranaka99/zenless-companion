@@ -1,36 +1,28 @@
-import { cmpGE, prod } from '@zenless-companion/pando/engine'
+import { prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
-  own,
   ownBuff,
   percent,
   registerHitBuff,
 } from '../../util'
-import { entriesForDisc, registerDisc, sharedDmgTypeBonus } from '../util'
+import { discBuffs, registerDisc, sharedDmgTypeBonus } from '../util'
 
 const key: DiscSetKey = 'PolarMetal'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { gate, shown } = discBuffs(key)
 
 const { freeze_shatter } = allBoolConditionals(key)
 
-const set4_dmg_ = cmpGE(
-  discCount,
-  4,
-  prod(percent(0.2), freeze_shatter.ifOn(2, 1))
-)
+const set4_dmg_ = gate(prod(percent(0.2), freeze_shatter.ifOn(2, 1)))
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
   registerHitBuff(
     'set4_basic_dash_dmg_',
     ownBuff.combat.common_dmg_.add(set4_dmg_),
     sharedDmgTypeBonus(ownBuff.combat.dmg_, ['basic', 'dash'], set4_dmg_),
-    { cond: showCond4Set }
+    { cond: shown }
   )
 )
 export default sheet

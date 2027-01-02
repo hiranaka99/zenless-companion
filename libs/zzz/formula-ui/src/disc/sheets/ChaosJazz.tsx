@@ -24,7 +24,7 @@ export default discSheet(key, {
         fields: [
           {
             title: ch('set4_off_field_exSpecial_assist_dmg_'),
-            fieldRef: buff.set4_off_field_exSpecial_assist_dmg_.tag,
+            fieldRef: buff.set4_off_field_exSpecial_assist_dmg_,
           },
         ],
       },

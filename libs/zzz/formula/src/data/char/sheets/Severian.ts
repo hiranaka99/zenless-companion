@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  constant,
   min,
   prod,
   subscript,
@@ -88,7 +87,11 @@ const sheet = register(
           )
         ),
         2, // Severian counts once for his own faction
-        prod(dm.ability.atk, constant(100), min(own.final.crit_, percent(1)))
+        prod(
+          dm.ability.atk,
+          1 / dm.ability.crit_step,
+          min(own.final.crit_, percent(dm.ability.crit_cap))
+        )
       )
     )
   ),

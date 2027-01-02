@@ -21,7 +21,7 @@ export default discSheet(key, {
       fields: [
         {
           title: ch('set4_basic_dash_dmg_'),
-          fieldRef: buff.set4_basic_dash_dmg_.tag,
+          fieldRef: buff.set4_basic_dash_dmg_,
         },
       ],
     },

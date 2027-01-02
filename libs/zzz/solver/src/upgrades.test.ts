@@ -24,7 +24,6 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
-import * as Ellen from '@zenless-companion/zzz/formula/meta/char/Ellen'
 import {
   afterEach,
   beforeAll,
@@ -45,13 +44,13 @@ import {
   type UpgradeSetup,
 } from './index'
 import { discStats, readStats } from './request'
-import { wornBy } from './solverTestUtils'
+import { hitTag, wornBy } from './solverTestUtils'
 import * as support from './supportForDealerTestUtils'
 import { createDiscScorer } from './upgrades'
 
 const key = 'Ellen'
 const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
-const target = Ellen.formulas.standardDmgInst.tag
+const target = hitTag('Ellen', 'standardDmgInst')
 
 beforeAll(async () => {
   await loadFormulaSheets([key], [engine.key], [], allDiscSetKeys)

@@ -15,6 +15,7 @@ import {
 import {
   charTagMapNodeEntries,
   discsToTagMapNodeEntries,
+  toTag,
   wengineTagMapNodeEntries,
   withMember,
 } from '@zenless-companion/zzz/formula'
@@ -36,6 +37,13 @@ export async function runSearch(request: OptimizeRequest) {
   } finally {
     runner.terminate()
   }
+}
+
+/** The tag of a listed hit */
+export function hitTag(sheet: CharacterKey, name: string, dim = 'standardDmg') {
+  const tag = toTag({ sheet, name, dim })
+  if (!tag) throw new Error(`Not listed: ${sheet} ${name} ${dim}`)
+  return tag
 }
 
 /** A Lv. 15 disc with the slot's first main stat and no substats. */

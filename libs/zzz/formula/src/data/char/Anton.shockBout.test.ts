@@ -36,7 +36,7 @@ describe('Anton’s Burst Mode Shock bout', () => {
   it('leaves the squad’s other hits as they are', () => {
     const off = anton({})
     const burst = anton(on)
-    // Pinned from before the bout, with Burst Mode off
+    // DMG with Burst Mode off
     expect(burst.dmg(key, shock)).toBeCloseTo(809.55, 2)
     expect(burst.dmg('Grace', shock)).toBeCloseTo(1088.65, 2)
     for (const [owner, name] of [

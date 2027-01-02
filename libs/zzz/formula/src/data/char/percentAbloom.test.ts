@@ -119,27 +119,21 @@ describe('Which squad members list the hits', () => {
   })
 })
 
-// 3.4 kit text (HakushinData c89ce79): character/1331.json:1718, 0.32% per 10 AP
-// at Core F, with Vivian's 118 AP; 1171.json:844; 1181.json:729 (#405)
+// 3.4 kit text (HakushinData c89ce79): character/1171.json:844; 1181.json:729
+// (#405). char.test.ts checks Vivian's.
 describe('From Windswept', () => {
   it.each([
-    ['Vivian', {}, 0.0032 * 11.8],
-    ['Vivian', { mindscape: 2 }, 0.0032 * 11.8 * 1.3 * 1.15],
-    ['Vivian', { potential: 6 }, 0.0032 * 11.8 * 1.65],
-    ['Burnice', {}, 0.24],
-    ['Grace', {}, 0.28],
-  ] as [Owner, Omit<SquadMember, 'key'>, number][])(
-    '%s’s hit at %o is %d of the original',
-    (owner, build, share) => {
-      const key = 'Roxy'
-      const dmg = squad([withAbloom(owner, build), { key }], 'nonCrit')
-      expect(dmg(key, 'anomalyDmgInst')).toBeGreaterThan(0)
-      expect(dmg(key, hits[owner]) / dmg(key, 'anomalyDmgInst')).toBeCloseTo(
-        share,
-        8
-      )
-    }
-  )
+    ['Burnice', 0.24],
+    ['Grace', 0.28],
+  ] as const)('%s’s hit is %d of the original', (owner, share) => {
+    const key = 'Roxy'
+    const dmg = squad([withAbloom(owner), { key }], 'nonCrit')
+    expect(dmg(key, 'anomalyDmgInst')).toBeGreaterThan(0)
+    expect(dmg(key, hits[owner]) / dmg(key, 'anomalyDmgInst')).toBeCloseTo(
+      share,
+      8
+    )
+  })
 })
 
 describe('Next to another Abloom source', () => {
@@ -192,23 +186,6 @@ describe('Vivian’s Mindscape 2 and Potential', () => {
       'nonCrit',
       [conditionalEntries('anomaly', 'Vivian', null)('windswept', 1)]
     )
-
-  // 3.4 char_Vivian_gen.json, mindscapes.2: 130% of the original value and
-  // 15% RES ignored. The game limits the RES ignore to Vivian's own trigger:
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_02.json#L17-L34
-  it.each([
-    ['Piper', 1.3 * 1.15],
-    // The enemy has 10% Fire RES
-    ['Burnice', (1.3 * (0.9 + 0.15)) / 0.9],
-  ] as const)(
-    'raise Vivian’s hit for %s by the M2 multiplier and RES ignore',
-    (key, ratio) => {
-      const [m1, m2] = [1, 2].map((mindscape) =>
-        damage({ mindscape }, 'Burnice')
-      )
-      expect(m2(key, hits.Vivian) / m1(key, hits.Vivian)).toBeCloseTo(ratio, 8)
-    }
-  )
 
   it.each(others)(
     'leave Attribute Anomaly DMG and %s’s own Abloom unchanged',

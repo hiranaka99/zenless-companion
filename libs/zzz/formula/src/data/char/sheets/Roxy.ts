@@ -2,7 +2,6 @@ import {
   cmpEq,
   cmpGE,
   cmpNE,
-  constant,
   max,
   min,
   type NumNode,
@@ -78,7 +77,7 @@ const m6_special_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
 
 const contaminationCritDmg = min(
   percent(subscript(char.core, dm.core.max_crit_dmg_)),
-  prod(own.final.crit_, constant(100), percent(dm.core.crit_dmg_))
+  prod(own.final.crit_, 1 / dm.core.crit_step, percent(dm.core.crit_dmg_))
 )
 
 const sheet = register(
@@ -140,8 +139,7 @@ const sheet = register(
     'core_crit_dmg_',
     teamBuff.combat.crit_dmg_,
     contamination.ifOn,
-    cmpNE(target.char.specialty, 'armorer', contaminationCritDmg),
-    true
+    cmpNE(target.char.specialty, 'armorer', contaminationCritDmg)
   ),
   registerWindOrContaminatedBuff(
     'core_laceration_dmg_',
@@ -152,10 +150,13 @@ const sheet = register(
       'armorer',
       min(
         percent(subscript(char.core, dm.core.max_laceration_dmg_)),
-        prod(own.final.crit_, constant(100), percent(dm.core.laceration_dmg_))
+        prod(
+          own.final.crit_,
+          1 / dm.core.crit_step,
+          percent(dm.core.laceration_dmg_)
+        )
       )
-    ),
-    true
+    )
   ),
   registerBuff(
     'ability_common_dmg_',
@@ -185,8 +186,7 @@ const sheet = register(
   registerWindsweptBoostedBuff(
     'ability_direct_dmg_',
     teamBuff.combat.direct_dmg_,
-    abilityCheck(percent(dm.ability.direct_dmg_)),
-    true
+    abilityCheck(percent(dm.ability.direct_dmg_))
   ),
   registerBuff(
     'ability_anomBuildup_',

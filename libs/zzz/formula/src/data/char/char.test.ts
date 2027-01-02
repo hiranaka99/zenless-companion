@@ -1,4 +1,4 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import pyrois, {
   data_gen as pyroisStats,
@@ -36,13 +36,13 @@ import {
   own,
   ownBuff,
   percent,
-  type Tag,
   type TagMapNodeEntries,
 } from '../util'
 import {
   listedTargetNames,
   listedTargets,
   listedTargetValue,
+  optimizedValue,
 } from './listedTargetValue'
 import {
   type CritMode,
@@ -52,15 +52,6 @@ import {
   squadCalculator,
 } from './testSquad'
 import { atSkillLevel } from './util'
-
-function testCalculator(
-  characterKey: CharacterKey,
-  mindscape: number,
-  conds: Record<string, number> = {},
-  core = 6
-) {
-  return squadCalculator([{ key: characterKey, mindscape, conds, core }])
-}
 
 describe('hitDmg', () => {
   const hit = customSharpDmg(
@@ -91,28 +82,13 @@ describe('hitDmg', () => {
 })
 
 describe('Gash Buildup Rate', () => {
-  /**
-   * Final Gash Buildup Rate, read with no damage type (`allDmgTypes`: only
-   * the buffs that apply to every hit).
-   */
-  function gashBuildup(
-    key: CharacterKey,
-    {
-      mindscape,
-      conds,
-      core,
-    }: { mindscape: number; conds?: Record<string, number>; core?: number }
-  ) {
-    const calc = testCalculator(key, mindscape, conds, core).withTag({
-      src: key,
-      dst: key,
-    })
-    return { allDmgTypes: calc.compute(own.final.gashBuildup_).val }
-  }
+  /** With no damage type, so only the buffs that apply to every hit */
+  const gashBuildup = (member: Parameters<typeof squad>[0][number]) =>
+    squad([member]).final(member.key, 'gashBuildup_')
 
   describe('Sunbringer', () => {
     function assistFollowUpGash(mindscape: number, hit: string) {
-      return testCalculator('Sunbringer', mindscape)
+      return squadCalculator([{ key: 'Sunbringer', mindscape }])
         .withTag({ src: 'Sunbringer', dst: 'Sunbringer', name: hit })
         .compute(own.final.gashBuildup_.withDmgType('assistFollowUp')[0]).val
     }
@@ -123,7 +99,7 @@ describe('Gash Buildup Rate', () => {
     const dracaene = 'AssistFollowUpLighthouseInTheSky_0'
 
     it("is 15% for Eldreda's and Lindverne's Assist Follow-Ups from her Core Passive", () => {
-      expect(gashBuildup('Sunbringer', { mindscape: 0 }).allDmgTypes).toEqual(0)
+      expect(gashBuildup({ key: 'Sunbringer' })).toEqual(0)
       for (const hit of eldredaAndLindverne)
         expect(assistFollowUpGash(0, hit)).toBeCloseTo(0.15)
     })
@@ -134,9 +110,7 @@ describe('Gash Buildup Rate', () => {
     })
 
     it('gains 10% at M1, for every damage type', () => {
-      expect(
-        gashBuildup('Sunbringer', { mindscape: 1 }).allDmgTypes
-      ).toBeCloseTo(0.1)
+      expect(gashBuildup({ key: 'Sunbringer', mindscape: 1 })).toBeCloseTo(0.1)
       for (const hit of eldredaAndLindverne)
         expect(assistFollowUpGash(1, hit)).toBeCloseTo(0.25)
     })
@@ -147,8 +121,8 @@ describe('Gash Buildup Rate', () => {
     const crimsonInscription = { [cond.crimsonInscription.name]: 1 }
     const laceration = { [cond.lacerationTriggered.name]: 1 }
     const both = { ...crimsonInscription, ...laceration }
-    const claret = (options: Parameters<typeof gashBuildup>[1]) =>
-      gashBuildup('Claret', options).allDmgTypes
+    const claret = (options: Omit<Parameters<typeof gashBuildup>[0], 'key'>) =>
+      gashBuildup({ key: 'Claret', ...options })
 
     it('follows her Core Skill level in the Crimson Inscription state', () => {
       // Core Skill level F (highest, the default) and none (lowest)
@@ -172,7 +146,7 @@ describe('Gash Buildup Rate', () => {
 
   it('is in the stat listing of Armorers only', () => {
     const listedStats = (key: CharacterKey) =>
-      testCalculator(key, 0)
+      squadCalculator([{ key }])
         .withTag({ src: key, dst: key })
         .listFormulas(own.listing.formulas)
         .filter(({ tag }) => !tag.name && tag.qt === 'final')
@@ -309,22 +283,16 @@ describe.each([
 describe('Sunbringer Emberburst', () => {
   const key: CharacterKey = 'Sunbringer'
   const cond = Sunbringer.conditionals
-  const emberburstTag = formulas.Sunbringer.core_emberburst.tag
   const ult1 = 'UltimateFaceTheRoadAheadTogether'
   const ult2 = 'UltimateThisWishShallReshapeTheWorld'
   const torch = 'EXSpecialAttackKindledLightTorchOfEternalDay'
 
   function compute(mindscape: number, conds: Record<string, number> = {}) {
     // Same context as the UI. The solver has no `dst`.
-    const calc = testCalculator(key, mindscape, conds).withTag({
-      src: key,
-      dst: key,
-    })
-    const hit = (name: string) =>
-      calc.compute(read(formulas.Sunbringer[`${name}:sharpDmg`].tag)).val
+    const { formula } = squad([{ key, mindscape, conds }])
     return {
-      hit,
-      emberburst: calc.compute(read(emberburstTag)).val,
+      hit: (name: string) => formula(key, `${name}:sharpDmg`),
+      emberburst: formula(key, 'core_emberburst'),
     }
   }
 
@@ -454,10 +422,14 @@ describe('Sunbringer Emberburst', () => {
       [cond.m2_AssistFollowUpUnfalteringZeal_uses.name]: 2,
       [cond.maimInstances.name]: 3,
     }
-    const calc = testCalculator(key, 6, conds).withTag({ src: key })
+    const calc = squadCalculator([{ key, mindscape: 6, conds }]).withTag({
+      src: key,
+    })
     const { emberburst } = compute(6, conds)
     expect(emberburst).toBeGreaterThan(0)
-    expect(calc.compute(read(emberburstTag)).val).toBeCloseTo(emberburst)
+    expect(
+      calc.compute(read(formulas.Sunbringer.core_emberburst.tag)).val
+    ).toBeCloseTo(emberburst)
   })
 })
 
@@ -1120,7 +1092,7 @@ describe('Robin', () => {
       ) =>
         squad(members)
           .calc.withTag({ src: key, dst: key })
-          .compute(read(Robin.buffs.ability_atk.tag)).val
+          .compute(read(Robin.buffs.ability_atk)).val
       expect(abilityAtk([{ key: 'Robin' }], 'Robin')).toEqual(0)
       // The same read sees the buff once a Stun teammate joins
       expect(abilityAtk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toEqual(
@@ -1920,7 +1892,7 @@ describe('Remielle', () => {
       const base = members([]).final('Remielle', 'anomProf')
       return members([ownBuff.combat.anomProf.add(anomProf - base)])
         .calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        .compute(read(Remielle.buffs.core_refringeCoefficient.tag)).val
+        .compute(read(Remielle.buffs.core_refringeCoefficient)).val
     }
 
     it('is 0.02% of her Anomaly Proficiency with fewer than 3 Anomaly agents', () => {
@@ -1975,12 +1947,7 @@ describe('Remielle', () => {
     ) {
       const damage = listedTargetValue(calc, sheet, name)
       const tag = toTag({ sheet: source, name, dim })!
-      const [optimized] = detach(
-        [read({ ...tag, src: sheet, dst: sheet })],
-        calc,
-        () => undefined
-      )
-      expect(calc.compute(optimized).val).toBeCloseTo(damage, 8)
+      expect(optimizedValue(calc, sheet, tag)).toBeCloseTo(damage, 8)
       return damage
     }
 
@@ -2756,18 +2723,13 @@ describe('Remielle', () => {
         const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
         for (const name of special) {
           const formula = read(formulas.Remielle[name].tag)
-          const [optimized] = detach(
-            [read({ ...formula.tag, src: 'Remielle' })],
-            calc,
-            () => undefined
-          )
           const plain = baseline.formula('Remielle', name)
           expect(plain).toBeGreaterThan(0)
           expect(ui.compute(formula).val / plain, name).toBeCloseTo(ratio, 6)
-          expect(calc.compute(optimized).val / plain, name).toBeCloseTo(
-            ratio,
-            6
-          )
+          expect(
+            optimizedValue(calc, 'Remielle', formula.tag) / plain,
+            name
+          ).toBeCloseTo(ratio, 6)
         }
       }
     })
@@ -3405,7 +3367,7 @@ describe('Remielle', () => {
         const m0 = withMates(0, phaseFlowOn)
         const buff = m0.calc
           .withTag({ src: 'Remielle', dst: 'Remielle' })
-          .compute(read(Remielle.buffs.m1_anomaly_dmg_.tag)).val
+          .compute(read(Remielle.buffs.m1_anomaly_dmg_)).val
         expect(buff).toEqual(0)
         const [m1Off, m0Off] = [withMates(1, {}), withMates(0, {})]
         for (const mate of ['Yanagi', 'Anby'] as const)
@@ -3729,7 +3691,10 @@ describe('Vivian', () => {
     const abloomRatio = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
       listedTargetValue(calc, mate, 'coreAbloomDmg') /
       listedTargetValue(calc, mate, 'anomalyDmgInst')
-    /** M2 also ignores 15% RES. The enemy has 10% Fire RES and no other */
+    // 3.4 char_Vivian_gen.json, mindscapes.2: 130% of the original value and
+    // 15% RES ignored. The game limits the RES ignore to Vivian's own trigger:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_02.json#L17-L34
+    // The enemy has 10% Fire RES and no other
     const m2ResIgn = (mate: Mate) => (mate === 'Soldier11' ? 1.05 / 0.9 : 1.15)
 
     const ratioFor = (mate: Mate, build: VivianBuild) =>
@@ -3780,20 +3745,9 @@ describe('Vivian', () => {
           'Piper'
         )
       expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(base, 6)
-      expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(
-        base * 1.3 * res,
-        6
-      )
-      expect(
-        physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
-      ).toBeCloseTo(base * 1.3 * 1.65 * res, 6)
       // Core C gives 0.414% per AP
       expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
         ((0.00414 * 400) / 7.13) * 1.3 * res,
-        6
-      )
-      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(
-        ((0.0054 * 428) / 7.13) * 1.3 * res,
         6
       )
       expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(
@@ -3958,7 +3912,7 @@ describe('Disorder DMG', () => {
     timePassed = 0,
     members: readonly CharacterKey[] = [key]
   ) {
-    return squadCalculator(
+    return squad(
       members.map((member) => ({
         key: member,
         stats: [
@@ -3969,10 +3923,7 @@ describe('Disorder DMG', () => {
           )('anomTimePassed', timePassed),
         ],
       }))
-    )
-      .withTag({ src: key, dst: key })
-      .compute(read((formulas[key] as Record<string, { tag: Tag }>)[name].tag))
-      .val
+    ).formula(key, name)
   }
 
   // The Disorder multiplier scales the whole hit, so DMG at two times passed

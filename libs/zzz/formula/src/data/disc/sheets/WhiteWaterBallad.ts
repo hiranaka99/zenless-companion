@@ -1,19 +1,12 @@
 import { cmpEq, cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { squadEtherVeilOn } from '../../char/squadEtherVeil'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'WhiteWaterBallad'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { inEtherVeil, activateExtendVeil } = allBoolConditionals(key)
 
@@ -30,32 +23,20 @@ const inAnyEtherVeil = squadEtherVeilOn(inEtherVeil)
 // (`OnThemeSpaceStartByCaster`, `OnThemeSpaceProlongByCaster`), so one that is
 // on in the squad doesn't turn this on.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Suit_Ability_50433500.json#L34-L63
-const activateExtendVeilBonus = cmpGE(
-  discCount,
-  4,
+const activateExtendVeilBonus = gate(
   cmpEq(own.char.specialty, 'attack', activateExtendVeil.ifOn(percent(0.1)))
 )
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_inEtherVeil_crit_',
-    ownBuff.combat.crit_.add(
-      cmpGE(discCount, 4, cmpGE(inAnyEtherVeil, 1, percent(0.1)))
-    ),
-    showCond4Set
+    ownBuff.combat.crit_.add(gate(cmpGE(inAnyEtherVeil, 1, percent(0.1))))
   ),
-  registerBuff(
+  buff(
     'set4_activateExtendVeil_crit_',
-    ownBuff.combat.crit_.add(activateExtendVeilBonus),
-    showCond4Set
+    ownBuff.combat.crit_.add(activateExtendVeilBonus)
   ),
-  registerBuff(
-    'set4_atk_',
-    ownBuff.combat.atk_.add(activateExtendVeilBonus),
-    showCond4Set
-  )
+  buff('set4_atk_', ownBuff.combat.atk_.add(activateExtendVeilBonus))
 )
 export default sheet

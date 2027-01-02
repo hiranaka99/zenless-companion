@@ -16,5 +16,5 @@ export function windsweptBoostedLabel(
   return { title: st('windsweptDirectDmg'), fieldRef }
 }
 export const windsweptLabel = windsweptBoostedLabel(
-  anomalyMeta.buffs.windswept_direct_dmg_.tag
+  anomalyMeta.buffs.windswept_direct_dmg_
 )

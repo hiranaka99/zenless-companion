@@ -25,7 +25,7 @@ export default discSheet(key, {
         fields: [
           {
             title: ch('set4_anomaly_disorder_buff_'),
-            fieldRef: buff.set4_anomaly_disorder_buff_.tag,
+            fieldRef: buff.set4_anomaly_disorder_buff_,
           },
         ],
       },

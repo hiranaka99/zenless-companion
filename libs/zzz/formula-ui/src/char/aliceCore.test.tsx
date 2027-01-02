@@ -49,7 +49,7 @@ it.each([
     >
       <TagContext.Provider value={{ src: key, dst: owner }}>
         <FieldsDisplay
-          fields={[{ title: 'Bonus', fieldRef: buffs.core_addl_disorder_.tag }]}
+          fields={[{ title: 'Bonus', fieldRef: buffs.core_addl_disorder_ }]}
         />
       </TagContext.Provider>
     </Sheet>

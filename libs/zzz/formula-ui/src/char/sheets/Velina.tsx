@@ -115,7 +115,7 @@ const sheet = createBaseSheet(key, dm, {
           fields: [
             {
               title: ch('cycloneRes', { attribute: label }),
-              fieldRef: buff[`core_${attribute}_anomBuildupRes_`].tag,
+              fieldRef: buff[`core_${attribute}_anomBuildupRes_`],
               showZero: false,
             },
           ],

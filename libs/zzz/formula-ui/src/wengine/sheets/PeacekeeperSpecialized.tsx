@@ -21,7 +21,7 @@ export default wengineSheet(key, [
     fields: [
       {
         title: ch('passive_exSpecial_assistFollowUp_anomBuildup_'),
-        fieldRef: buff.passive_exSpecial_assistFollowUp_anomBuildup_.tag,
+        fieldRef: buff.passive_exSpecial_assistFollowUp_anomBuildup_,
       },
     ],
   },

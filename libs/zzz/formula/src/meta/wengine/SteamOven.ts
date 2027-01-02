@@ -1,15 +1,11 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   cond_impact_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'impact_',
     sheet: 'SteamOven',
     name: 'cond_impact_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'impact_',
-      sheet: 'SteamOven',
-      name: 'cond_impact_',
-    },
   },
 } as const
 export const conditionals = {
@@ -22,4 +18,3 @@ export const conditionals = {
     max: 8,
   },
 } as const
-export const formulas = {} as const

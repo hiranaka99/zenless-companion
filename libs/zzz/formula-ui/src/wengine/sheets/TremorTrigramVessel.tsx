@@ -12,7 +12,7 @@ export default wengineSheet(key, [
     fields: [
       {
         title: ch('exSpecial_ult_dmg_'),
-        fieldRef: buff.exSpecial_ult_dmg_.tag,
+        fieldRef: buff.exSpecial_ult_dmg_,
       },
     ],
   },

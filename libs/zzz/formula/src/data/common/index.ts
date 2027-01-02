@@ -53,9 +53,8 @@ const data: TagMapNodeEntries = [
     )
   ),
 
-  // For stats with only 1 variant
-  // initial x += base X; assuming base exists for that stat
-  // Except sheer force because we gotta calculate that all funky
+  // initial x = base x, for stats with one variant. Sheer Force has no base stat
+  // and gets its own formula below.
   ...nonFlatAndPercentStats
     .filter((s): s is keyof typeof ownBuff.base =>
       isIn(Object.keys(ownBuff.base), s)

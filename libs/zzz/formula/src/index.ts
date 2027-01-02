@@ -59,6 +59,7 @@ export {
   attackingBangboos,
   bangbooAttacks,
 } from './combat/bangboo'
+export { agentTag } from './combat/compiledRows'
 export type { TimedEffect } from './combat/effectTimeline'
 export { type Enemy, recordedEnemy } from './combat/enemy'
 export type { HeldCondition } from './combat/formulas'

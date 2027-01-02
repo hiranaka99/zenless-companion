@@ -1,34 +1,23 @@
-import { cmpGE, prod } from '@zenless-companion/pando/engine'
+import { prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allNumConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allNumConditionals, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'ShadowHarmony'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { stacks } = allNumConditionals(key, true, 0, 3)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_stack_atk_',
-    ownBuff.combat.atk_.add(cmpGE(discCount, 4, prod(stacks, percent(0.04)))),
-    showCond4Set
+    ownBuff.combat.atk_.add(gate(prod(stacks, percent(0.04))))
   ),
-  registerBuff(
+  buff(
     'set4_stack_crit_',
-    ownBuff.combat.crit_.add(cmpGE(discCount, 4, prod(stacks, percent(0.04)))),
-    showCond4Set
+    ownBuff.combat.crit_.add(gate(prod(stacks, percent(0.04))))
   )
 )
 export default sheet

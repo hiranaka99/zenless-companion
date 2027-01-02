@@ -1,49 +1,33 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   set2: {
+    et: 'display',
+    qt: 'initial',
+    q: 'dmg_',
     sheet: 'WhiteWaterBallad',
+    attribute: 'physical',
     name: 'set2',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'dmg_',
-      sheet: 'WhiteWaterBallad',
-      attribute: 'physical',
-      name: 'set2',
-    },
   },
   set4_inEtherVeil_crit_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_',
     sheet: 'WhiteWaterBallad',
     name: 'set4_inEtherVeil_crit_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_',
-      sheet: 'WhiteWaterBallad',
-      name: 'set4_inEtherVeil_crit_',
-    },
   },
   set4_activateExtendVeil_crit_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_',
     sheet: 'WhiteWaterBallad',
     name: 'set4_activateExtendVeil_crit_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_',
-      sheet: 'WhiteWaterBallad',
-      name: 'set4_activateExtendVeil_crit_',
-    },
   },
   set4_atk_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'atk_',
     sheet: 'WhiteWaterBallad',
     name: 'set4_atk_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'atk_',
-      sheet: 'WhiteWaterBallad',
-      name: 'set4_atk_',
-    },
   },
 } as const
 export const conditionals = {
@@ -54,4 +38,3 @@ export const conditionals = {
   },
   inEtherVeil: { sheet: 'WhiteWaterBallad', name: 'inEtherVeil', type: 'bool' },
 } as const
-export const formulas = {} as const

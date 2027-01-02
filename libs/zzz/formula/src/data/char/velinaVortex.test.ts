@@ -1,7 +1,7 @@
-import { detach, read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { conditionalEntries, enemy, own } from '../..'
+import { optimizedValue } from './listedTargetValue'
 import { characterId, neutralEnemy, squadCalculator } from './testSquad'
 
 function squad(
@@ -63,12 +63,7 @@ function squad(
     {
       // Detached the way Optimize compiles a target.
       optimized(key: CharacterKey, name: string) {
-        const [target] = detach(
-          [read({ ...formula(key, name).tag, src: key, dst: key })],
-          calc,
-          () => undefined
-        )
-        return calc.compute(target).val
+        return optimizedValue(calc, key, formula(key, name).tag)
       },
     }
   )

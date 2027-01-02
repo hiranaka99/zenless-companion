@@ -167,14 +167,11 @@ export type CombatModel = {
 type Balance = CombatResource & {
   current: number
   generated: number
-  spent: number
-  wasted: number
 }
 
 export type CombatRecord = CombatState & {
   event: CombatEvent
   hit?: HitResult
-  balances: Balance[]
 }
 
 export type Contribution = {
@@ -189,23 +186,15 @@ export type Contribution = {
 export type CombatResult = CombatState & {
   /** All totals are conditional on the supplied history, including Stun. */
   breakdown: Contribution[]
-  uptime: {
-    actor: CharacterKey
-    sheet: Sheet
-    condition: string
-    activeMs: number
-  }[]
   elapsedMs: number
   ledger: CombatRecord[]
   agents: { owner: CharacterKey; damage: number; fieldMs: number }[]
   damage: number
-  stunnedMs: number
   balances: Balance[]
 } & (
-    | { status: 'complete'; dps: number; failure?: never }
+    | { status: 'complete'; failure?: never }
     | {
         status: 'partial'
-        dps?: never
         failure: { index: number; event: CombatEvent; reason: string }
       }
   )
@@ -292,8 +281,6 @@ export function replayCombat(
       ...resource,
       current: initial,
       generated: 0,
-      spent: 0,
-      wasted: 0,
     })
   }
   function balance(owner: CharacterKey, key: string) {
@@ -303,19 +290,15 @@ export function replayCombat(
     return b
   }
   function grant(b: Balance, value: number) {
-    const accepted = Math.min(b.cap - b.current, value)
     b.generated += value
-    b.wasted += value - accepted
     b.current = Math.min(b.cap, b.current + value)
   }
-  const snapshot = () => Array.from(balances.values(), (b) => ({ ...b }))
   const cooldowns = new Map<string, number>()
   const effects = new Map<string, CombatState['effects'][number]>()
   const nameOf = ({ actor, sheet = actor, condition }: CombatEffect) =>
     id(actor, `${sheet}:${condition}`)
   const ledger: CombatRecord[] = []
   const breakdown = new Map<string, Contribution>()
-  const uptime = new Map<string, CombatResult['uptime'][number]>()
   function credit(
     { owner: source, creditTo: owner = source, formula, share = 1 }: CombatHit,
     { damage, attribute }: HitResult
@@ -336,7 +319,6 @@ export function replayCombat(
   const agent = (owner: CharacterKey) => agents.find((a) => a.owner === owner)!
   let now = 0
   let stunnedUntil = 0
-  let stunnedMs = 0
   let damage = 0
   function advance(at: number) {
     time(at, true)
@@ -363,10 +345,6 @@ export function replayCombat(
       if (rate) grant(b, rate * (elapsed / 1000))
     }
     agent(active).fieldMs += elapsed
-    if (now < stunnedUntil) stunnedMs += elapsed
-    // Several members can have an effect of their own at once.
-    for (const name of new Set(Array.from(effects.values(), nameOf)))
-      uptime.get(name)!.activeMs += elapsed
     for (const [key, effect] of effects) {
       if (effect.endsAtMs > at) continue
       effects.delete(key)
@@ -412,10 +390,8 @@ export function replayCombat(
           )
           return { b, cost }
         })
-        for (const { b, cost } of costs) {
+        for (const { b, cost } of costs)
           b.current = Math.max(0, b.current - cost)
-          b.spent += cost
-        }
         cooldowns.set(name, readyAt)
         break
       }
@@ -437,20 +413,11 @@ export function replayCombat(
       case 'effect': {
         member(event.actor)
         model.validateEffect(event)
-        const { actor, sheet = actor, condition } = event
-        const name = nameOf(event)
-        effects.set(`${name}:${event.onlyFor ?? ''}`, {
+        effects.set(`${nameOf(event)}:${event.onlyFor ?? ''}`, {
           ...event,
           endsAtMs: until(event.durationMs),
         })
         known = undefined
-        if (!uptime.has(name))
-          uptime.set(name, {
-            actor,
-            sheet,
-            condition,
-            activeMs: 0,
-          })
         break
       }
       case 'hit': {
@@ -489,11 +456,9 @@ export function replayCombat(
       ledger,
       elapsedMs: now,
       breakdown: [...breakdown.values()],
-      uptime: [...uptime.values()],
       agents,
       damage,
-      stunnedMs,
-      balances: snapshot(),
+      balances: [...balances.values()],
       ...state(),
     }
   }
@@ -503,7 +468,7 @@ export function replayCombat(
       // The next window owns hits exactly on this boundary.
       if (now === durationMs) continue
       const hit = resolve(event)
-      ledger.push({ event, ...state(), balances: snapshot(), hit })
+      ledger.push({ event, ...state(), hit })
     } catch (error) {
       return {
         ...result(),
@@ -520,6 +485,5 @@ export function replayCombat(
   return {
     ...result(),
     status: 'complete',
-    dps: damage / (durationMs / 1000),
   }
 }

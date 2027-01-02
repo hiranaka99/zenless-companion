@@ -1,27 +1,19 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   physical_dmg_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'dmg_',
     sheet: 'SharpenedStinger',
+    attribute: 'physical',
     name: 'physical_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dmg_',
-      sheet: 'SharpenedStinger',
-      attribute: 'physical',
-      name: 'physical_dmg_',
-    },
   },
   anomBuildup_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomBuildup_',
     sheet: 'SharpenedStinger',
     name: 'anomBuildup_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomBuildup_',
-      sheet: 'SharpenedStinger',
-      name: 'anomBuildup_',
-    },
   },
 } as const
 export const conditionals = {
@@ -34,4 +26,3 @@ export const conditionals = {
     max: 3,
   },
 } as const
-export const formulas = {} as const

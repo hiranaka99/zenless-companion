@@ -1,38 +1,26 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   set2: {
+    et: 'display',
+    qt: 'initial',
+    q: 'dmg_',
     sheet: 'ChaoticMetal',
+    attribute: 'ether',
     name: 'set2',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'dmg_',
-      sheet: 'ChaoticMetal',
-      attribute: 'ether',
-      name: 'set2',
-    },
   },
   set4_passive: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_dmg_',
     sheet: 'ChaoticMetal',
     name: 'set4_passive',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_dmg_',
-      sheet: 'ChaoticMetal',
-      name: 'set4_passive',
-    },
   },
   set4_cond_trigger_corruption: {
+    et: 'display',
+    qt: 'combat',
+    q: 'crit_dmg_',
     sheet: 'ChaoticMetal',
     name: 'set4_cond_trigger_corruption',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'crit_dmg_',
-      sheet: 'ChaoticMetal',
-      name: 'set4_cond_trigger_corruption',
-    },
   },
 } as const
 export const conditionals = {
@@ -45,4 +33,3 @@ export const conditionals = {
     max: 6,
   },
 } as const
-export const formulas = {} as const

@@ -1,15 +1,11 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   anomProf: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomProf',
     sheet: 'WeepingGemini',
     name: 'anomProf',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomProf',
-      sheet: 'WeepingGemini',
-      name: 'anomProf',
-    },
   },
 } as const
 export const conditionals = {
@@ -22,4 +18,3 @@ export const conditionals = {
     max: 4,
   },
 } as const
-export const formulas = {} as const

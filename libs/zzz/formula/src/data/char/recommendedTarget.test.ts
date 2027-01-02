@@ -81,7 +81,7 @@ it('prefers the larger grant over higher combat ATK and ties above the cap', () 
   })
 })
 
-// SU-01. The Veil adds the same independent amount in all three trials.
+// The Veil adds the same independent amount in all three trials.
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1491.json#L706
 it.each([
   [3500, 0, 4600, 1100],

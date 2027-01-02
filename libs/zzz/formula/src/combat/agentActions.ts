@@ -190,39 +190,31 @@ export type SquadRotationSpec = {
   }[]
   /** Actions are named like `Soldier11.EXSpecialAttackFerventFire` */
   steps: readonly RotationStep[]
-  /** For actions that nobody recorded. They replace recorded ones */
-  extraActions?: Readonly<Record<string, RotationAction>>
   /**
    * `recorded` starts like a Deadly Assault and stops at an action that the
    * squad can't afford. `ignore` plays every step.
    */
-  resources?: 'recorded' | 'ignore' | readonly CombatResource[]
+  resources?: 'recorded' | 'ignore'
   /** Whether to add the hits that no button press explains. Defaults to true */
   background?: boolean
 } & Pick<Rotation, 'loops' | 'durationMs' | 'events'>
 
 export type SquadRotation = {
   rotation: Rotation
-  /** Actions whose recorded hits vary a lot, so one definition can't fit */
-  unsteady: string[]
   /** Actions whose cost varies. The rotation subtracts the usual one, if any */
   unknownCosts: string[]
 }
-
-const steadyFrom = 0.8
 
 /** A playable rotation from recorded actions */
 export function squadRotation({
   squad,
   steps,
-  extraActions = {},
   resources = 'recorded',
   background = true,
   ...rest
 }: SquadRotationSpec): SquadRotation {
   const [first] = squad
   if (!first) throw new Error('Expected at least one member')
-  const unsteady: string[] = []
   const unknownCosts: string[] = []
   const kits = new Map(squad.map((m) => [m.key, kitResources(m, squad)]))
   const used = [
@@ -231,14 +223,12 @@ export function squadRotation({
     ),
   ]
   const recorded = used.flatMap((id) => {
-    if (Object.hasOwn(extraActions, id)) return []
     const [key, name] = id.split('.')
     const member = squad.find((m) => m.key === key)
     const known = member?.actions?.actions
     if (!isCharacterKey(key) || !known || !Object.hasOwn(known, name))
       throw new Error(`No recording of this action: ${id}`)
     const action = known[name]
-    if (action.steady < steadyFrom) unsteady.push(id)
     const { costs, needs } = kits.get(key)!
     if (action.unknownCosts && !costs[name] && !needs[name])
       unknownCosts.push(id)
@@ -256,57 +246,57 @@ export function squadRotation({
       (r) =>
         r.key === key &&
         (r.action.costs?.[resource] || r.action.hits.some((h) => h[resource]))
-    ) ||
-    Object.values(extraActions).some(
-      ({ actor, costs }) => actor === key && costs?.[resource]
     )
   const tracked: readonly CombatResource[] =
     resources === 'ignore'
       ? []
-      : resources !== 'recorded'
-        ? resources
-        : squad.flatMap(({ key }) => {
-            const { resources: own, decibels } = kits.get(key)!
-            return [
-              ...resourceKeys
-                .filter((resource) => uses(key, resource))
-                .map((resource) => {
-                  const { initial, cap, ...start } = starts[resource]
-                  const more =
-                    resource === 'decibels'
-                      ? decibels
-                      : { initial: 0, cap: 0, perSecond: 0 }
-                  const perSecond =
-                    start.perSecond ?? (more.perSecond || undefined)
-                  return {
-                    owner: key,
-                    key: resource,
-                    initial: Math.min(initial + more.initial, cap + more.cap),
-                    cap: cap + more.cap,
-                    // The base stats of Manato have no passive Adrenaline.
-                    ...(perSecond !== undefined && {
-                      perSecond:
-                        key === 'Manato' && resource === 'adrenaline'
-                          ? 0
-                          : perSecond,
-                    }),
-                  }
-                }),
-              ...own.map((resource) => ({ owner: key, ...resource })),
-            ]
-          })
+      : squad.flatMap(({ key }) => {
+          const { resources: own, decibels } = kits.get(key)!
+          return [
+            ...resourceKeys
+              .filter((resource) => uses(key, resource))
+              .map((resource) => {
+                const { initial, cap, ...start } = starts[resource]
+                const more =
+                  resource === 'decibels'
+                    ? decibels
+                    : { initial: 0, cap: 0, perSecond: 0 }
+                const perSecond =
+                  start.perSecond ?? (more.perSecond || undefined)
+                return {
+                  owner: key,
+                  key: resource,
+                  initial: Math.min(initial + more.initial, cap + more.cap),
+                  cap: cap + more.cap,
+                  // The base stats of Manato have no passive Adrenaline.
+                  ...(perSecond !== undefined && {
+                    perSecond:
+                      key === 'Manato' && resource === 'adrenaline'
+                        ? 0
+                        : perSecond,
+                  }),
+                }
+              }),
+            ...own.map((resource) => ({ owner: key, ...resource })),
+          ]
+        })
   const isTracked = (owner: CharacterKey, key: string) =>
     tracked.some((r) => r.owner === owner && r.key === key)
 
-  const gain = (owner: CharacterKey, key: ResourceKey, amount: number) =>
-    isTracked(owner, key)
+  const gain = (
+    owner: CharacterKey,
+    key: string,
+    amount = 0,
+    teammates?: number
+  ) =>
+    amount && isTracked(owner, key)
       ? [
           {
             type: 'gain' as const,
             owner,
             key,
             amount,
-            ...(key === 'decibels' && { teammates: decibelsForTeammates }),
+            ...(teammates && { teammates }),
           },
         ]
       : []
@@ -323,10 +313,14 @@ export function squadRotation({
       ...(buildupShare !== undefined && { buildupShare }),
       ...(heavy && { heavy }),
     },
-    ...resourceKeys.flatMap((resource) => {
-      const amount = rest[resource]
-      return amount ? gain(key, resource, amount) : []
-    }),
+    ...resourceKeys.flatMap((resource) =>
+      gain(
+        key,
+        resource,
+        rest[resource],
+        resource === 'decibels' ? decibelsForTeammates : undefined
+      )
+    ),
   ]
 
   const actions = Object.fromEntries(
@@ -339,25 +333,25 @@ export function squadRotation({
             ([resource]) => isTracked(key, resource)
           )
         )
-        const own: [string, number][] = [
-          ...Object.entries(kit.gains[name] ?? {}),
-          ['decibels', kind === 'ult' ? kit.forUltimate : 0],
+        const gains = [
+          ...gain(
+            key,
+            'decibels',
+            kind && actionDecibels[kind],
+            decibelsForTeammates
+          ),
+          ...Object.entries(kit.gains[name] ?? {}).flatMap(
+            ([resource, amount]) => gain(key, resource, amount)
+          ),
+          ...gain(key, 'decibels', kind === 'ult' ? kit.forUltimate : 0),
+          ...[...kits].flatMap(([owner, { spending }]) =>
+            spending.flatMap(({ by, spent, resource, each }) =>
+              by.includes(key)
+                ? gain(owner, resource, (costs[spent] ?? 0) * each)
+                : []
+            )
+          ),
         ]
-        const spending = [...kits].flatMap(([owner, { spending }]) =>
-          spending.flatMap(({ by, spent, resource, each }) =>
-            by.includes(key) && costs[spent] && isTracked(owner, resource)
-              ? [
-                  {
-                    type: 'gain' as const,
-                    owner,
-                    key: resource,
-                    amount: costs[spent] * each,
-                    atMs: 0,
-                  },
-                ]
-              : []
-          )
-        )
         return [
           id,
           {
@@ -367,23 +361,7 @@ export function squadRotation({
             ...(action.swapMs !== undefined && { swapMs: action.swapMs }),
             costs,
             events: [
-              ...gain(key, 'decibels', (kind && actionDecibels[kind]) ?? 0)
-                .filter(({ amount }) => amount)
-                .map((event) => ({ ...event, atMs: 0 })),
-              ...own.flatMap(([resource, amount]) =>
-                amount && isTracked(key, resource)
-                  ? [
-                      {
-                        type: 'gain' as const,
-                        owner: key,
-                        key: resource,
-                        amount,
-                        atMs: 0,
-                      },
-                    ]
-                  : []
-              ),
-              ...spending,
+              ...gains.map((event) => ({ ...event, atMs: 0 })),
               ...action.hits.flatMap(({ atMs, whileActing, chance, ...hit }) =>
                 damage(key, hit).map((event) => ({
                   ...event,
@@ -404,7 +382,7 @@ export function squadRotation({
     rotation: {
       active: first.key,
       resources: tracked,
-      actions: { ...actions, ...extraActions },
+      actions,
       steps,
       background: streams.flatMap(({ key, stream }) =>
         damage(key, stream).map((event) => ({
@@ -419,7 +397,6 @@ export function squadRotation({
       timeEffects: true,
       ...rest,
     },
-    unsteady,
     unknownCosts,
   }
 }

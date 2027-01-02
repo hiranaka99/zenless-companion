@@ -11,7 +11,6 @@ import type {
   EffectTrigger,
   FollowUp,
   FollowUpHit,
-  Gauge,
   HitKind,
   KitState,
   PointChange,
@@ -419,48 +418,6 @@ function stackLevels(
   })
 }
 
-/**
- * Follow the points of a gauge from one event to the next.
- * @returns whether it's full after an event, and with `use` empties it
- */
-function fillGauge(
-  { full, gains }: Gauge,
-  owned: OwnedRule,
-  { events }: CombatTrial,
-  origins: readonly (number | undefined)[],
-  past: History
-) {
-  const sources = gains.map((gain) => ({
-    ...gain,
-    ready: 0,
-    counted: new Set<number>(),
-  }))
-  let points = full
-  return (index: number, use?: true) => {
-    if (use) {
-      points = 0
-      return true
-    }
-    const { atMs } = events[index]
-    const origin = origins[index]
-    for (const source of sources) {
-      const { on, everyMs, counted } = source
-      if (
-        atMs < source.ready ||
-        !stacksFrom(on, events[index], index, owned, past)
-      )
-        continue
-      if (everyMs) source.ready = atMs + everyMs
-      else if (origin !== undefined) {
-        if (counted.has(origin)) continue
-        counted.add(origin)
-      }
-      points = Math.min(full, points + source.points)
-    }
-    return points >= full
-  }
-}
-
 /** Follow the points of a follow-up from one event to the next */
 function countPoints(
   { initial, atStart, max, gains, ms, empties = [], reserve }: Points,
@@ -542,7 +499,7 @@ function countPoints(
       if (atMs >= lostAt) left = 0
       return left
     },
-    spend: () => use(1),
+    spend: (points = 1) => use(points),
   }
 }
 
@@ -630,14 +587,23 @@ function startsOf(
     on.filter((t) => t.refreshes),
     (at, trigger) => endOf(at, trigger.ms)
   )
-  const isFull = gauge && fillGauge(gauge, owned, trial, origins, past)
+  const points =
+    gauge &&
+    countPoints(
+      { initial: gauge.full, max: gauge.full, gains: gauge.gains },
+      owned,
+      trial,
+      origins,
+      past
+    )
   const counted = new Set<number>()
   /** What's left of fractional stacks */
   const partial = new Map<Start['by'], number>()
   for (const [index, event] of trial.events.entries()) {
-    const full = isFull?.(index)
+    const held = points?.at(index)
     const at = event.atMs
-    if (at < ready || at >= trial.durationMs || full === false) continue
+    if (at < ready || at >= trial.durationMs || (gauge && held! < gauge.full))
+      continue
     const origin = origins[index]
     if (
       oncePerAction &&
@@ -651,7 +617,7 @@ function startsOf(
       if (stacks > (best?.stacks ?? 0)) best = { stacks, trigger }
     }
     if (!best) continue
-    isFull?.(index, true)
+    points?.spend(held!)
     if (origin !== undefined) counted.add(origin)
     ready = at + everyMs
     const member =

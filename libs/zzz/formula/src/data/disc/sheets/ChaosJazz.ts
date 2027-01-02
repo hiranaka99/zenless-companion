@@ -1,35 +1,21 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  own,
-  percent,
-  registerBuff,
-  registerHitBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, own, percent, registerHitBuff } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'ChaosJazz'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate, shown } = discBuffs(key)
 
 const { while_off_field } = allBoolConditionals(key)
 
-const off_field_dmg_ = cmpGE(discCount, 4, while_off_field.ifOn(percent(0.2)))
+const off_field_dmg_ = gate(while_off_field.ifOn(percent(0.2)))
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-  registerBuff(
-    'set4_passive_fire_dmg_',
-    own.combat.dmg_.fire.add(cmpGE(discCount, 4, percent(0.15))),
-    showCond4Set
-  ),
-  registerBuff(
+  buff('set4_passive_fire_dmg_', own.combat.dmg_.fire.add(gate(percent(0.15)))),
+  buff(
     'set4_passive_electric_dmg_',
-    own.combat.dmg_.electric.add(cmpGE(discCount, 4, percent(0.15))),
-    showCond4Set
+    own.combat.dmg_.electric.add(gate(percent(0.15)))
   ),
   // The off-field bonus applies to EX Special Attacks, not regular ones
   // (HakushinData equipment/31800.json `Desc4`)
@@ -40,7 +26,7 @@ const sheet = registerDisc(
       ...own.combat.dmg_.addWithDmgType('exSpecial', off_field_dmg_),
       ...own.combat.dmg_.addWithSkillType('assistSkill', off_field_dmg_),
     ],
-    { cond: showCond4Set }
+    { cond: shown }
   )
 )
 export default sheet

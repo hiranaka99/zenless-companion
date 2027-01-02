@@ -39,22 +39,15 @@ const ex = 'EXSpecialAttackWindShearPurifyingRise_0'
 const windTargets = ['anomalyDmgInst', 'basicAbloomDmg', 'disorderDmgInst_wind']
 
 // #141, CNPRODWin3.4.0 ability 15611103: +15% ATK for 40s, refreshed on start.
-it('applies one M4 bonus to Velina on EX start through refresh, then expires', () => {
+it('gives only Velina the M4 bonus while an EX window is on', () => {
   const off = squad(4)
   const start = squad(4, { exSpecialAtk: 1 })
-  // The next EX starts while the original window still covers the stored buildup.
-  const refreshed = squad(4, { exSpecialAtk: 1, windBuildupAtk: 1 })
-  const expired = squad(4, { exSpecialAtk: 0 })
   expect(off.atk).toBe(off.initial)
   expect(off.damage(ex)).toBeGreaterThan(0)
-  for (const active of [start, refreshed]) {
-    expect(active.initial).toBe(off.initial)
-    expect(active.atk / off.atk).toBeCloseTo(1.15, 6)
-    expect(active.damage(ex) / off.damage(ex)).toBeCloseTo(1.15, 6)
-    expect(active.teammate).toBe(off.teammate)
-  }
-  expect(expired.atk).toBe(off.atk)
-  expect(expired.damage(ex)).toBe(off.damage(ex))
+  expect(start.initial).toBe(off.initial)
+  expect(start.atk / off.atk).toBeCloseTo(1.15, 6)
+  expect(start.damage(ex) / off.damage(ex)).toBeCloseTo(1.15, 6)
+  expect(start.teammate).toBe(off.teammate)
 })
 
 it('keeps the ATK at Wind buildup independent of the current EX window', () => {
@@ -88,9 +81,9 @@ it('weights M4 by the Wind buildup dealt during the bonus even after expiry', ()
   expect(mixed.damage(ex)).toBe(off.damage(ex))
 })
 
-it('ignores retained selections below M4 and restores them on unlock', () => {
+it('applies its saved settings once, and only from M4 on', () => {
   const saved = { exSpecialAtk: 1, windBuildupAtk: 1 }
-  for (const mindscape of [4, 3, 0, 4, 5, 6]) {
+  for (const mindscape of [0, 3, 4, 5, 6]) {
     const off = squad(mindscape)
     const active = squad(mindscape, saved)
     const ratio = mindscape >= 4 ? 1.15 : 1

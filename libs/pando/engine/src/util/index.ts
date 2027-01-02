@@ -1,7 +1,6 @@
 import type { Tag } from '../tag'
-import { type CustomInfo, customOps } from './custom'
 
-export * from './custom'
+export * from './range'
 
 let debugMode = false
 export function setDebugMode(mode: boolean) {
@@ -22,8 +21,3 @@ export const tagString = (record: Tag): string =>
 
 export const extract = <V, K extends keyof V>(arr: V[], key: K): V[K][] =>
   arr.map((v) => v[key])
-
-export function addCustomOperation(name: string, info: CustomInfo) {
-  if (name in customOps) throw new Error(`Already set custom formula: ${name}`)
-  customOps[name] = info
-}

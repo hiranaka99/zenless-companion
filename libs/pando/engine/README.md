@@ -73,9 +73,7 @@ Operations are separated into three types, arithmetic, branching, and tag-relate
 - `max(x1, x2, ...) := Math.max(x1, x2, ...)`,
 - `sumfrac(x1, x2) := x1 / (x1 + x2)`,
 - `subscript(index, array) := array[index]`.
-  `array` can be either array of strings or of numbers,
-- `custom(op, x1, x2, ...)` is for custom node for non-standard computations,
-  - See [Calculator Customization Section](#customize) on how to add support for custom operations.
+  `array` can be either array of strings or of numbers.
 
 ### Branching Operations
 
@@ -126,5 +124,3 @@ Functions that are designed to be overriden by such subclasses include
 For branches and tag overrides, `x` is the single selected result. Other
 operations receive an array of evaluated operands. Treat the results and
 operand arrays as immutable since they may be shared across reads.
-
-For custom operations, add the appropriate information using `addCustomOperation` once at the start of the program.

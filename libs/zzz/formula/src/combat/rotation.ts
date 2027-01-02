@@ -88,9 +88,6 @@ export type Rotation = {
   timeEffects?: boolean
 }
 
-/** Which end of a range to use, by the path of the timing in the rotation */
-export type TimingChoice = (path: string) => 'ms' | 'min' | 'max'
-
 export type PlayedStep = {
   /** Position in `steps` */
   index: number
@@ -107,8 +104,6 @@ export type CompiledRotation = {
   cutOff: CombatEvent[]
   /** Used actions whose timing nobody measured */
   assumed: string[]
-  /** Paths of the used timings that have a range */
-  ranges: string[]
 }
 
 function check(valid: boolean, message: string): asserts valid {
@@ -154,13 +149,9 @@ export function countUses() {
 }
 
 /** Turn actions and steps into the explicit history that the replay takes. */
-export function compileRotation(
-  rotation: Rotation,
-  choose: TimingChoice = () => 'ms'
-): CompiledRotation {
+export function compileRotation(rotation: Rotation): CompiledRotation {
   const { active, resources, actions, steps, loops = 1 } = rotation
   check(Number.isSafeInteger(loops) && loops >= 1, 'Invalid number of loops')
-  const ranges = new Set<string>()
   const assumed = new Set<string>()
   function resolve(timing: Timing, path: string) {
     if (typeof timing === 'number') {
@@ -172,8 +163,7 @@ export function compileRotation(
       [ms, min, max].every(validMs) && min <= ms && ms <= max,
       `Invalid timing: ${path}`
     )
-    if (min < max) ranges.add(path)
-    return timing[choose(path)]
+    return ms
   }
 
   const scheduled: { event: CombatEvent; origin?: number }[] = []
@@ -301,6 +291,5 @@ export function compileRotation(
       .filter(({ event }) => event.atMs >= durationMs)
       .map(({ event }) => event),
     assumed: [...assumed],
-    ranges: [...ranges],
   }
 }

@@ -33,7 +33,7 @@ it('shows Norma’s note with links to its issues', () => {
   ).toEqual(
     issues.map((issue) => [
       `#${issue}`,
-      `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`,
+      `https://github.com/hiranaka99/zenless-companion/issues/${issue}`,
     ])
   )
 })

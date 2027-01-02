@@ -15,11 +15,6 @@ import {
 import { Calculator } from './calculator'
 import type { AgentActions } from './combat/agentActions'
 import { availableActions } from './combat/availableActions'
-import {
-  compareRotation,
-  type RotationResult,
-  replayRotation,
-} from './combat/compare'
 import { rowOfBuild } from './combat/damageRef'
 import { discRules, enemyRules, wengineRules } from './combat/effectRules'
 import { effectTimeline } from './combat/effectTimeline'
@@ -32,6 +27,7 @@ import {
   searchRotation,
 } from './combat/generateRotation'
 import { kitRules, ruleFor } from './combat/kitRules'
+import { type RotationResult, replayRotation } from './combat/playRotation'
 import type { CombatTrial } from './combat/replay'
 import type { Rotation } from './combat/rotation'
 import { compileKeys } from './data/compile'
@@ -63,13 +59,6 @@ export {
   attackingBangboos,
   bangbooAttacks,
 } from './combat/bangboo'
-export type {
-  Change,
-  RotationComparison,
-  RotationResult,
-  ScheduleShift,
-  TimingCheck,
-} from './combat/compare'
 export type { TimedEffect } from './combat/effectTimeline'
 export { type Enemy, recordedEnemy } from './combat/enemy'
 export type { HeldCondition } from './combat/formulas'
@@ -80,6 +69,7 @@ export type {
 } from './combat/generateRotation'
 export type { NotSimulated } from './combat/notSimulated'
 export type { Plan, PlannedVisit, WalkedVisit } from './combat/planWalker'
+export type { RotationResult } from './combat/playRotation'
 export type {
   CombatEffect,
   CombatEvent,
@@ -243,18 +233,6 @@ export function squadDazeLevels(
   { ledger }: RotationResult
 ) {
   return enemy ? dazeLevels(ledger, enemy, replayer(calc).anomalies()) : []
-}
-
-/**
- * How much the whole squad gains or loses when the same rotation is played with
- * a second build. Both calculators need the same members and enemy.
- */
-export function compareSquadRotation(
-  before: Calculator,
-  after: Calculator,
-  rotation: Rotation
-) {
-  return compareRotation(rotation, replayer(before), replayer(after))
 }
 
 /** The same squad without the effect of its Bangboo */

@@ -329,9 +329,6 @@ export class Calculator<
       case 'unique':
         single = ops[0]
         break
-      case 'custom':
-        displayOp = n.ex
-        break
       case 'tag':
       case 'dtag':
       case 'subscript':

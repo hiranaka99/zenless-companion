@@ -1,20 +1,10 @@
-# Rotations and build comparison
+# Rotations
 
-Phase 3 answers one question. _If I change a piece of equipment and play the same rotation, how much damage does the whole squad gain or lose?_ It builds on the [squad combat replay](combat-replay.md). It doesn't rank squads. To build a rotation from recorded actions instead of single hits, see [recorded Agent actions](agent-actions.md). To have one built for a squad, see [generated rotations](generated-rotations.md).
+A rotation is a fight written down as steps. `replaySquadRotation(calculator, rotation)` from `@zenless-companion/zzz/formula` plays it with one squad on the [squad combat replay](combat-replay.md). To see what a change of equipment does, play the same rotation with both builds. To build a rotation from recorded actions instead of single hits, see [recorded Agent actions](agent-actions.md). To have one built for a squad, see [generated rotations](generated-rotations.md).
 
-## Comparing two builds
+The result has the hit ledger, `failedStep`, `cutOff` events, `assumed` actions and `held` settings.
 
-`compareSquadRotation(before, after, rotation)` from `@zenless-companion/zzz/formula` takes two calculators with the same members and the same enemy. It checks the members, not the enemy. `replaySquadRotation(calculator, rotation)` plays one build.
-
-| Field                      | Meaning                                                                                                                                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`                   | `higher`, `lower` or `equal`. `unclear` if the answer changes within the known timing ranges, or a build can't play one end of them. `unavailable` with reasons if a build can't play the rotation at all. |
-| `damage`, `agents`, `rows` | The change in total, by member and by formula. `rows` lists only changes, largest first. Members and rows each add up to the total.                                                                        |
-| `timing`, `range`          | The change at both ends of every timing range, alone and all together, and the smallest and largest change found.                                                                                          |
-| `shifts`                   | Differences in total Daze, buildup per attribute and leftover resources.                                                                                                                                   |
-| `before`, `after`          | The full replays: hit ledger, `failedStep`, `cutOff` events, `assumed` actions and `held` settings.                                                                                                        |
-
-**Read `shifts` before trusting a result.** Without `enemy` on the rotation, Stuns and Anomalies are supplied, so both builds get the same ones. More Daze or buildup would bring them forward in game, and the comparison doesn't include that.
+**Supplied Stuns and Anomalies don't move.** Without `enemy` on the rotation, two builds get the same ones, even if one of them deals more Daze or buildup.
 
 `held` lists saved settings that no event times, such as a permanently active W-Engine buff. They stay on for the whole replay. With `timeEffects: true` on the rotation, [rules](agent-actions.md#when-buffs-apply) time the conditions they know, and `untimed` lists the others.
 
@@ -50,7 +40,7 @@ const rotation: Rotation = {
 }
 ```
 
-- A time is a number, or `{ ms, min, max }` when the evidence leaves a range. A range moves for every use of the action together.
+- A time is a number, or `{ ms, min, max }` when the evidence leaves a range. The replay uses `ms`.
 - `timing` is `measured`, which needs a `source`, or `assumed`. Results name the assumed actions.
 - `durationMs` is the member's earliest next input. `swapMs` is the earliest swap, if they can leave sooner. Their hits still land. A member who returns early finishes first.
 - `events` on the rotation use its own clock, for Stun windows and Anomaly triggers. At equal times they come before the hits of an action.
@@ -98,7 +88,7 @@ node "$HOME/.cache/validate-recording.mjs" attack "$HOME/.cache/attack-log.json"
 
 Add two times in seconds and an output path to save the hits in between as a [test excerpt](../formula/src/combat/recorded). The committed excerpts avoid the differences above. They guard against regressions and don't measure accuracy.
 
-[Rotation tests](../formula/src/combat/rotation.test.ts) cover the format. [Comparison tests](../formula/src/combat/compare.test.ts) cover all four squad types, an impossible spend and a missing formula.
+[Rotation tests](../formula/src/combat/rotation.test.ts) cover the format. [Replay tests](../formula/src/combat/playRotation.test.ts) cover all four squad types, an impossible spend and a missing formula.
 
 ## Next
 

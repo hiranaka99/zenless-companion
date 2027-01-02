@@ -1,5 +1,5 @@
 import { type AnyTagFree, type BaseRead, traverse } from '../node'
-import { assertUnreachable, customOps, type Range } from '../util'
+import { assertUnreachable, type Range } from '../util'
 
 type SlotRanges = Record<string, Range>[]
 type TableScan = Range & { start: number; last: number }
@@ -336,14 +336,6 @@ export class RangePlan {
         scan.last = last
         scan.min = lo
         scan.max = hi
-        break
-      }
-      case 'custom': {
-        const range = customOps[node.ex].range(
-          args.map((x) => ({ min: mins[x], max: maxs[x] }))
-        )
-        lo = range.min
-        hi = range.max
         break
       }
       case 'read':

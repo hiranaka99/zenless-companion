@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export type IncompleteCharSheet = {
   /** What is missing or unverified, shown with the warning on the optimize page */
   note: ReactNode
-  /** Tracking issues on hiranaka99/zzz-optimizer. Empty: no issue filed yet */
+  /** Tracking issues on hiranaka99/zenless-companion. Empty: no issue filed yet */
   issues: number[]
 }
 
@@ -12,7 +12,7 @@ export type IncompleteCharSheet = {
 export const incompleteSheetLabel = 'Incomplete implementation'
 
 export const incompleteSheetIssueUrl = (issue: number) =>
-  `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`
+  `https://github.com/hiranaka99/zenless-companion/issues/${issue}`
 
 /**
  * Agents whose sheet is known to be unfinished. The optimize page shows the sheet anyway and
@@ -23,22 +23,22 @@ export const incompleteCharSheets: Partial<
 > = {
   Aria: {
     note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ.',
-    issues: [466],
+    issues: [12],
   },
   Norma: {
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
-    issues: [254, 257],
+    issues: [2, 3],
   },
   Remielle: {
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
-    issues: [260, 261, 262],
+    issues: [4, 5, 6],
   },
   Sunna: {
     note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Optimize uses manual combat states, prior DEF reduction stacks and trigger counts. A trial timeline can track marks, Claw Sharpeners and buff timers. Energy costs are outside the replay.',
-    issues: [466],
+    issues: [12],
   },
   ZhuYuan: {
     note: 'The Physical/Ether split of two skills still needs in-game testing. Assist Follow-Up: Defensive Counter counts as Ether DMG in full, though it also deals Physical DMG. The 2nd, 4th and 5th hits of Basic Attack: Don’t Move! count as Physical DMG in full, though they build up Ether Anomaly.',
-    issues: [466],
+    issues: [12],
   },
 }

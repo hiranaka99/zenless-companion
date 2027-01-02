@@ -3,7 +3,6 @@ import type {
   AnyNode,
   BaseRead,
   Const,
-  Custom,
   DynamicTag,
   Lookup,
   Match,
@@ -305,26 +304,6 @@ export function read(tag: Tag, ex?: BaseRead['ex']): BaseRead {
 /** (Entry-only) trigger another gather with `{current tag}/tag` */
 export function reread(tag: Tag): ReRead {
   return { op: 'reread', tag: staticTag(tag) }
-}
-
-/** Custop node calculating `op(v)` */
-export function custom<P extends OP = never>(
-  op: string,
-  ...v: Num<P>[]
-): Custom<NumNode<P>, P | 'custom'>
-export function custom<P extends OP = never>(
-  op: string,
-  ...v: Str<P>[]
-): Custom<StrNode<P>, P | 'custom'>
-export function custom<P extends OP = never>(
-  op: string,
-  ...v: Val<P>[]
-): Custom<AnyNode<P>, P | 'custom'>
-export function custom<P extends OP = never>(
-  op: string,
-  ...v: Val<P>[]
-): Custom<AnyNode<P>, P | 'custom'> {
-  return { op: 'custom', x: toVs(v), br, ex: op }
 }
 
 function toVs<P extends OP>(vals: Num<P>[]): NumNode<P>[]

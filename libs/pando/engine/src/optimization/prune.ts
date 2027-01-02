@@ -10,7 +10,7 @@ import {
   traverse,
 } from '../node'
 import type { Monotonicity, Range } from '../util'
-import { assertUnreachable, customOps, isDebug } from '../util'
+import { assertUnreachable, isDebug } from '../util'
 import { RangePlans } from './ranges'
 import { simplify } from './simplify'
 
@@ -1019,14 +1019,6 @@ function getMonotonicities(
         }
         break
       }
-      case 'custom':
-        customOps[node.ex]
-          .monotonicity(node.x.map((n) => nodeRanges.get(n)!))
-          .forEach((t, i) => {
-            if (!t.inc) visit(node.x[i], !inc)
-            if (!t.dec) visit(node.x[i], inc)
-          })
-        break
       default:
         assertUnreachable(node)
     }

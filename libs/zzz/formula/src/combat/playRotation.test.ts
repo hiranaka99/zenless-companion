@@ -2,11 +2,11 @@ import '../data/testCalculator'
 import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
 import {
   type CombatHit,
-  compareSquadRotation,
   loadFormulaSheets,
   ownBuff,
   type Rotation,
   type RotationAction,
+  type RotationResult,
   replaySquadRotation,
   type TagMapNodeEntries,
   wengineTagMapNodeEntries,
@@ -16,7 +16,7 @@ import { type SquadMember, squadEntries } from '../data/char/testSquad'
 import { squadReplayer } from './formulas'
 
 // Synthetic builds and, except for Soldier 11's EX Special, assumed timings.
-// They show that a rotation resolves and compares. They don't rate anyone.
+// They show that a rotation resolves. They don't rate anyone.
 beforeAll(async () => {
   await loadFormulaSheets(
     [
@@ -60,26 +60,21 @@ const squad = (
     )
   )
 
-function compare(
+/** The replays of both builds. The second one deals more */
+function improved(
   before: ReturnType<typeof squad>,
   after: ReturnType<typeof squad>,
   rotation: Rotation
 ) {
-  const result = compareSquadRotation(before, after, rotation)
-  if (result.status === 'unavailable')
-    throw new Error(result.reasons.join(', '))
-  // The listed rows and members both explain the whole difference.
-  for (const parts of [result.rows, result.agents])
-    expect(parts.reduce((sum, { change }) => sum + change, 0)).toBeCloseTo(
-      result.damage.change,
-      4
-    )
-  expect(result.before.damage + result.damage.change).toBeCloseTo(
-    result.after.damage,
-    4
+  const [a, b] = [before, after].map((calc) =>
+    replaySquadRotation(calc, rotation)
   )
-  return result
+  for (const { status } of [a, b]) expect(status).toBe('complete')
+  expect(b.damage).toBeGreaterThan(a.damage)
+  return [a, b]
 }
+const damageOf = (result: RotationResult, owner: CharacterKey) =>
+  result.agents.find((a) => a.owner === owner)!.damage
 
 // Nine casts in https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json
 // Cost: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1253
@@ -146,22 +141,17 @@ describe('Attack', () => {
   const members = (engine: WengineKey) =>
     squad(['Soldier11', ...wengine(engine)], ['Lucy'], ['Norma'])
 
-  it('explains a W-Engine swap across a Stun and a buff that ends', () => {
-    const result = compare(
-      members('SteelCushion'),
-      members('TheBrimstone'),
-      pilot
-    )
-    expect(result.damage.change).not.toBe(0)
-    expect(result.status).toBe(result.damage.change > 0 ? 'higher' : 'lower')
-    const { ledger, agents, cutOff } = result.after
-    expect(cutOff).toEqual([])
-    const [boars, ...slashes] = ledger.filter((row) => row.hit)
+  it('plays a swap, a Stun and a buff that ends', () => {
+    const result = replaySquadRotation(members('TheBrimstone'), pilot)
+    expect(result).toMatchObject({
+      status: 'complete',
+      cutOff: [],
+      assumed: ['cheer'],
+    })
+    const [boars, ...slashes] = result.ledger.filter((row) => row.hit)
     // Lucy left at 1000, and her boars still hit at 1500.
     expect(boars).toMatchObject({ active: 'Soldier11' })
-    expect(boars.hit!.damage).toBe(
-      agents.find((a) => a.owner === 'Lucy')!.damage
-    )
+    expect(boars.hit!.damage).toBe(damageOf(result, 'Lucy'))
     expect(
       slashes.map(({ effects, stunned }) => [effects.length, stunned])
     ).toEqual([
@@ -172,42 +162,17 @@ describe('Attack', () => {
       [0, true],
       [0, true],
     ])
-    // Only Soldier 11's one row changed, on Soldier 11.
-    expect(result.rows).toHaveLength(1)
-    expect(result.agents.filter((a) => a.change)).toMatchObject([
-      { owner: 'Soldier11' },
-    ])
-    // Every range was tried at both ends, and then all together.
-    expect(result.timing).toHaveLength(2 * (1 + result.before.ranges.length))
-    expect(result.range.min).toBeLessThanOrEqual(result.damage.change)
-    expect(result.range.max).toBeGreaterThanOrEqual(result.damage.change)
-    expect(result.before.assumed).toEqual(['cheer'])
-  })
-
-  it('gives the same answer twice and the opposite one the other way round', () => {
-    const [a, b] = [members('SteelCushion'), members('TheBrimstone')]
-    const forward = compare(a, b, pilot)
-    expect(compare(a, b, pilot)).toEqual(forward)
-    const back = compare(b, a, pilot)
-    expect(back.damage.change).toBeCloseTo(-forward.damage.change, 4)
-    expect(compare(a, a, pilot)).toMatchObject({
-      status: 'equal',
-      damage: { change: 0 },
-      rows: [],
-      shifts: [],
-    })
   })
 
   it('credits a support for the squad damage that their gear adds', () => {
-    const { rows, agents } = compare(
+    const [before, after] = improved(
       squad(['Soldier11'], ['Lucy'], ['Norma']),
       // Lucy's Cheer On! gives the squad part of Lucy's ATK.
       squad(['Soldier11'], ['Lucy', plus('atk', 500)], ['Norma']),
       pilot
     )
-    expect(rows.map((r) => r.owner).sort()).toEqual(['Lucy', 'Soldier11'])
-    for (const owner of ['Lucy', 'Soldier11'])
-      expect(agents.find((a) => a.owner === owner)!.change).toBeGreaterThan(0)
+    for (const owner of ['Lucy', 'Soldier11'] as const)
+      expect(damageOf(after, owner)).toBeGreaterThan(damageOf(before, owner))
   })
 
   it('stops at a step that a build cannot afford', () => {
@@ -216,19 +181,20 @@ describe('Attack', () => {
       durationMs: 5000,
       steps: [...pilot.steps, { action: 'ferventFire' }],
     }
-    const result = compareSquadRotation(
-      members('SteelCushion'),
-      squad(['Soldier11', plus('enerRegen', 100)], ['Lucy'], ['Norma']),
-      twice
-    )
+    const result = replaySquadRotation(members('SteelCushion'), twice)
     expect(result).toMatchObject({
-      status: 'unavailable',
-      reasons: ['before: Insufficient energy for Soldier11:ferventFire'],
-      after: { status: 'complete' },
-      before: { status: 'partial', failedStep: { index: 3, loop: 0 } },
+      status: 'partial',
+      failure: { reason: 'Insufficient energy for Soldier11:ferventFire' },
+      failedStep: { index: 3, loop: 0 },
     })
-    expect(result.before.dps).toBeUndefined()
-    expect(result.before.damage).toBeGreaterThan(0)
+    expect(result.dps).toBeUndefined()
+    expect(result.damage).toBeGreaterThan(0)
+    expect(
+      replaySquadRotation(
+        squad(['Soldier11', plus('enerRegen', 100)], ['Lucy'], ['Norma']),
+        twice
+      ).status
+    ).toBe('complete')
   })
 
   it('stops at a hit without a formula', () => {
@@ -249,54 +215,7 @@ describe('Attack', () => {
   })
 })
 
-it('calls a trade unclear when an uncertain hit decides it', () => {
-  // The buff lasts 1000 ms and the hit lands somewhere around its end.
-  const rotation: Rotation = {
-    active: 'Lucy',
-    durationMs: 2000,
-    actions: {
-      cheer: {
-        actor: 'Lucy',
-        durationMs: 0,
-        events: [
-          {
-            type: 'effect',
-            atMs: 0,
-            actor: 'Lucy',
-            condition: 'cheerOn',
-            value: 1,
-            durationMs: 1000,
-          },
-        ],
-        timing: 'assumed',
-      },
-      slash: {
-        actor: 'Soldier11',
-        durationMs: 1000,
-        events: [
-          hit('Soldier11', 'EXSpecialAttackFerventFire_0', {
-            ms: 990,
-            min: 950,
-            max: 1010,
-          }),
-        ],
-        timing: 'assumed',
-      },
-    },
-    steps: [{ action: 'cheer' }, { swap: 'Soldier11' }, { action: 'slash' }],
-  }
-  // One build buffs Soldier 11 through Lucy, the other one directly.
-  const result = compare(
-    squad(['Soldier11', plus('atk', 20)], ['Lucy']),
-    squad(['Soldier11'], ['Lucy', plus('atk', 1000)]),
-    rotation
-  )
-  expect(result.damage.change).toBeGreaterThan(0)
-  expect(result.status).toBe('unclear')
-  expect(result.range.min).toBeLessThan(0)
-})
-
-it('compares Anomaly and Disorder damage and warns about faster buildup', () => {
+it('credits a Disorder to the owner of its Anomaly, not to who triggers it', () => {
   const rotation: Rotation = {
     active: 'Piper',
     durationMs: 3000,
@@ -319,30 +238,19 @@ it('compares Anomaly and Disorder damage and warns about faster buildup', () => 
       },
     ],
   }
-  const bare = squad(['Piper'], ['Burnice'], ['Lucy'])
-  const { rows, status, agents, after } = compare(
-    bare,
+  const [before, after] = improved(
+    squad(['Piper'], ['Burnice'], ['Lucy']),
     squad(['Piper', plus('anomProf', 92)], ['Burnice'], ['Lucy']),
     rotation
   )
-  expect(status).toBe('higher')
-  expect(rows.map((r) => r.formula.name).sort()).toEqual([
-    'anomalyDmgInst',
-    'disorderDmgInst_physical',
-  ])
-  // Burnice triggered the Disorder, which stays Piper's.
-  expect(agents.find((a) => a.owner === 'Burnice')!.change).toBe(0)
-  expect(after.cutOff).toEqual([])
-  const { shifts } = compare(
-    bare,
-    squad(['Piper', ownBuff.initial.anomMas.add(100)], ['Burnice'], ['Lucy']),
-    rotation
+  const disorder = after.breakdown.find(
+    ({ formula }) => formula.name === 'disorderDmgInst_physical'
   )
-  expect(shifts).toMatchObject([{ kind: 'buildup', attribute: 'physical' }])
-  expect(shifts[0].change).toBeGreaterThan(0)
+  expect(disorder).toMatchObject({ owner: 'Piper' })
+  expect(damageOf(after, 'Burnice')).toBe(damageOf(before, 'Burnice'))
 })
 
-it('compares Sheer DMG of a Rupture squad through Max HP', () => {
+it('raises the Sheer DMG of a Rupture squad through Max HP', () => {
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1441.json#L1344
   const rotation: Rotation = {
     active: 'Manato',
@@ -362,16 +270,17 @@ it('compares Sheer DMG of a Rupture squad through Max HP', () => {
   }
   const members = (hp: number) =>
     squad(['Manato', plus('hp', hp)], ['Lucy'], ['Rina'])
-  const { status, rows, after } = compare(members(0), members(2000), rotation)
-  expect(status).toBe('higher')
-  expect(rows).toMatchObject([{ owner: 'Manato', attribute: 'fire' }])
+  const [, after] = improved(members(0), members(2000), rotation)
+  expect(after.breakdown).toMatchObject([
+    { owner: 'Manato', attribute: 'fire' },
+  ])
   expect(after.balances[0]).toMatchObject({ spent: 80, current: 0 })
   expect(
     replaySquadRotation(members(0), { ...rotation, loops: 2 }).failure?.reason
   ).toContain('Insufficient adrenaline')
 })
 
-it('compares Sharp DMG of an Armorer squad with their Sharpness', () => {
+it('spends the Sharpness of an Armorer squad on Sharp DMG', () => {
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L1376
   const rotation: Rotation = {
     active: 'Sunbringer',
@@ -403,10 +312,8 @@ it('compares Sharp DMG of an Armorer squad with their Sharpness', () => {
       ['Norma'],
       ['Rina']
     )
-  const { status, rows, after } = compare(members(0), members(500), rotation)
-  expect(status).toBe('higher')
-  expect(rows).toHaveLength(1)
-  expect(after.breakdown[0].count).toBe(2)
+  const [, after] = improved(members(0), members(500), rotation)
+  expect(after.breakdown).toMatchObject([{ count: 2 }])
   expect(after.balances[0].current).toBe(0)
   expect(
     replaySquadRotation(members(0), { ...rotation, loops: 3 }).failedStep
@@ -499,12 +406,6 @@ it('times gear of the squad and lists the settings it leaves alone', () => {
   expect(
     replaySquadRotation(calc, { ...rotation, events: [wrong] }).failure?.reason
   ).toContain("Only Anomalies and the actor's kit")
-})
-
-it('refuses to compare two different squads', () => {
-  expect(() =>
-    compareSquadRotation(squad(['Lucy']), squad(['Norma']), pilot)
-  ).toThrow('same squad')
 })
 
 it('lengthens Windswept with Roxy and times it on the enemy', async () => {

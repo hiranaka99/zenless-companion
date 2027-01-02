@@ -728,5 +728,5 @@ export function squadReplayer(
     })
     return { ...result, held }
   }
-  return { members, available, needs, conditions, anomalies, replay }
+  return { available, needs, conditions, anomalies, replay }
 }

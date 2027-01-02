@@ -7,7 +7,6 @@ import {
   squadRotation,
 } from './agentActions'
 import { availableActions } from './availableActions'
-import { type RotationResult, replayRotation } from './compare'
 import { rowOfBuild } from './damageRef'
 import {
   countedResources,
@@ -27,6 +26,7 @@ import {
   waitsFor,
   walkPlan,
 } from './planWalker'
+import { type RotationResult, replayRotation } from './playRotation'
 import { type CombatRecord, type HitResult, sharesOf } from './replay'
 import type { Rotation, ScheduledEvent } from './rotation'
 
@@ -743,7 +743,7 @@ export function* searchRotation(
 
     function play({ active, steps, visits, caused }: Walk) {
       const rotation: Rotation = { ...base, active, steps, enemy }
-      const result = replayRotation(replayer, rotation, undefined, caused)
+      const result = replayRotation(replayer, rotation, caused)
       return { plan, rotation, result, visits }
     }
   }

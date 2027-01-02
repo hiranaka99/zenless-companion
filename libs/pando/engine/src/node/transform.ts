@@ -1,5 +1,5 @@
 import { type DedupTag, DedupTags, type Tag, type TagMapEntry } from '../tag'
-import { assertUnreachable, customOps } from '../util'
+import { assertUnreachable } from '../util'
 import type { Calculator } from './calc'
 import { constant, read } from './construction'
 import { arithmetic, branching } from './formula'
@@ -154,8 +154,6 @@ export function detach(
         )
         return map(n.x[0], newCache)
       }
-      case 'custom':
-        return { ...n, x: n.x.map((x) => map(x, cache)) }
       default:
         assertUnreachable(op)
     }
@@ -307,10 +305,6 @@ function compileSteps(
         const table = node.ex.slice()
         return () => table[values[branches[0]] as number]
       }
-      case 'custom': {
-        const { calc } = customOps[node.ex]
-        return () => calc(args.map(value))
-      }
       default:
         assertUnreachable(op)
     }
@@ -404,8 +398,6 @@ export function executionStr(
   deferred?: (node: AnyTagFree) => 'inline' | 'shared' | undefined
 ): { str: string; names: Map<AnyTagFree, string> } {
   let str = `${prefix}=undefined`
-  for (const [name, f] of Object.entries(customOps))
-    str += `,${prefix}_${name}=${f.calc.toString()}`
   const names = new Map<AnyTagFree, string>()
   traverse(n, (n, visit) => {
     const { op } = n
@@ -450,9 +442,6 @@ export function executionStr(
       }
       case 'subscript':
         body += `${table ? table(n.ex, n) : JSON.stringify(n.ex)}[${br[0]}]`
-        break
-      case 'custom':
-        body += `${prefix}_${n.ex}([${x}])`
         break
       case 'lookup': {
         const keys = table ? table(n.ex, n) : JSON.stringify(n.ex)

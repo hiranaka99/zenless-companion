@@ -117,9 +117,8 @@ to `numWorkers` child workers. Without a four-piece filter, rainbow uses
 the unrestricted product and a two-piece filter remains a formula constraint.
 The worker supports numeric reads, constants, sums, products, min, max,
 sumfrac, threshold, match, lookup and subscript. Interned strings and
-missing table entries retain their types through comparisons. ZZZ registers
-no JavaScript custom operations.
-Unsupported modes and custom functions reject the Search.
+missing table entries retain their types through comparisons.
+Unsupported modes reject the Search.
 
 Preparation folds branches, projects affine expressions into candidate
 columns, and filters infeasible and dominated choices. Multiple W-Engine

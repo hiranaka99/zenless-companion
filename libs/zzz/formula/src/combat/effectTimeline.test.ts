@@ -3,10 +3,10 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { loadFormulaSheets, zzzCalculatorWithEntries } from '..'
 import { squadEntries } from '../data/char/testSquad'
 import type { Sheet } from '../data/util'
-import { replayRotation } from './compare'
 import { damageRef } from './damageRef'
 import { effectTimeline } from './effectTimeline'
 import { type OwnedCondition, squadReplayer } from './formulas'
+import { replayRotation } from './playRotation'
 import {
   type CombatEvent,
   type CombatHit,

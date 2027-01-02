@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Document } from './document'
 
 export type UISheetElement = {
-  title: ReactNode
+  title?: ReactNode
   documents: Document[]
   /** Whether to leave the whole section out, e.g. until it is unlocked */
   hidden?: (calc: Calculator) => boolean

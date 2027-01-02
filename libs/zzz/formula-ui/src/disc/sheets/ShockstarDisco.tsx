@@ -13,7 +13,7 @@ export default discSheet(key, {
       fields: [
         {
           title: ch('set4_basic_dash_dodgeCounter_daze_'),
-          fieldRef: buff.set4_basic_dash_dodgeCounter_daze_.tag,
+          fieldRef: buff.set4_basic_dash_dodgeCounter_daze_,
         },
       ],
     },

@@ -1,19 +1,15 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import { own, ownBuff, registerHitBuff } from '../../util'
-import { entriesForDisc, registerDisc, sharedDmgTypeBonus } from '../util'
+import { ownBuff, registerHitBuff } from '../../util'
+import { discBuffs, registerDisc, sharedDmgTypeBonus } from '../util'
 
 const key: DiscSetKey = 'ShockstarDisco'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { gate, shown } = discBuffs(key)
 
-const set4_daze_ = cmpGE(discCount, 4, 0.2)
+const set4_daze_ = gate(0.2)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
   registerHitBuff(
     'set4_basic_dash_dodgeCounter_daze_',
     ownBuff.combat.dazeInc_.add(set4_daze_),
@@ -22,7 +18,7 @@ const sheet = registerDisc(
       ['basic', 'dash', 'dodgeCounter'],
       set4_daze_
     ),
-    { cond: showCond4Set }
+    { cond: shown }
   )
 )
 export default sheet

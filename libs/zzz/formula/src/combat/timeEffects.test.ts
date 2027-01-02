@@ -24,6 +24,13 @@ const cast = (kind: string, actor: CharacterKey = 'Soldier11', costs = {}) => ({
   costs,
 })
 
+const owner = {
+  actor: 'Soldier11',
+  sheet: 'TheBrimstone',
+  condition: 'test',
+  mindscape: 0,
+} as const
+
 /** The windows as `from-to value`. Origins are the events' positions */
 function windows(
   rule: EffectRule,
@@ -40,14 +47,7 @@ function windows(
   } = {}
 ) {
   const { trial } = timeEffects({ active, durationMs, events }, origins, [
-    {
-      actor: 'Soldier11',
-      sheet: 'TheBrimstone',
-      condition: 'test',
-      mindscape: 0,
-      rule,
-      ...owned,
-    },
+    { ...owner, rule, ...owned },
   ])
   const effects = trial.events.flatMap((e) => (e.type === 'effect' ? [e] : []))
   return effects.map(({ atMs, durationMs, value }, i) => {
@@ -63,15 +63,7 @@ it('keeps the old stacks for the hit that renews them', () => {
   const { trial } = timeEffects(
     { active: 'Soldier11', durationMs: 20000, events },
     [0, 1],
-    [
-      {
-        actor: 'Soldier11',
-        sheet: 'TheBrimstone',
-        condition: 'test',
-        mindscape: 0,
-        rule,
-      },
-    ]
+    [{ ...owner, rule }]
   )
   const [first, second] = trial.events.filter((e) => e.type === 'effect')
   expect(first.atMs + first.durationMs).toBeGreaterThan(second.atMs)
@@ -130,10 +122,8 @@ it('starts an effect after the hit that grants it', () => {
     [7, 8],
     [
       {
-        actor: 'Soldier11',
+        ...owner,
         sheet: 'Soldier11',
-        condition: 'test',
-        mindscape: 0,
         rule: { on: [{ hit: ['exSpecial'] }], ms: 500 },
       },
     ]
@@ -626,15 +616,7 @@ it('is on for an attack that needs it', () => {
     timeEffects(
       { active: 'Soldier11', durationMs: 20000, events },
       [0],
-      [
-        {
-          actor: 'Soldier11',
-          sheet: 'TheBrimstone',
-          condition: 'test',
-          mindscape: 0,
-          rule,
-        },
-      ]
+      [{ ...owner, rule }]
     ).trial.events[0].type
   const on = { hit: ['basic'] } as const
   expect(first({ on: [on], ms: 1000 })).toBe('hit')
@@ -767,10 +749,7 @@ it('gives an effect only to the members who triggered it', () => {
     [0, 1],
     [
       {
-        actor: 'Soldier11',
-        sheet: 'TheBrimstone',
-        condition: 'test',
-        mindscape: 0,
+        ...owner,
         rule: { on: [{ hit: 'any', by: 'squad' }], ms: 5000, personal: true },
       },
     ]
@@ -793,15 +772,7 @@ it('counts the Bangboo and what an Agent summoned as attackers of their own', ()
   const { trial } = timeEffects(
     { active: 'Soldier11', durationMs: firstMs + 500, events: [at(0, basic)] },
     [0],
-    [
-      {
-        actor: 'Soldier11',
-        sheet: 'TheBrimstone',
-        condition: 'test',
-        mindscape: 0,
-        rule,
-      },
-    ],
+    [{ ...owner, rule }],
     {},
     'UltraJake'
   )

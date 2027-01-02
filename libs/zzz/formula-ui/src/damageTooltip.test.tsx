@@ -736,7 +736,7 @@ describe('Base DMG for hand-built hits', () => {
       /^Base DMG [\d.]+ := Final ATK 807\.14 × \(DMG Multiplier 816\.1% \+ Additional DMG Multiplier 9%\)$/
     )
     const bonus = calc('Corin', setup).compute(
-      read(CorinBuffs.m6_detonation_addlMult_.tag, undefined)
+      read(CorinBuffs.m6_detonation_addlMult_, undefined)
     )
     expect(text(formulaText(bonus).formula)).toBe(
       'DMG Multiplier 3% × Charge Count 3'

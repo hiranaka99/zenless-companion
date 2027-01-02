@@ -58,7 +58,7 @@ function luminizeField(
 ): TagField {
   return {
     title,
-    fieldRef: formula[name].tag,
+    fieldRef: formula[name],
     showZero: (calc) => listedFormulas(calc).has(name),
   }
 }

@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  constant,
   max,
   min,
   prod,
@@ -210,7 +209,7 @@ const sheet = register(
             subscript(char.core, dm.core.atk),
             prod(
               max(sum(own.initial.enerRegen, -dm.core.enerRegen_threshold), 0),
-              constant(10),
+              1 / dm.core.enerRegen_step,
               dm.core.add_atk
             )
           )

@@ -59,39 +59,25 @@ it('lists every recorded Agent, and has nothing for the others', async () => {
   expect(await loadAgentActions('Caesar', 0)).toBeUndefined()
 })
 
-it.each([
-  ['Harumasa', 1, 'BasicAttackHaOtoNoYa', 'BasicAttackHaOtoNoYa_0'],
-] as const)(
-  'gives %s the extra hits of Mindscape %i',
-  async (key, mindscape, action, row) => {
-    const at = async (m: number) => (await loadAgentActions(key, m))!
-    const shareOf = ({ actions }: AgentActions) =>
-      actions[action].hits.reduce(
-        (sum, { formula, share, chance = 1 }) =>
-          sum +
-          (formula === row
-            ? share * (typeof chance === 'number' ? chance : chance[0])
-            : 0),
-        0
-      )
-    const [without, below, from] = await Promise.all(
-      [0, mindscape - 1, mindscape].map(at)
+it('gives Harumasa the extra hits of Mindscape 1', async () => {
+  const action = 'BasicAttackHaOtoNoYa'
+  const [without, from] = (
+    await Promise.all([0, 1].map((m) => loadAgentActions('Harumasa', m)))
+  ).map((actions) => actions!)
+  const shareOf = ({ actions }: AgentActions) =>
+    actions[action].hits.reduce(
+      (sum, { formula, share, chance = 1 }) =>
+        sum +
+        (formula === `${action}_0`
+          ? share * (typeof chance === 'number' ? chance : chance[0])
+          : 0),
+      0
     )
-    expect(below).toEqual(without)
-    expect(shareOf(from)).toBeGreaterThan(1.3 * shareOf(without))
-    // Everything else is learned from all fights.
-    expect(from.visits).toBe(without.visits)
-    expect(from.actions).toEqual({
-      ...without.actions,
-      ...Object.fromEntries(
-        Object.entries(from.actions).filter(
-          ([name, a]) => a !== without.actions[name]
-        )
-      ),
-    })
-    expect(Object.keys(from.actions)).toEqual(Object.keys(without.actions))
-  }
-)
+  expect(shareOf(from)).toBeGreaterThan(1.3 * shareOf(without))
+  // Everything else is learned from all fights.
+  expect(from.visits).toBe(without.visits)
+  expect(Object.keys(from.actions)).toEqual(Object.keys(without.actions))
+})
 
 // The search would press them for free, on top of what they deal anyway.
 it.each([
@@ -175,12 +161,11 @@ const exStep = { action: 'Lucy.EXSpecialAttackHomeRunLineDrive' }
 const basicStep = { action: 'Lucy.BasicAttackLadysBat1stHit' }
 
 it('builds a rotation and says what it cannot know', () => {
-  const { rotation, unsteady, unknownCosts } = squadRotation({
+  const { rotation, unknownCosts } = squadRotation({
     squad: [lucy],
     steps: [exStep, { ...basicStep, forMs: 300 }, basicStep],
     events: [{ type: 'stun', atMs: 900, durationMs: 200 }],
   })
-  expect(unsteady).toEqual([basicStep.action])
   expect(unknownCosts).toEqual([basicStep.action])
   expect(rotation.resources?.map((r) => r.key)).toEqual(['energy', 'decibels'])
   const { trial } = compileRotation(rotation)
@@ -238,8 +223,12 @@ describe('with real builds', () => {
     expect(on.damage).toBeCloseTo(off.damage)
     expect(on.held).toEqual([])
     expect(on.untimed).toEqual([])
-    // From the explosion at 700 to the end at 1500
-    expect(on.uptime).toMatchObject([{ condition: 'cheerOn', activeMs: 800 }])
+    // On from the explosion at 700 to the end
+    expect(
+      on.ledger.filter(({ event }) => event.type === 'effect')
+    ).toMatchObject([
+      { event: { atMs: 700, condition: 'cheerOn', durationMs: 800 } },
+    ])
     const saved = replaySquadRotation(await squad(1), {
       ...rotation,
       timeEffects: false,

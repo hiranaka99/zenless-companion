@@ -27,7 +27,7 @@ function TeammateRecovery() {
         field={{
           title: t('teammateRecovery', { agent: agentName(dst) }),
           fieldRef: {
-            ...formula.ultimate_healOverTime.tag,
+            ...formula.ultimate_healOverTime,
             et: 'display',
             src: key,
             dst,

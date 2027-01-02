@@ -36,6 +36,7 @@ import type {
   WengineConfig,
 } from '@zenless-companion/zzz/formula'
 import {
+  agentTag,
   bangbooTagMapNodeEntries,
   calculatorWithoutBangboo,
   charTagMapNodeEntries,
@@ -63,6 +64,8 @@ import {
   dimReadForDisplay,
   liveCatalogRows,
 } from './catalogListing'
+
+export { agentTag }
 
 // Lower layer: plain values, which don't have to be saved anywhere
 
@@ -294,10 +297,6 @@ function settingsEntries(
     ),
   ]
 }
-
-/** Reads an Agent's own numbers from their calculator, with the shared settings */
-export const agentTag = (key: CharacterKey) =>
-  ({ src: key, dst: key, preset: 'preset0' }) as const satisfies Tag
 
 /**
  * Whether the Bangboo of a squad changes anything for one of its Agents: their

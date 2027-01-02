@@ -11,7 +11,7 @@ it('floors max-level Joyau Dore Base ATK and preserves Energy Regen', () => {
   expect(stats['enerRegen_']).toBeCloseTo(0.6)
 })
 
-// Preserve the existing Base DEF calculation (3.4 HakushinData weapon/12016.json).
+// Base DEF isn't rounded (3.4 HakushinData weapon/12016.json).
 it('leaves [Lunar] Semiluna Base DEF fractional', () => {
   expect(getWengineStats('LunarSemiluna', 60, 5)['def']).toBeCloseTo(282.53)
 })

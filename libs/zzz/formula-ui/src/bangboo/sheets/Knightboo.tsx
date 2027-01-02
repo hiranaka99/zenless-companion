@@ -1,36 +1,25 @@
 import type { BangbooKey } from '@zenless-companion/zzz/consts'
 import * as Knightboo from '@zenless-companion/zzz/formula/meta/bangboo/Knightboo'
 import { fieldForBuff, trans } from '../../util'
-import { BangbooSkillWrapper } from '../components'
+import { bangbooSkill } from '../components'
 import type { BangbooUISheet } from '../consts'
 
 const key: BangbooKey = 'Knightboo'
-const [chg, ch] = trans('bangboo', key)
+const [, ch] = trans('bangboo', key)
 const cond = Knightboo.conditionals
 const buff = Knightboo.buffs
 
 const sheet: BangbooUISheet = {
-  additionalAbility: {
-    title: chg('additionalAbility.name'),
-    documents: [
-      {
-        type: 'text',
-        text: (
-          <BangbooSkillWrapper skillKey="additionalAbility">
-            {(level) => chg(`additionalAbility.descs.${level - 1}`)}
-          </BangbooSkillWrapper>
-        ),
+  additionalAbility: bangbooSkill(key, 'additionalAbility', [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('knightsStar'),
+        metadata: cond.knightsStar,
+        fields: [fieldForBuff(buff.knightsStar_atk)],
       },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('knightsStar'),
-          metadata: cond.knightsStar,
-          fields: [fieldForBuff(buff.knightsStar_atk)],
-        },
-      },
-    ],
-  },
+    },
+  ]),
 }
 
 export default sheet

@@ -16,7 +16,7 @@ const disorder = 'disorderDmgInst_physical'
 describe('Alice’s Core Passive tick', () => {
   it('is a hit of its own at 2.5% of her Assault, which stays at 100%', () => {
     const { calc } = squad([{ key }, { key: 'Jane' }])
-    // Pinned from before the tick, with the old toggle off
+    // DMG without the tick, which must not change it
     expect(listedTargetValue(calc, key, assault)).toBeCloseTo(6917.92, 2)
     expect(listedTargetValue(calc, 'Jane', assault)).toBeCloseTo(6506.95, 2)
     expect(listedTargetValue(calc, key, tick)).toBeCloseTo(172.95, 2)

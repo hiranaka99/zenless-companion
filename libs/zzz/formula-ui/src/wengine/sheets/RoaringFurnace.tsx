@@ -14,7 +14,7 @@ export default wengineSheet(key, [
     fields: [
       {
         title: ch('exSpecial_chain_ult_dazeInc_'),
-        fieldRef: buff.exSpecial_chain_ult_dazeInc_.tag,
+        fieldRef: buff.exSpecial_chain_ult_dazeInc_,
       },
     ],
   },

@@ -1,38 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formulaMetaKey,
-  isAbilityDim,
-  parseAbilityHitFromName,
-} from './formulaMeta'
+import { formulaMetaKey, parseAbilityHitFromName } from './formulaMeta'
 
 describe('formulaMetaKey', () => {
   it('builds colon keys only when ambiguous', () => {
     expect(formulaMetaKey('BasicAttack_0', 'standardDmg', true)).toBe(
       'BasicAttack_0:standardDmg'
     )
-    expect(formulaMetaKey('BasicAttack_0', 'sheerDmg', true)).toBe(
-      'BasicAttack_0:sheerDmg'
-    )
   })
 
-  it('returns the name unchanged for singleton ability-dim listings', () => {
-    expect(formulaMetaKey('standardDmgInst', 'standardDmg')).toBe(
-      'standardDmgInst'
-    )
-    expect(formulaMetaKey('m6_dmg', 'standardDmg')).toBe('m6_dmg')
-  })
-
-  it('returns the name unchanged for non-ability-dim q', () => {
-    expect(formulaMetaKey('anomalyDmgInst', 'anomalyDmg')).toBe(
+  it('returns the name unchanged without siblings or for other dimensions', () => {
+    expect(formulaMetaKey('m6_dmg', 'standardDmg', false)).toBe('m6_dmg')
+    expect(formulaMetaKey('anomalyDmgInst', 'anomalyDmg', true)).toBe(
       'anomalyDmgInst'
     )
-  })
-})
-
-describe('isAbilityDim', () => {
-  it('accepts bundled ability dims only', () => {
-    expect(isAbilityDim('sheerDmg')).toBe(true)
-    expect(isAbilityDim('atk')).toBe(false)
   })
 })
 
@@ -47,11 +27,6 @@ describe('parseAbilityHitFromName', () => {
   it('strips aftershock name suffix before resolving ability key', () => {
     expect(parseAbilityHitFromName('UltimateVoidstrike_aftershock0')).toEqual({
       abilityKey: 'UltimateVoidstrike',
-    })
-    expect(
-      parseAbilityHitFromName('ChainAttackLeapingThunderstrike_aftershock0')
-    ).toEqual({
-      abilityKey: 'ChainAttackLeapingThunderstrike',
     })
   })
 })

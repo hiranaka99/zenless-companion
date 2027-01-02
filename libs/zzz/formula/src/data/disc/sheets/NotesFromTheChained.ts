@@ -1,43 +1,32 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
-  own,
   ownBuff,
   percent,
-  registerBuff,
   registerDmgTypeBuff,
 } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'NotesFromTheChained'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate, shown } = discBuffs(key)
 
 const { triggersAbloom, triggersFreeze } = allBoolConditionals(key)
 
-const anomaly_disorder_buff_ = cmpGE(
-  discCount,
-  4,
-  triggersFreeze.ifOn(percent(0.16))
-)
+const anomaly_disorder_buff_ = gate(triggersFreeze.ifOn(percent(0.16)))
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_anomProf',
-    ownBuff.combat.anomProf.add(cmpGE(discCount, 4, triggersAbloom.ifOn(48))),
-    showCond4Set
+    ownBuff.combat.anomProf.add(gate(triggersAbloom.ifOn(48)))
   ),
   registerDmgTypeBuff(
     'set4_anomaly_disorder_buff_',
     ownBuff.combat.buff_,
     ['anomaly', 'disorder'],
     anomaly_disorder_buff_,
-    { cond: showCond4Set }
+    { cond: shown }
   )
 )
 export default sheet

@@ -16,7 +16,7 @@ yarn nx g @zenless-companion/zzz/stats:gen-map char KEY
 yarn nx g @zenless-companion/zzz/formula:gen-sheet char KEY
 ```
 
-Inspect `stats/Data/Characters/KEY.json`, the position of its metadata row in `stats/src/characterMeta_gen.json`, costs, Disc recommendations, localized names and skill text. Check the generated ability requirement if present. Asset generation can succeed with indexes alone when local source images are missing. Verify actual full, circle, select and Inter-Knot PNGs and their imports in `assets/src/gen/chars`. Check icon overrides in the asset executor.
+Inspect `stats/Data/Characters/KEY.json`, the position of its metadata row in `stats/src/characterMeta_gen.json`, costs, Disc recommendations, localized names and skill text. Check the generated ability requirement if present. Asset generation can succeed with indexes alone when local source images are missing. Verify actual full, circle, select and Inter-Knot PNGs in `assets/src/gen/chars`, and the imports of the first three. Check icon overrides in the asset executor.
 
 ## Mechanics
 

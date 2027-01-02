@@ -5,41 +5,27 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'BloodwingNocturne'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { launchExSpecialOrChain } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
+  buff('set4_crit_dmg_', ownBuff.combat.crit_dmg_.add(gate(percent(0.3)))),
+  buff('set4_dazeInc_', ownBuff.combat.dazeInc_.add(gate(percent(0.05)))),
 
-  registerBuff(
-    'set4_crit_dmg_',
-    ownBuff.combat.crit_dmg_.add(cmpGE(discCount, 4, percent(0.3))),
-    showCond4Set
-  ),
-  registerBuff(
-    'set4_dazeInc_',
-    ownBuff.combat.dazeInc_.add(cmpGE(discCount, 4, percent(0.05))),
-    showCond4Set
-  ),
-
-  registerBuff(
+  buff(
     'set4_team_launchExSpecialOrChain_sharp_dmg_',
     // Only one instance of this effect can exist in the same squad
     teamBuff.combat.sharp_dmg_.addOnce(
       key,
-      cmpGE(
-        discCount,
-        4,
+      gate(
         cmpEq(
           own.char.specialty,
           'stun',
@@ -48,8 +34,7 @@ const sheet = registerDisc(
           )
         )
       )
-    ),
-    showCond4Set
+    )
   )
 )
 export default sheet

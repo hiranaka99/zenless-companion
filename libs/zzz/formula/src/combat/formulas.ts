@@ -25,6 +25,7 @@ import { conditionalEntries, isSheet, own, type Sheet } from '../data/util'
 import { isDamageRef, lookupFormulaRef } from '../formulaRef'
 import type { FormulaRef } from '../persistence'
 import {
+  agentTag,
   anomalyStrength,
   disorderBonus,
   isDisorder,
@@ -163,7 +164,7 @@ function settingsOf({ events }: CombatTrial) {
 }
 
 function hitReader(calc: Calculator, owner: CharacterKey) {
-  const view = calc.withTag({ src: owner, dst: owner, preset: 'preset0' })
+  const view = calc.withTag(agentTag(owner))
   const read = rowReader(calc, owner)
   return (formula: FormulaRef): HitResult => {
     const row = read(formula)
@@ -249,11 +250,7 @@ export function squadReplayer(
       const key = `${owner}:${id}`
       const known = stats.get(key)
       if (known) return known
-      const view = readers(owner).calc.withTag({
-        src: owner,
-        dst: owner,
-        preset: 'preset0',
-      })
+      const view = readers(owner).calc.withTag(agentTag(owner))
       const values = nodes().map((node) => view.compute(node).val)
       stats.set(key, values)
       return values
@@ -359,8 +356,7 @@ export function squadReplayer(
         : []),
     ])
     const calc = makeCalculator([...entries, ...always])
-    const view = (key: CharacterKey) =>
-      calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    const view = (key: CharacterKey) => calc.withTag(agentTag(key))
     const mindscapes = new Map(
       members.map((key) => [key, view(key).compute(own.char.mindscape).val])
     )
@@ -427,8 +423,7 @@ export function squadReplayer(
   function conditions() {
     if (owned) return owned
     const calc = makeCalculator(entries)
-    const viewOf = (actor: CharacterKey) =>
-      calc.withTag({ src: actor, dst: actor, preset: 'preset0' })
+    const viewOf = (actor: CharacterKey) => calc.withTag(agentTag(actor))
     const levels = (actor: CharacterKey) => ({
       mindscape: viewOf(actor).compute(own.char.mindscape).val,
       potential: viewOf(actor).compute(own.char.potential).val,

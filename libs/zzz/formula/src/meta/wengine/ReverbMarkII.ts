@@ -1,26 +1,18 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   anomMas: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomMas',
     sheet: 'ReverbMarkII',
     name: 'anomMas',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomMas',
-      sheet: 'ReverbMarkII',
-      name: 'anomMas',
-    },
   },
   anomProf: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomProf',
     sheet: 'ReverbMarkII',
     name: 'anomProf',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomProf',
-      sheet: 'ReverbMarkII',
-      name: 'anomProf',
-    },
   },
 } as const
 export const conditionals = {
@@ -30,4 +22,3 @@ export const conditionals = {
     type: 'bool',
   },
 } as const
-export const formulas = {} as const

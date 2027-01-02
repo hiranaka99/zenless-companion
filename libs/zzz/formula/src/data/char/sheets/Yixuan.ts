@@ -118,33 +118,15 @@ const sheet = register(
     ...mindscapeGate(2, statScaledBaseDmg(own.final.sheerForce, dm.m2.dmg))
   ),
 
-  registerBuff(
-    'core_exSpecial_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      subscript(char.core, dm.core.dmg_)
-    )
-  ),
-  registerBuff(
-    'core_assistFollowUp_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'assistFollowUp',
-      subscript(char.core, dm.core.dmg_)
-    )
-  ),
-  registerBuff(
-    'core_chain_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'chain',
-      subscript(char.core, dm.core.dmg_)
-    )
-  ),
-  registerBuff(
-    'core_ult_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'ult',
-      subscript(char.core, dm.core.dmg_)
-    )
+  ...(['exSpecial', 'assistFollowUp', 'chain', 'ult'] as const).flatMap(
+    (type) =>
+      registerBuff(
+        `core_${type}_dmg_`,
+        ownBuff.combat.dmg_.addWithDmgType(
+          type,
+          subscript(char.core, dm.core.dmg_)
+        )
+      )
   ),
   listHitBonus('core_dmg_', core_dmg_),
   listHitBonus('ability_dmg_', ability_dmg_),

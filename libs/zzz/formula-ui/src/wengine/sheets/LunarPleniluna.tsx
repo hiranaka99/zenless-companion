@@ -12,7 +12,7 @@ export default wengineSheet(key, [
     fields: [
       {
         title: ch('basic_dash_dodgeCounter_dmg_'),
-        fieldRef: buff.basic_dash_dodgeCounter_dmg_.tag,
+        fieldRef: buff.basic_dash_dodgeCounter_dmg_,
       },
     ],
   },

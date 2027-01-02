@@ -19,7 +19,7 @@ export default discSheet(key, {
           title: ch('buildupRes', {
             attribute: `$t(sheet:attributes.${attribute})`,
           }),
-          fieldRef: buff[`${attribute}_anomBuildupRes_`].tag,
+          fieldRef: buff[`${attribute}_anomBuildupRes_`],
           showZero: false,
         })),
       },

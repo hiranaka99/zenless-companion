@@ -1,40 +1,28 @@
-import { cmpEq, cmpGE, prod } from '@zenless-companion/pando/engine'
+import { cmpEq, prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allNumConditionals,
-  own,
-  percent,
-  registerBuff,
-  teamBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allNumConditionals, own, percent, teamBuff } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'BunnyInWonderland'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { exSpecial_assist } = allNumConditionals(key, true, 0, 3)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_dmg_',
     teamBuff.combat.common_dmg_.addOnce(
       key,
-      cmpGE(
-        discCount,
-        4,
+      gate(
         cmpEq(
           own.char.specialty,
           'defense',
           prod(exSpecial_assist, percent(0.06))
         )
       )
-    ),
-    showCond4Set
+    )
   )
 )
 export default sheet

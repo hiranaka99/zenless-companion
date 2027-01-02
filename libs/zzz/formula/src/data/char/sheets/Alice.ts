@@ -99,7 +99,7 @@ const sheet = register(
     teamBuff.combat.addl_disorder_.physical.add(
       prod(
         min(
-          disorderRemaining('physical', 10, {
+          disorderRemaining('physical', {
             timePassed: recipientTimePassed,
           }),
           maxDisorderSeconds

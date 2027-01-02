@@ -1,31 +1,18 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'HormonePunk'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { entering_combat } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_cond_entering_combat',
-    ownBuff.combat.atk_.add(
-      cmpGE(discCount, 4, entering_combat.ifOn(percent(0.25)))
-    ),
-    showCond4Set
+    ownBuff.combat.atk_.add(gate(entering_combat.ifOn(percent(0.25))))
   )
 )
 export default sheet

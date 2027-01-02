@@ -1,31 +1,19 @@
-import { cmpGE, prod } from '@zenless-companion/pando/engine'
+import { prod } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allNumConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allNumConditionals, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'WoodpeckerElectro'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { crit_basic_dodge_ex } = allNumConditionals(key, true, 0, 3)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_cond_crit_basic_dodge_ex_atk_',
-    ownBuff.combat.atk_.add(
-      cmpGE(discCount, 4, prod(percent(0.09), crit_basic_dodge_ex))
-    ),
-    showCond4Set
+    ownBuff.combat.atk_.add(gate(prod(percent(0.09), crit_basic_dodge_ex)))
   )
 )
 export default sheet

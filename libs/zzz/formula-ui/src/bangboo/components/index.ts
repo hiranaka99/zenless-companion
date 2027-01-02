@@ -1,2 +1,2 @@
 export * from './BangbooSheetDisplay'
-export * from './BangbooSkillWrapper'
+export * from './bangbooSkill'

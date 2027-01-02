@@ -101,7 +101,7 @@ it('shows both bonuses by their tags to the members they boost', () => {
       .filter(({ tag }) => tag.name === 'ability_direct_dmg_')
     expect(rest).toEqual([])
     return [
-      view.compute(read(anomalyMeta.buffs.windswept_direct_dmg_.tag)).val,
+      view.compute(read(anomalyMeta.buffs.windswept_direct_dmg_)).val,
       view.compute(roxy).val,
     ]
   }

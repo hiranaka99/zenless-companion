@@ -1,14 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { Calculator } from '@zenless-companion/game-opt/engine'
-import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
-  ConditionalValuesContext,
   DocumentDisplay,
   FieldsDisplay,
-  SetConditionalContext,
 } from '@zenless-companion/game-opt/sheet-ui'
 import {
   allBangbooKeys,
@@ -22,7 +16,6 @@ import { i18n } from '@zenless-companion/zzz/i18n'
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import type { ReactNode } from 'react'
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -31,13 +24,14 @@ import {
   it,
   vi,
 } from 'vitest'
-import sheetLabels from '../../localization/assets/locales/en/sheet.json'
+import tooltips from '../../dm-localization/assets/locales/en/tooltips_gen.json'
 import { BangbooSheetDisplay } from './bangboo/components/BangbooSheetDisplay'
 import { AnomalyTiming } from './char/AnomalyTiming'
 import { anomalyDocuments } from './char/anomalyDocuments'
 import { CharMechanicsGroupedDisplay } from './char/charMechanicsDisplay'
+import { Sheet } from './char/sheetTestUtils'
 import { DiscSheetDisplay } from './disc/components/DiscSheetDisplay'
-import { calc } from './formulaTestUtils'
+import { addSourceNames, calc } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 import { WengineSheetDisplay } from './wengine/components/WengineSheetDisplay'
 
@@ -47,51 +41,9 @@ const INVALID_DOM_NESTING_SELECTOR =
 const PARAGRAPH_NESTING_SELECTOR =
   'p p, p div, p ul, p ol, p h1, p h2, p h3, p h4, p h5, p h6'
 
-const addedNamespaces: string[] = []
-
-function loadDirBundles(dir: string) {
-  for (const file of readdirSync(dir)) {
-    if (!file.endsWith('.json')) continue
-    const ns = file.slice(0, -'.json'.length)
-    if (i18n.hasResourceBundle('en', ns)) continue
-    addedNamespaces.push(ns)
-    i18n.addResourceBundle(
-      'en',
-      ns,
-      JSON.parse(readFileSync(join(dir, file), 'utf8')),
-      true,
-      true
-    )
-  }
-}
-
-function Providers({
-  calculator,
-  main = 'Ellen',
-  children,
-}: {
-  calculator: Calculator
-  main?: string
-  children: ReactNode
-}) {
-  return (
-    <CalcContext.Provider value={calculator}>
-      <TagContext.Provider value={{ src: main, dst: main }}>
-        <SetConditionalContext.Provider value={vi.fn()}>
-          <ConditionalValuesContext.Provider value={[]}>
-            {children}
-          </ConditionalValuesContext.Provider>
-        </SetConditionalContext.Provider>
-      </TagContext.Provider>
-    </CalcContext.Provider>
-  )
-}
-
 describe('Conditional and sheet DOM nesting (#814)', () => {
   beforeAll(async () => {
-    i18n.addResourceBundle('en', 'sheet', sheetLabels, true, true)
-    loadDirBundles(join(__dirname, '../../localization/assets/locales/en'))
-    loadDirBundles(join(__dirname, '../../dm-localization/assets/locales/en'))
+    addSourceNames()
     await loadTeamSheets(
       allCharacterKeys,
       allWengineKeys,
@@ -99,12 +51,6 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
       allDiscSetKeys
     )
   }, 60_000)
-
-  afterAll(() => {
-    for (const ns of addedNamespaces.splice(0)) {
-      i18n.removeResourceBundle('en', ns)
-    }
-  })
 
   const captureErrors = () =>
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -132,7 +78,7 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
   it('does not produce DOM nesting errors for slider conditionals or fields with paragraph labels', () => {
     const calculator = calc('Ellen', {})
     const { container } = render(
-      <Providers calculator={calculator}>
+      <Sheet agent="Ellen" calc={calculator}>
         <ConditionalsDisplay
           conditional={{
             metadata: {
@@ -159,12 +105,13 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
             },
           ]}
         />
-      </Providers>
+      </Sheet>
     )
     expect(issuesOf(container, PARAGRAPH_NESTING_SELECTOR)).toEqual([])
   })
 
   it('does not nest paragraphs when a LinkedTooltip renders multi-paragraph descriptions', async () => {
+    i18n.addResourceBundle('en', 'tooltips_gen', tooltips)
     i18n.addResourceBundle(
       'en',
       'test_tooltip',
@@ -183,6 +130,7 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
       expect(issuesOf(tooltip, PARAGRAPH_NESTING_SELECTOR)).toEqual([])
     } finally {
       i18n.removeResourceBundle('en', 'test_tooltip')
+      i18n.removeResourceBundle('en', 'tooltips_gen')
     }
   })
 
@@ -194,9 +142,9 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
         potential: 6,
       })
       const { container, unmount } = render(
-        <Providers calculator={calculator} main={charKey}>
+        <Sheet agent={charKey} calc={calculator}>
           <CharMechanicsGroupedDisplay charKey={charKey} />
-        </Providers>
+        </Sheet>
       )
       issues.push(...issuesOf(container).map((issue) => `${charKey}: ${issue}`))
       unmount()
@@ -212,7 +160,9 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
     })
     function check(name: string, children: ReactNode) {
       const { container, unmount } = render(
-        <Providers calculator={calculator}>{children}</Providers>
+        <Sheet agent="Ellen" calc={calculator}>
+          {children}
+        </Sheet>
       )
       issues.push(...issuesOf(container).map((issue) => `${name}: ${issue}`))
       unmount()

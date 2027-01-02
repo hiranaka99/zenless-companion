@@ -1,4 +1,4 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import {
   type AttributeAnomalyKey,
   type AttributeKey,
@@ -14,6 +14,7 @@ import {
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
+import { optimizedValue } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Yuzuha'
@@ -236,12 +237,7 @@ it.each([undefined, ...choices])(
           expect(value, `${name} ${dim}`).toBeGreaterThan(0)
         expect(view.compute(read(tag)).val).toBeCloseTo(value, 6)
         // How the solver reads a target
-        const [optimized] = detach(
-          [read({ ...tag, src: key })],
-          s.calc,
-          () => undefined
-        )
-        expect(s.calc.compute(optimized).val).toBeCloseTo(value, 6)
+        expect(optimizedValue(s.calc, key, tag)).toBeCloseTo(value, 6)
       }
     }
   }

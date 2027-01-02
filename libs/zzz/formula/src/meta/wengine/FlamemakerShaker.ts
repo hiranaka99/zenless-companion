@@ -1,37 +1,25 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   enerRegen: {
+    et: 'display',
+    qt: 'combat',
+    q: 'enerRegen',
     sheet: 'FlamemakerShaker',
     name: 'enerRegen',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'enerRegen',
-      sheet: 'FlamemakerShaker',
-      name: 'enerRegen',
-    },
   },
   common_dmg_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'common_dmg_',
     sheet: 'FlamemakerShaker',
     name: 'common_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'FlamemakerShaker',
-      name: 'common_dmg_',
-    },
   },
   anomProf: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomProf',
     sheet: 'FlamemakerShaker',
     name: 'anomProf',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomProf',
-      sheet: 'FlamemakerShaker',
-      name: 'anomProf',
-    },
   },
 } as const
 export const conditionals = {
@@ -45,4 +33,3 @@ export const conditionals = {
   },
   offField: { sheet: 'FlamemakerShaker', name: 'offField', type: 'bool' },
 } as const
-export const formulas = {} as const

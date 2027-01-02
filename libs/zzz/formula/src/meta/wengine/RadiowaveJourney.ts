@@ -1,15 +1,11 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   launchingChainOrUlt_sheerForce: {
+    et: 'display',
+    qt: 'combat',
+    q: 'sheerForce',
     sheet: 'RadiowaveJourney',
     name: 'launchingChainOrUlt_sheerForce',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'sheerForce',
-      sheet: 'RadiowaveJourney',
-      name: 'launchingChainOrUlt_sheerForce',
-    },
   },
 } as const
 export const conditionals = {
@@ -22,4 +18,3 @@ export const conditionals = {
     max: 3,
   },
 } as const
-export const formulas = {} as const

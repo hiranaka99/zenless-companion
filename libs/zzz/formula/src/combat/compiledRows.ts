@@ -73,14 +73,15 @@ export const disorderBonus = (attribute: string | undefined): NumNode =>
     damageType1: 'disorder',
   })
 
-const viewOf = (owner: CharacterKey) =>
-  ({ src: owner, dst: owner, preset: 'preset0' }) as const
+/** Reads an Agent's own numbers from their calculator, with the shared settings */
+export const agentTag = (key: CharacterKey) =>
+  ({ src: key, dst: key, preset: 'preset0' }) as const satisfies Tag
 
 /** What to read for a damage row of a member, or undefined if they lack it */
 export function rowReader(calc: Calculator, owner: CharacterKey) {
   const live = new Map(
     calc
-      .withTag(viewOf(owner))
+      .withTag(agentTag(owner))
       .listFormulas(own.listing.formulas)
       .map((row) => [listingJoinId(row.tag), row])
   )
@@ -144,7 +145,7 @@ export function rowCompiler(
 
   function open(nodes: readonly NumNode[], owner: CharacterKey) {
     return detach(
-      nodes.map((node) => tag(node, viewOf(owner))),
+      nodes.map((node) => tag(node, agentTag(owner))),
       calc,
       (read) => {
         const q = inputOf(read as Tag)

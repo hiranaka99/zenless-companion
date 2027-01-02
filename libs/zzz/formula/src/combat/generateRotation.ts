@@ -59,7 +59,7 @@ export type GeneratedRotation = {
   notSimulated: NotSimulated[]
   /** Recorded actions that these builds don't have, like `Soldier11.…` */
   unavailable: string[]
-} & Pick<SquadRotation, 'unsteady' | 'unknownCosts'>
+} & Pick<SquadRotation, 'unknownCosts'>
 
 /** Small and repeatable. https://en.wikipedia.org/wiki/Linear_congruential_generator */
 function randomizer(seed: number) {
@@ -296,7 +296,6 @@ export function* searchRotation(
   ]
   const {
     rotation: { steps: _, ...parts },
-    unsteady,
     unknownCosts,
   } = squadRotation({ squad, steps: all.map((action) => ({ action })) })
   const base = { ...parts, durationMs }
@@ -687,7 +686,6 @@ export function* searchRotation(
   return {
     ...settled,
     history,
-    unsteady,
     unknownCosts,
     notSimulated: notSimulated(recorded),
     unavailable,

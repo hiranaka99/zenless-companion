@@ -1,39 +1,22 @@
-import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'PufferElectro'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { launching_ult } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-
-  registerBuff(
+  buff(
     'set4_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'ult',
-      cmpGE(discCount, 4, percent(0.2))
-    ),
-    showCond4Set
+    ownBuff.combat.dmg_.addWithDmgType('ult', gate(percent(0.2)))
   ),
-  registerBuff(
+  buff(
     'set4_cond_launching_ult_atk_',
-    ownBuff.combat.atk_.add(
-      cmpGE(discCount, 4, launching_ult.ifOn(percent(0.15)))
-    ),
-    showCond4Set
+    ownBuff.combat.atk_.add(gate(launching_ult.ifOn(percent(0.15))))
   )
 )
 export default sheet

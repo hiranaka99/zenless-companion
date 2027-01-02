@@ -20,7 +20,7 @@ const squad = await Promise.all(
     actions: await loadAgentActions(key, mindscape),
   }))
 )
-const { rotation, unsteady, unknownCosts } = squadRotation({
+const { rotation, unknownCosts } = squadRotation({
   squad,
   steps: [
     { action: 'Soldier11.EXSpecialAttackFerventFire' },
@@ -31,10 +31,9 @@ const { rotation, unsteady, unknownCosts } = squadRotation({
 const result = replaySquadRotation(calculator, rotation)
 ```
 
-- **Names.** `<Agent>.<action>`, as listed under `actions` in the Agent's file. An action without a recording throws. Pass `extraActions` to define one yourself.
-- **Resources.** The squad starts like a recorded Deadly Assault, and a step that it can't afford stops the replay. Use `resources: 'ignore'` to play every step, or pass your own.
+- **Names.** `<Agent>.<action>`, as listed under `actions` in the Agent's file. An action without a recording throws.
+- **Resources.** The squad starts like a recorded Deadly Assault, and a step that it can't afford stops the replay. Use `resources: 'ignore'` to play every step.
 - **Kit level.** The recorded Agents are often upgraded. A move that your build doesn't have stops the replay with an error, so pass the recording through `availableAgentActions(calculator, key, actions)` first. It also lists what it left out.
-- **`unsteady`** lists actions whose uses vary so much that one definition can't fit all of them.
 - **`mindscape`** on a squad member counts for resources, for example the 1,500 Decibels that Evelyn starts with from Mindscape 1.
 - **`unknownCosts`** lists actions whose cost varies, for example a cost per second. The usual amount is subtracted if there is one.
 - **`untimed`** on the result lists conditions that no rule times. They keep their saved setting for the whole fight.

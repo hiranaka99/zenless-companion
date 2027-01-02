@@ -165,7 +165,6 @@ const kafkaShock = cmpEq(
  */
 function anomalyDuration(
   attribute: DisorderAttribute,
-  baseDuration: number,
   ofBuilder: OfBuilder = ownStats
 ) {
   const extension = vortexExtension.withTag({
@@ -173,7 +172,7 @@ function anomalyDuration(
     attribute: attribute === 'frost' ? 'ice' : attribute,
   }).max
   return sum(
-    baseDuration,
+    baseDurations[attribute],
     extension,
     attribute === 'fire'
       ? ofBuilder(phoenixBurn)
@@ -184,7 +183,7 @@ function anomalyDuration(
 }
 
 /** Miyabi's Frostbite lasts longer than other Anomalies. */
-const baseDurations: Record<DisorderAttribute, number> = {
+export const baseDurations: Record<DisorderAttribute, number> = {
   fire: 10,
   electric: 10,
   ether: 10,
@@ -195,7 +194,7 @@ const baseDurations: Record<DisorderAttribute, number> = {
 }
 /** How long (s) an Anomaly of the reader lasts, with what the squad adds */
 export const squadAnomalyDuration = (attribute: DisorderAttribute) =>
-  anomalyDuration(attribute, baseDurations[attribute])
+  anomalyDuration(attribute)
 
 /**
  * `anomTimePassed` of the member that a team buff goes to. Use it in team buffs,
@@ -215,7 +214,6 @@ export const recipientTimePassed = vortexElapsed.withTag({
  */
 export function disorderRemaining(
   attribute: DisorderAttribute,
-  baseDuration: number,
   {
     timePassed = anomTimePassed,
     ofBuilder,
@@ -223,25 +221,19 @@ export function disorderRemaining(
 ) {
   return max(
     0,
-    sum(
-      anomalyDuration(attribute, baseDuration, ofBuilder),
-      prod(-1, timePassed)
-    )
+    sum(anomalyDuration(attribute, ofBuilder), prod(-1, timePassed))
   )
 }
 
-export function vortexRemaining(
-  attribute: DisorderAttribute,
-  baseDuration: number
-) {
-  const duration = anomalyDuration(attribute, baseDuration)
+export function vortexRemaining(attribute: DisorderAttribute) {
+  const duration = anomalyDuration(attribute)
   const elapsed = vortexElapsed.withTag(squadTag).max
   const remaining = max(0, sum(duration, prod(-1, elapsed)))
   return cmpGE(
     windsweptFirst.withTag(squadTag).max,
     1,
     duration,
-    attribute === 'fire' ? burnTickSeconds(remaining, baseDuration) : remaining
+    attribute === 'fire' ? burnTickSeconds(remaining) : remaining
   )
 }
 
@@ -249,11 +241,11 @@ export function vortexRemaining(
 // continuous time and whole seconds. Exact tick ordering is unmeasured.
 // https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867592577
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L75
-function burnTickSeconds(remaining: NumNode, baseDuration: number) {
+function burnTickSeconds(remaining: NumNode) {
   const tick = 0.5
   const longestBurn = Object.values(burnExtensions).reduce(
     (duration, extension) => duration + extension,
-    baseDuration
+    baseDurations.fire
   )
   // Search whole tick counts, returning seconds for the tooltip and rate.
   // A balanced tree tests the remaining duration at most five times.

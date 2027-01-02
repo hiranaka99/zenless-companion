@@ -1,4 +1,4 @@
-import { detach, read } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -12,7 +12,7 @@ import {
   withMember,
 } from '../..'
 import { gearEntries } from '../testGear'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargetValue, optimizedValue } from './listedTargetValue'
 import { type CritMode, neutralEnemy, squadCalculator } from './testSquad'
 
 const wind = 'SweepingCyclone_0'
@@ -54,12 +54,7 @@ function squad({
     listedTargetValue(calc, member, 'anomalyDmgInst')
   function optimized(name = converted) {
     const tag = toTag({ sheet: 'Velina', name, dim: 'standardDmg' })!
-    const [target] = detach(
-      [read({ ...tag, src: 'Velina', dst: 'Velina' })],
-      calc,
-      () => undefined
-    )
-    return calc.compute(target).val
+    return optimizedValue(calc, 'Velina', tag)
   }
   return {
     calc,

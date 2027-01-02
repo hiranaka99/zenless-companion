@@ -1,7 +1,6 @@
 import {
   cmpEq,
   cmpGE,
-  constant,
   prod,
   subscript,
   sum,
@@ -137,7 +136,11 @@ const sheet = register(
   registerBuff(
     'core_initial_crit_',
     ownBuff.initial.crit_.add(
-      prod(own.initial.crit_dmg_, constant(100), percent(dm.core.initial_crit_))
+      prod(
+        own.initial.crit_dmg_,
+        1 / dm.core.initial_crit_dmg_,
+        percent(dm.core.initial_crit_)
+      )
     )
   ),
   registerBuff(

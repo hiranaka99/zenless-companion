@@ -37,6 +37,13 @@ function readListing(
   return undefined
 }
 
+/**
+ * Hits that every Agent lists. Like the numbered ones, they are indexed with all
+ * dimensions in the catalog.
+ */
+const sharedHit =
+  /_(?:aftershock)?\d+$|DmgInst(?:_\w+)?$|^(?:anomalyBuildupInst|dazeInst|catsGaze|supportGrant|supportProgress)$/
+
 /** The tag a formula is saved under, merged from its listing entry */
 function mergeFormulaTag(listing: Tag, formula: Tag): Tag {
   const tag = { ...listing, ...formula }
@@ -44,6 +51,10 @@ function mergeFormulaTag(listing: Tag, formula: Tag): Tag {
   if (listing.et === 'squad') delete tag.attribute
   return tag
 }
+
+/** What the sheets read: the tag, which holds the sheet and name too */
+const tagsOf = (sheets: Record<string, Record<string, { tag: Tag }>>) =>
+  objMap(sheets, (entries) => objMap(entries, ({ tag }) => tag))
 
 export default async function runExecutor(
   options: GenDescExecutorSchema
@@ -58,8 +69,7 @@ export default async function runExecutor(
     const inner = readListing(tag, value, 'formulas')
     if (!inner || !('name' in inner)) return undefined
     const abilityName = inner.name!
-    // Numbered hits are already indexed with all dimensions in the catalog.
-    if (/_(?:aftershock)?\d+$/.test(abilityName)) return undefined
+    if (sharedHit.test(abilityName)) return undefined
     return {
       sheet: tag.sheet!,
       name: provisionalFormulaMetaKey(abilityName, inner.q!),
@@ -120,16 +130,20 @@ export default async function runExecutor(
 
   const root = path.join(workspaceRoot, outputPath)
   const files: Record<string, string> = {}
-  const metadata = Object.entries({ buffs, conditionals, formulas })
+  const metadata = Object.entries<Record<string, object>>({
+    buffs: tagsOf(buffs),
+    conditionals,
+    formulas: tagsOf(formulas),
+  })
   for (const [type, keys] of Object.entries(sheetKeys)) {
     for (const key of keys) {
       files[path.join(root, type, `${key}.ts`)] = `
 // WARNING: Generated file, do not modify
 ${metadata
-  .map(
-    ([name, sheets]) =>
-      `export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const`
-  )
+  .flatMap(([name, sheets]) => {
+    if (name === 'formulas' && !sheets[key]) return []
+    return `export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const`
+  })
   .join('\n')}
 `
     }

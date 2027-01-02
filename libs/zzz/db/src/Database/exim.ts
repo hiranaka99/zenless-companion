@@ -56,8 +56,8 @@ export function newImportResult(
 export type ImportResultCounter<T> = {
   import: number // total # in file
   new: T[]
-  update: T[] // Use new object
-  unchanged: T[] // Use new object
+  update: T[]
+  unchanged: T[]
   upgraded: T[]
   remove: T[]
   invalid: T[]

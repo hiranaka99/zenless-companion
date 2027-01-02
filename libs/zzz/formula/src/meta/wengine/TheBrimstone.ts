@@ -1,15 +1,11 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   cond_atk_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'atk_',
     sheet: 'TheBrimstone',
     name: 'cond_atk_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'atk_',
-      sheet: 'TheBrimstone',
-      name: 'cond_atk_',
-    },
   },
 } as const
 export const conditionals = {
@@ -22,4 +18,3 @@ export const conditionals = {
     max: 8,
   },
 } as const
-export const formulas = {} as const

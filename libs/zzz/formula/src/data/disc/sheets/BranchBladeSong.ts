@@ -1,37 +1,25 @@
 import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import { entriesForDisc, registerDisc } from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { discBuffs, registerDisc } from '../util'
 
 const key: DiscSetKey = 'BranchBladeSong'
 
-const discCount = own.common.count.sheet(key)
-const showCond4Set = cmpGE(discCount, 4, 'infer', '')
+const { buff, gate } = discBuffs(key)
 
 const { apply_or_trigger } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  entriesForDisc(key),
-  registerBuff(
+  buff(
     'set4_passive',
     ownBuff.combat.crit_dmg_.add(
-      cmpGE(discCount, 4, cmpGE(own.final.anomMas, 115, percent(0.3)))
-    ),
-    showCond4Set
+      gate(cmpGE(own.final.anomMas, 115, percent(0.3)))
+    )
   ),
-  registerBuff(
+  buff(
     'set4_cond',
-    ownBuff.combat.crit_.add(
-      cmpGE(discCount, 4, apply_or_trigger.ifOn(percent(0.12)))
-    ),
-    showCond4Set
+    ownBuff.combat.crit_.add(gate(apply_or_trigger.ifOn(percent(0.12))))
   )
 )
 export default sheet

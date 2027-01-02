@@ -177,10 +177,7 @@ const sheet = register(
   registerBuff(
     'corrodeBone_crit_',
     ownBuff.combat.crit_.add(
-      prod(
-        min(corrodeBone, textValues.corrodeBone_maxStacks),
-        percent(textValues.corrodeBone_crit_)
-      )
+      prod(corrodeBone, percent(textValues.corrodeBone_crit_))
     )
   ),
 

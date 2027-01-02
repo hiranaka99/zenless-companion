@@ -29,11 +29,11 @@ const key: CharacterKey = 'Piper'
 
 const { char } = own
 
-const { power } = allNumConditionals(key, true, 0, dm.core.stacks + 10) // extra stacks from M1
+const { power } = allNumConditionals(key, true, 0, dm.m1.max_power)
 
 const powerStacks = min(
   power,
-  cmpGE(char.mindscape, 1, dm.core.stacks + 10, dm.core.stacks)
+  cmpGE(char.mindscape, 1, dm.m1.max_power, dm.core.stacks)
 )
 const m2_smash_dmg = cmpGE(
   char.mindscape,

@@ -20,7 +20,7 @@ export default wengineSheet(key, [
       fields: [
         {
           title: ch('cond_anomaly_disorder_dmg_'),
-          fieldRef: buff.cond_anomaly_disorder_dmg_.tag,
+          fieldRef: buff.cond_anomaly_disorder_dmg_,
         },
       ],
     },

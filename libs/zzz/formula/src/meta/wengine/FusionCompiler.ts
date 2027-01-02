@@ -1,26 +1,18 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   passive_atk_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'atk_',
     sheet: 'FusionCompiler',
     name: 'passive_atk_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'atk_',
-      sheet: 'FusionCompiler',
-      name: 'passive_atk_',
-    },
   },
   anomProf: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomProf',
     sheet: 'FusionCompiler',
     name: 'anomProf',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomProf',
-      sheet: 'FusionCompiler',
-      name: 'anomProf',
-    },
   },
 } as const
 export const conditionals = {
@@ -33,4 +25,3 @@ export const conditionals = {
     max: 3,
   },
 } as const
-export const formulas = {} as const

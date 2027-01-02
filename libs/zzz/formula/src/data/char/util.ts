@@ -480,7 +480,6 @@ export const splitAttributeOverride = defineHitOverride(
  * for what the hit takes.
  * @param base Base DMG, from the stats that the summon has
  * @param critMult CRIT Multiplier of the summon, e.g. from `summonCritMult`
- * @param arg `{ cond: <node> }` to hide the hit behind a conditional check
  * @param extra Buffs that should only apply to this hit. Only those to the stats
  * that `base` and `critMult` read have an effect
  */
@@ -673,8 +672,6 @@ function anomalyBase(anomaly: AttributeAnomalyKey | 'genesisFlare'): NumNode {
  * both hits. Bonuses to the hit named `anomalyDmgInst` don't reach this one.
  * It scales with the stats of the Agent who lists it.
  * @param share The share of the original DMG, e.g. `percent(0.025)`
- * @param arg `{ cond: <node> }` to hide the hit behind a conditional check
- * @param extra Buffs that should only apply to this hit
  */
 export function anomalyShareDmg(
   name: string,

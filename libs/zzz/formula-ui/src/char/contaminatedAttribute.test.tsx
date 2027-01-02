@@ -100,7 +100,7 @@ it('labels Windswept’s and Roxy’s bonuses as direct Wind and Contaminated DM
     .listFormulas(own.listing.buffs)
     .find(({ tag }) => tag.name === 'ability_direct_dmg_')
   expect(roxy).toBeDefined()
-  for (const tag of [anomalyMeta.buffs.windswept_direct_dmg_.tag, roxy!.tag]) {
+  for (const tag of [anomalyMeta.buffs.windswept_direct_dmg_, roxy!.tag]) {
     const view = render(
       <Sheet agent="Velina" setup={windswept}>
         <TagDisplay tag={tag} />

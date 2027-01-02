@@ -49,17 +49,13 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
-import * as Anby from '@zenless-companion/zzz/formula/meta/char/Anby'
 import * as Aria from '@zenless-companion/zzz/formula/meta/char/Aria'
-import * as Billy from '@zenless-companion/zzz/formula/meta/char/Billy'
 import * as Evelyn from '@zenless-companion/zzz/formula/meta/char/Evelyn'
 import * as Kafka from '@zenless-companion/zzz/formula/meta/char/Kafka'
 import * as NangongYu from '@zenless-companion/zzz/formula/meta/char/NangongYu'
 import * as Norma from '@zenless-companion/zzz/formula/meta/char/Norma'
 import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
 import * as Velina from '@zenless-companion/zzz/formula/meta/char/Velina'
-import * as Yixuan from '@zenless-companion/zzz/formula/meta/char/Yixuan'
-import * as Yuzuha from '@zenless-companion/zzz/formula/meta/char/Yuzuha'
 import * as BloodwingNocturne from '@zenless-companion/zzz/formula/meta/disc/BloodwingNocturne'
 import * as BranchBladeSong from '@zenless-companion/zzz/formula/meta/disc/BranchBladeSong'
 import * as KingOfTheSummit from '@zenless-companion/zzz/formula/meta/disc/KingOfTheSummit'
@@ -88,7 +84,13 @@ import {
   wengineGroups,
 } from './request'
 import { OptimizeRunner } from './runner.mjs'
-import { disc, type MemberStats, runSearch, wornBy } from './solverTestUtils'
+import {
+  disc,
+  hitTag,
+  type MemberStats,
+  runSearch,
+  wornBy,
+} from './solverTestUtils'
 
 beforeAll(() => loadFormulaSheets([], [], [], allDiscSetKeys))
 
@@ -144,7 +146,9 @@ test('Yixuan’s Sheer DMG picks the strongest discs and keeps ranked ties acros
       own.common.critMode.add('avg'),
       enemy.common.unstun_.add(1),
     ]),
-    frames: [{ tag: Yixuan.formulas.sheerDmgInst.tag, multiplier: 1 }],
+    frames: [
+      { tag: hitTag('Yixuan', 'sheerDmgInst', 'sheerDmg'), multiplier: 1 },
+    ],
     allowRainbow: true,
     setFilter2: [],
     setFilter4: [],
@@ -1191,8 +1195,8 @@ async function damageRequest(
     wengines.map((w) => w.key)
   )
   const target = {
-    Anby: Anby.formulas.standardDmgInst,
-    Yixuan: Yixuan.formulas.sheerDmgInst,
+    Anby: hitTag('Anby', 'standardDmgInst'),
+    Yixuan: hitTag('Yixuan', 'sheerDmgInst', 'sheerDmg'),
     Aria: Aria.formulas.perfectPitchAbloomDmg,
   }[key]
   return createOptimizeRequest({
@@ -1214,7 +1218,7 @@ async function damageRequest(
       enemy.common.def.add(953),
       enemy.common.unstun_.add(1),
     ]),
-    frames: [{ tag: target.tag, multiplier: 1 }],
+    frames: [{ tag: target, multiplier: 1 }],
     wengines,
     discsBySlot,
     allowRainbow: false,
@@ -1433,7 +1437,7 @@ test.each([
       characterKey: key,
       calc,
       frames: [
-        { tag: buff.tag, multiplier: 1 },
+        { tag: buff, multiplier: 1 },
         { tag: own.base.atk.tag, multiplier: 1 },
       ],
       allowRainbow: true,
@@ -1646,7 +1650,7 @@ test.each([
         ],
       })
     )
-    const { tag } = Aria.formulas.perfectPitchAbloomDmg
+    const tag = Aria.formulas.perfectPitchAbloomDmg
     const results = await search(key, low, tag, {
       wengines: [weapon],
       discsBySlot,
@@ -1706,7 +1710,7 @@ test("only Anby's Freedom Blues restores Electric buildup against 110% RES in Se
       ],
     })
   )
-  const { tag } = Anby.formulas.anomalyBuildupInst
+  const tag = hitTag('Anby', 'anomalyBuildupInst', 'anomBuildup')
   const [best, ...others] = await search(key, plain, tag, {
     allowRainbow: true,
     discsBySlot,
@@ -1738,7 +1742,7 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
       settings: [conditionalEntries('Lucia', 'Lucia', null)('darkbreaker', 1)],
     })
   )
-  const { tag } = Norma.formulas.m6_dmg
+  const tag = Norma.formulas.m6_dmg
   const results = await search(key, sheets[1], tag, { discsBySlot })
   expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
   expect(results[0].value).toBeGreaterThan(results[1].value)
@@ -1774,7 +1778,7 @@ test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs,
   const dmg = sheets.map((sheet) => sheet.compute(own.final.common_dmg_).val)
   expect(dmg[0] - dmg[1]).toBeCloseTo(0.25)
 
-  const { tag } = Evelyn.formulas.standardDmgInst
+  const tag = hitTag('Evelyn', 'standardDmgInst')
   const results = await search(key, sheets[1], tag, { discsBySlot })
   expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
   for (const [index, sheet] of sheets.entries())
@@ -1966,7 +1970,7 @@ test('full-store Luminize scores a mixed store as the sheet does', async () => {
     })
   )
   const { formulas } = Remielle
-  const { tag } = formulas.basic_rainbowsEnd_fullStoreLuminize_dmg
+  const tag = formulas.basic_rainbowsEnd_fullStoreLuminize_dmg
   const results = await search(key, sheets[1], tag, {
     wengines: [weapon],
     discsBySlot,
@@ -1995,7 +1999,8 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
   const weapon = { ...engine, key: 'WeepingCradle' } as const
   await loadFormulaSheets(members, [weapon.key])
   const { discsBySlot, hp, mastery } = masteryDiscs()
-  const { tag } = Yuzuha.formulas.vortexDmgInst_physical
+  const vortex = 'vortexDmgInst_physical'
+  const tag = hitTag('Yuzuha', vortex, 'anomalyDmg')
   for (const wish of [0, 1]) {
     const [high, low] = [mastery, hp].map((sixth) =>
       squadSheet({
@@ -2018,7 +2023,7 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
       const calc = ids[6] === mastery.id ? high : low
       for (const member of members) {
         const sheet = calc.withTag({ src: member, dst: member })
-        expect(value).toBeCloseTo(listedScore(sheet, tag.name))
+        expect(value).toBeCloseTo(listedScore(sheet, vortex))
       }
     }
   }
@@ -2050,7 +2055,7 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
       ],
     })
   )
-  const { tag } = Velina.formulas.windAbloomDmg
+  const tag = Velina.formulas.windAbloomDmg
   const [best] = await search(key, plain, tag, {
     wengines: [engine, joyau],
     discsBySlot,
@@ -2092,8 +2097,8 @@ test.each([
 )
 
 test.each([
-  { key: 'Kafka', tag: Kafka.formulas.exSpecial_lightningSurge_dmg.tag },
-  { key: 'NangongYu', tag: NangongYu.formulas.polarityDisorder_dmg.tag },
+  { key: 'Kafka', tag: Kafka.formulas.exSpecial_lightningSurge_dmg },
+  { key: 'NangongYu', tag: NangongYu.formulas.polarityDisorder_dmg },
 ] as const)(
   '$key’s Disorder hit scores as on the sheet with Frost on the enemy',
   async ({ key, tag }) => {
@@ -2136,7 +2141,7 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
     windswept: boolean,
     contaminated = 0
   ) => {
-    const { tag } = { Velina, Billy }[key].formulas.standardDmgInst
+    const tag = hitTag(key, 'standardDmgInst')
     const sheet = squadSheet({
       key,
       members,
@@ -2151,7 +2156,7 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
       numOfBuilds: 1,
     })
     expect(result.value).toBeGreaterThan(0)
-    expect(result.value).toBeCloseTo(listedScore(sheet, tag.name))
+    expect(result.value).toBeCloseTo(listedScore(sheet, 'standardDmgInst'))
     return result.value
   }
   // 10% Windswept + 8% Roxy, both on Velina's Wind hit only

@@ -14,7 +14,7 @@ export default discSheet(key, {
       fields: [
         {
           title: 'Ultimate DMG',
-          fieldRef: buff.set4_dmg_.tag,
+          fieldRef: buff.set4_dmg_,
         },
       ],
     },

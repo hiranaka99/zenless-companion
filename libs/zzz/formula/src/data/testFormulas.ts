@@ -6,7 +6,7 @@ import { conditionalCatalog } from '../meta/conditionalCatalog'
 import { formulaCatalog } from '../meta/formulaCatalog'
 import type { Sheet } from './util'
 
-// Keep the established "hit:dimension" fixtures in the combat regression tests.
+/** Every Agent's hits, keyed `hit:dimension` */
 export const formulas = objKeyMap(allCharacterKeys, (key) =>
   normalizeSheetFormulaKeys(
     Object.values(formulaCatalog[key]!).flatMap(({ name, dims }) =>

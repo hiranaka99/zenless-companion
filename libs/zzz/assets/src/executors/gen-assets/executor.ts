@@ -1,8 +1,8 @@
 import * as fs from 'node:fs'
 import { workspaceRoot } from '@nx/devkit'
 import {
-  generateIndexFromObj,
   writeFileIfChanged,
+  writeImageIndexes,
 } from '@zenless-companion/common/pipeline'
 import { objMap } from '@zenless-companion/common/util'
 import {
@@ -71,9 +71,10 @@ export default async function runExecutor() {
   const copy = fs.existsSync(DM2D_PATH)
   if (!copy) console.log('No assets will be copied.')
 
-  const indexes = objMap(imageFiles(), (items, group) => {
-    const index: ImageGroup = {}
-    for (const [key, images] of Object.entries(items)) {
+  // One index per variant, so that a page imports only the one it shows.
+  const indexes: ImageGroup = {}
+  for (const [group, items] of Object.entries(imageFiles()))
+    for (const [key, images] of Object.entries(items))
       for (const [kind, file] of Object.entries(images)) {
         if (copy) {
           const source = `${DM2D_PATH}/${file.toLocaleLowerCase()}`
@@ -84,15 +85,11 @@ export default async function runExecutor() {
             )
           else console.warn('Cannot find file', source)
         }
-
-        // Multi-variant art stays beside its siblings on disk. Import only
-        // one variant at a time, without a module for each piece of gear.
-        if (group === 'bangboos') (index[key] ??= {})[kind] = kind
-        else (index[kind] ??= {})[key] = `../${key}/${kind}`
+        // The app doesn't show these.
+        if (kind === 'interknot') continue
+        const index = (indexes[`${destination}/${group}/${kind}`] ??= {})
+        index[key] = `./../${key}/${kind}.png`
       }
-    }
-    return index
-  })
-  await generateIndexFromObj(indexes, destination)
+  await writeImageIndexes(indexes)
   return { success: true }
 }

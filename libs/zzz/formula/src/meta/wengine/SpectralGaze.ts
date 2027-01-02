@@ -1,26 +1,18 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   cond_defRed_: {
+    et: 'display',
+    qt: 'common',
+    q: 'defRed_',
     sheet: 'SpectralGaze',
     name: 'cond_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'SpectralGaze',
-      name: 'cond_defRed_',
-    },
   },
   cond_impact_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'impact_',
     sheet: 'SpectralGaze',
     name: 'cond_impact_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'impact_',
-      sheet: 'SpectralGaze',
-      name: 'cond_impact_',
-    },
   },
 } as const
 export const conditionals = {
@@ -38,4 +30,3 @@ export const conditionals = {
     max: 3,
   },
 } as const
-export const formulas = {} as const

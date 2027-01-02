@@ -1,27 +1,19 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   anomMas: {
+    et: 'display',
+    qt: 'combat',
+    q: 'anomMas',
     sheet: 'PracticedPerfection',
     name: 'anomMas',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anomMas',
-      sheet: 'PracticedPerfection',
-      name: 'anomMas',
-    },
   },
   stacks_phys_dmg_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'dmg_',
     sheet: 'PracticedPerfection',
+    attribute: 'physical',
     name: 'stacks_phys_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dmg_',
-      sheet: 'PracticedPerfection',
-      attribute: 'physical',
-      name: 'stacks_phys_dmg_',
-    },
   },
 } as const
 export const conditionals = {
@@ -34,4 +26,3 @@ export const conditionals = {
     max: 2,
   },
 } as const
-export const formulas = {} as const

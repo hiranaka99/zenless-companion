@@ -115,7 +115,7 @@ describe('Pan Yinhu — Ultimate heal over time', () => {
       )
       for (const dst of ['Yixuan', 'Miyabi'] as const) {
         const heal = read({
-          ...formulas.ultimate_healOverTime.tag,
+          ...formulas.ultimate_healOverTime,
           et: 'display',
           src: key,
           dst,

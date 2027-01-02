@@ -1,4 +1,3 @@
-import { detach, read } from '@zenless-companion/pando/engine'
 import type {
   AttributeKey,
   CharacterKey,
@@ -18,6 +17,7 @@ import {
   validateFormulaRef,
 } from '../..'
 import { isHitDmgQ } from '../../formulaMeta'
+import { optimizedValue } from '../char/listedTargetValue'
 import {
   characterId,
   type SquadMember,
@@ -161,12 +161,7 @@ function savedValue(calc: Calculator, [member]: ListedHit, tag: Tag) {
   const ref = { sheet: tag.sheet, name: tag.name, dim: tag.q }
   const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
   expect(saved).toEqual(ref)
-  const [target] = detach(
-    [read({ ...toTag(saved)!, src: member, dst: member })],
-    calc,
-    () => undefined
-  )
-  return calc.compute(target).val
+  return optimizedValue(calc, member, toTag(saved)!)
 }
 
 function compare({ squad, extra }: IgnoreSource) {

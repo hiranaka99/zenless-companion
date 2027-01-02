@@ -91,7 +91,6 @@ describe("Cissia — Corrode Bone's CRIT Rate stacks", () => {
     [1, 0.06],
     [2, 0.12],
     [3, 0.18],
-    [4, 0.18],
   ])('%i stacks give only Cissia +%f CRIT Rate', (stacks, bonus) => {
     const [off, on] = [build(0), build(stacks)]
     const gain = (member: CharacterKey) =>

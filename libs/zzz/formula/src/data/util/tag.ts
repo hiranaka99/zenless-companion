@@ -21,39 +21,11 @@ export function percent(x: number | NumNode): NumNode {
 }
 
 /**
- * Possible types of queries:
- *
- * *--------*-----------------------------------------------------------*
- * |        |                       Affected By                         |
- * | sheet: *-----------*------*----------*-------------*------*--------*
- * |        | Team Buff |  Disc | Reaction |  W-Engine  | Char | Custom |
- * *--------*-----------*-------*----------*------------*------*--------*
- * |  agg   |    YES    |  YES  |   YES    |    YES     | YES  |  YES   |
- * |  iso   |     -     |   -   |    -     |     -      | YES  |  YES   |
- * | static |     -     |   -   |    -     |     -      |  -   |   -    |
- * *--------*-----------*-------*----------*------------*------*--------*
- *
- * Entries below list queries in the following format:
- *
- * ```
- * <tag list> = {
- *   <query type>: {
- *     <query>: Desc
- *   }
- * }
- *
- * The correct "final" value of a query must have `sheet:` be as specified
- * by the corresponding `Desc`. They are treated as a rendezvous point for
- * calculation to gather relevant components. Each of the `sheet:` here gather
- * different values as shown in the table above. The "gathering" are done by
- * adding appropriate entries, such as `sheet:agg <= sheet:custom` in
- * `common/index`. Many of the entries are in either `common/index` or in
- * dynamic util functions, e.g., `sheet:agg <= sheet:art` in `artifactsData`,
- * and `sheet:agg <= src:<team member>` in `teamData`.
- *
- * In effect, `read`ing a `sheet:agg` entry will include contributions from
- * team member, weapon, custom values, etc., while `read`ing a `sheet:iso`
- * only include contributions from character and custom values.
+ * The `sheet:` that each query below reads. Entries elsewhere add the parts of a
+ * value to it, most of them in `common/index.ts` and `src/util.ts`:
+ * - `agg`: everything, from the kit, gear, teammates and custom values.
+ * - `iso`: the kit and custom values only.
+ * - `static`: nothing adds to it.
  */
 
 type Desc = BaseDesc<Sheet>

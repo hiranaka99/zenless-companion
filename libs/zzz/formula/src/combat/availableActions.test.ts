@@ -90,8 +90,10 @@ it('lets Jane use her normal EX Special Attack without a Potential level', async
     durationMs: 60000,
     tries: 3,
   })
-  const energy = result.balances.find((b) => b.key === 'energy')
-  expect(energy?.spent).toBeGreaterThanOrEqual(120)
+  const spent = result.ledger.map(({ event }) =>
+    event.type === 'action' ? (event.costs?.energy ?? 0) : 0
+  )
+  expect(spent.reduce((a, b) => a + b)).toBeGreaterThanOrEqual(120)
 }, 60000)
 
 it.each([

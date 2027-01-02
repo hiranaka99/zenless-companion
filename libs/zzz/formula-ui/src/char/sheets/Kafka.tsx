@@ -13,10 +13,10 @@ const formula = Kafka.formulas
 
 /** A Lightning Surge formula, titled from char_Kafka */
 const lightningSurgeDocuments = (name: keyof typeof formula) =>
-  enemyDisorderDocuments(ch(name), formula[name].tag)
+  enemyDisorderDocuments(ch(name), formula[name])
 /** A Polarity Disorder, which uses the stats of whoever built the Anomaly */
 const polarityDisorderDocuments = (name: keyof typeof formula) =>
-  enemyDisorderDocuments(ch(name), formula[name].tag, key)
+  enemyDisorderDocuments(ch(name), formula[name], key)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {

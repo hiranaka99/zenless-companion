@@ -10,7 +10,7 @@ import { trans } from './sheetTranslate'
 import { loadTeamSheets } from './teamSheets'
 
 const m6RuntimeTag = () => ({
-  ...Soldier0Anby.formulas.m6_additional_dmg.tag,
+  ...Soldier0Anby.formulas.m6_additional_dmg,
   src: 'Soldier0Anby' as const,
   preset: 'preset0' as const,
 })

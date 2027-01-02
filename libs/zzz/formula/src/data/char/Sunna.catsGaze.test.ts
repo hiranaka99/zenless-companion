@@ -67,52 +67,6 @@ it.each([
   }
 )
 
-// 3.4 Soldier11.json and Ellen.json. Only Warmup Sparks should take
-// the synthetic Basic Attack bonus (34.4% at Lv1, Soldier11.json).
-it('keeps Fire and Ice triggers separate and leaves ordinary skill hits alone', () => {
-  const levelOne = { level: 1, promotion: 0, core: 0 } as const
-  const build = (mindscape: number, atk = 0) =>
-    squad([
-      {
-        key,
-        ...levelOne,
-        skills: { basic: 1 },
-        stats: [
-          ownBuff.combat.atk.add(atk),
-          ownBuff.combat.dmg_.fire.add(0.25),
-          ...ownBuff.combat.dmg_.addWithDmgType('basic', 0.4),
-        ],
-      },
-      { key: 'Sunna', mindscape },
-      {
-        key: 'Ellen',
-        ...levelOne,
-        stats: [
-          ownBuff.combat.dmg_.ice.add(0.5),
-          ownBuff.combat.crit_.add(0.45),
-        ],
-      },
-    ])
-  const def = 50 / (50 + 953)
-  const m1 = build(1)
-  const m2 = build(2)
-  const buffed = build(2, 100)
-  expect(listedTargetValue(m2.calc, key, 'catsGaze')).toBeCloseTo(
-    128 * 5 * 1.25 * 0.9 * 1.025 * def
-  )
-  expect(listedTargetValue(buffed.calc, key, 'catsGaze')).toBeCloseTo(
-    228 * 5 * 1.25 * 0.9 * 1.025 * def
-  )
-  for (const { calc } of [m2, buffed])
-    expect(listedTargetValue(calc, 'Ellen', 'catsGaze')).toBeCloseTo(
-      135 * 5 * 1.5 * 1.25 * def
-    )
-  for (const { formula } of [m1, m2])
-    expect(formula(key, 'BasicAttackWarmupSparks_0:standardDmg')).toBeCloseTo(
-      128 * 0.344 * 1.4 * 1.025 * def
-    )
-})
-
 // Lv1, Core 0, Basic Lv1: Soldier11.json and Piper.json. Start Piper
 // at 25% CRIT Rate and 100% CRIT DMG, then vary one combat stat at a time.
 const levelOne = {

@@ -1,16 +1,12 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
   exSpecial_daze_: {
+    et: 'display',
+    qt: 'combat',
+    q: 'dazeInc_',
     sheet: 'SixShooter',
+    damageType1: 'exSpecial',
     name: 'exSpecial_daze_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dazeInc_',
-      sheet: 'SixShooter',
-      damageType1: 'exSpecial',
-      name: 'exSpecial_daze_',
-    },
   },
 } as const
 export const conditionals = {
@@ -23,4 +19,3 @@ export const conditionals = {
     max: 6,
   },
 } as const
-export const formulas = {} as const

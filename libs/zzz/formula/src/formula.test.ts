@@ -380,7 +380,7 @@ describe('team', () => {
     ).toBeCloseTo(428, 1)
 
     expect(
-      calc.compute(read(Vivian.buffs.core_electric_anom_mv_mult_.tag)).val
+      calc.compute(read(Vivian.buffs.core_electric_anom_mv_mult_)).val
     ).toBeCloseTo(456 * 0.1 * 0.032)
   })
 })

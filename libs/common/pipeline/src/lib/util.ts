@@ -102,39 +102,25 @@ export function dumpFile(filename: string, obj: unknown) {
   writeFileIfChanged(filename, JSON.stringify(obj, undefined, 2))
 }
 
-/** Writes an index.ts per folder. `obj` is the folder tree, with file names as leaves. */
-export async function generateIndexFromObj(obj: object, path: string) {
-  const files: Record<string, string> = {}
-  collectIndexes(obj, path, files)
-  // Keep the header outside Biome's import sorting to preserve the original bytes.
-  await formatAndWriteFiles(files, '// This is a generated index file.\n')
-}
-
-function collectIndexes(
-  obj: object,
-  path: string,
-  files: Record<string, string>
+/** Writes an index.ts that imports these images by name, for each folder */
+export async function writeImageIndexes(
+  folders: Record<string, Record<string, string>>
 ) {
-  const keys = Object.keys(obj)
-  if (!keys.length) return
-  const isImg = typeof Object.values(obj)[0] === 'string'
-  const imports = Object.entries(obj)
-    .map(([k, v]) => `import ${k} from './${isImg ? `${v}.png` : k}'`)
-    .join('\n')
-  const dataContent = keys
-    .sort()
-    .map((k) => `  ${k},`)
-    .join('\n')
-
-  files[`${path}/index.ts`] = `
-${imports}
+  const files: Record<string, string> = {}
+  for (const [path, images] of Object.entries(folders))
+    files[`${path}/index.ts`] = `
+${Object.entries(images)
+  .map(([key, file]) => `import ${key} from '${file}'`)
+  .join('\n')}
 
 const data = {
-${dataContent}
+${Object.keys(images)
+  .sort()
+  .map((key) => `  ${key},`)
+  .join('\n')}
 } as const
 export default data
 `
-  for (const [key, val] of Object.entries(obj)) {
-    if (typeof val === 'object') collectIndexes(val, `${path}/${key}`, files)
-  }
+  // Keep the header outside Biome's import sorting to preserve the original bytes.
+  await formatAndWriteFiles(files, '// This is a generated index file.\n')
 }

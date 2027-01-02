@@ -121,11 +121,7 @@ export class CharacterDataManager extends DataManager<
     })
   }
 
-  /**
-   * **Caution**:
-   * This does not update the `location` on wengine
-   * This function should be use internally for database to maintain cache on ICharacter.
-   */
+  /** For the database only. It does not update the `location` of the W-Engine. */
   setEquippedWengine(
     key: CharacterKey,
     equippedWengine: ICachedCharacter['equippedWengine']
@@ -136,11 +132,7 @@ export class CharacterDataManager extends DataManager<
     else this.updateEquipment(key, { ...char, equippedWengine })
   }
 
-  /**
-   * **Caution**:
-   * This does not update the `location` on disc
-   * This function should be use internally for database to maintain cache on ICachedCharacter.
-   */
+  /** For the database only. It does not update the `location` of the disc. */
   setEquippedDisc(key: CharacterKey, slotKey: DiscSlotKey, discId: string) {
     const char = super.get(key)
     if (!char) return

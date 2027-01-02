@@ -98,20 +98,18 @@ function ifWindOrContaminated(attribute: StrNode, bonus: NumNode): NumNode {
  * listings and saved targets. It shows the bonus to members whose own
  * attribute is Wind or the Contaminated one. It ignores hits that deal another
  * attribute than their owner's.
- * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.crit_dmg_`
+ * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.crit_dmg_`.
+ * The display copy of a team buff reads the recipient's attribute
  * @param ifActive Gives its argument only while the effect is active. It is
  * checked before the attribute, so that listings always find its setting
- * @param isTeamBuff Whether `buff` is a team buff; the display copy then reads the
- * recipient's attribute
  */
 export function registerWindOrContaminatedBuff(
   name: string,
   buff: Read,
   ifActive: (bonus: NumNode) => NumNode,
-  bonus: NumNode,
-  isTeamBuff = false
+  bonus: NumNode
 ): TagMapNodeEntries {
-  const recipient = (isTeamBuff ? target : own).char.attribute
+  const recipient = (buff.tag.et === 'teamBuff' ? target : own).char.attribute
   return [
     ...namedEntries(
       name,
@@ -121,7 +119,7 @@ export function registerWindOrContaminatedBuff(
       name,
       buff.add(ifActive(ifWindOrContaminated(recipient, bonus))),
       undefined,
-      isTeamBuff,
+      undefined,
       false
     ),
   ]
@@ -139,16 +137,9 @@ export function registerWindOrContaminatedBuff(
 export function registerWindsweptBoostedBuff(
   name: string,
   buff: Read,
-  bonus: NumNode,
-  isTeamBuff = false
+  bonus: NumNode
 ): TagMapNodeEntries {
-  return registerWindOrContaminatedBuff(
-    name,
-    buff,
-    ifWindswept,
-    bonus,
-    isTeamBuff
-  )
+  return registerWindOrContaminatedBuff(name, buff, ifWindswept, bonus)
 }
 
 // 3.4 tooltips_gen.json 1000023, 1000031 and 3000002 to 3000004. Refringe stays with the
@@ -219,12 +210,11 @@ export function timedDisorderMult(
   type: 'disorder' | 'vortex',
   ofBuilder?: OfBuilder
 ): NumNode {
-  const duration = attribute === 'frost' ? 20 : 10
   const remaining = hitDmgPart(
     'remainingTime',
     type === 'vortex'
-      ? vortexRemaining(attribute, duration)
-      : disorderRemaining(attribute, duration, { ofBuilder })
+      ? vortexRemaining(attribute)
+      : disorderRemaining(attribute, { ofBuilder })
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(

@@ -133,11 +133,14 @@ export function useGameCapture({
     }
   }
 
+  const clearCaptureError = useCallback(() => setCaptureError(undefined), [])
+
   useEffect(() => () => stopCapture(), [stopCapture])
 
   return {
     capture,
     captureError,
+    clearCaptureError,
     startCapture,
     stopCapture,
     scheduleCycleTimer,

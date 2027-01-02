@@ -346,6 +346,8 @@ it('says in the editor why a capture did not start, until the next try', async (
   await startCapture()
   expect(screen.getByText(notShared)).toBeTruthy()
   upload()
+  await act(() => vi.advanceTimersByTimeAsync(5_000))
+  expect(screen.getByAltText('disc.png')).toBeTruthy()
   expect(screen.queryByText(notShared)).toBeNull()
 })
 

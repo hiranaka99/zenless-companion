@@ -142,7 +142,7 @@ function BonusStatDisplay({
             </StatLabel>
           </span>
           <span className="sr-only">
-            <TagDisplay tag={tag} />
+            <TagDisplay tag={tag} showPercent />
           </span>
         </>
       }

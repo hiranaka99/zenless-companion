@@ -419,9 +419,9 @@ describe('BonusStatsSection', () => {
     ])
 
     expect(
-      screen.getByRole('button', { name: 'Delete Fire DMG Bonus' })
+      screen.getByRole('button', { name: 'Delete Fire DMG Bonus%' })
     ).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete DMG Bonus' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete DMG Bonus%' }))
     const remaining =
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
     expect(remaining).toHaveLength(1)

@@ -700,7 +700,7 @@ export function* searchRotation(
   function settle({ plan, walk }: Tried) {
     let exact: ReturnType<typeof play> | undefined
     let steps = walk
-    let reserve = rules.reserve ?? defaultReserve
+    let reserve = defaultReserve
     let failedAt = -1
     for (let pass = 0; pass < 12; pass++) {
       const next = play(steps)

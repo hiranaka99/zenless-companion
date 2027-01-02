@@ -242,9 +242,7 @@ W-Engine, no set preferences and no stat limits. `benchmarkInventory.ts` uses
 seed 42 for each inventory size. The targets are one direct hit, three direct
 hits, and those three with an Attribute Anomaly and a Disorder, each with
 its own count. In the mixed case, the enemy is not Stunned for one of the
-three. Each time is
-that of the fastest run after a warm-up. Run on an idle computer to limit
-interference from other work.
+three. Compare the fastest run of each case, measured on an idle computer.
 
 ### Gear for a teammate's target (#755)
 

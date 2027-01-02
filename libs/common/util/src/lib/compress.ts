@@ -1,4 +1,4 @@
-export { compressToB64Gzip, gzipText, unzipFromB64Gzip } from './gzip'
+export { compressToB64Gzip, unzipFromB64Gzip } from './gzip'
 
 let codec: typeof import('./gzip.js') | undefined
 

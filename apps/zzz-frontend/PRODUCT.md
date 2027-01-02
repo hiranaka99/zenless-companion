@@ -14,7 +14,7 @@ The usual situation is a player at a desktop browser between play sessions. They
 
 ## Product Purpose
 
-Zenless Companion is a static web app that shows players their account and finds the best Drive Disc builds for Zenless Zone Zero agents. It also ships as a Windows app, built from the same frontend, with Game sync (`apps/zzz-desktop/README.md`). It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch.
+Zenless Companion is a static web app that shows players their account and finds the best Drive Disc builds for Zenless Zone Zero agents. It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch. It also ships as a Windows app, built from the same frontend, with Game sync (`apps/zzz-desktop/README.md`).
 
 It began as Zenless Optimizer, in a fork of frzyc's genshin-optimizer monorepo. It now has its own repository, hiranaka99/zenless-companion, and is deployed at https://hiranaka99.github.io/zenless-companion/.
 

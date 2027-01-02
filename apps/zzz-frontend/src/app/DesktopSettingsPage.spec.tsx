@@ -1,5 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { DatabaseProvider, LiveImportProvider } from '@zenless-companion/zzz/db-ui'
+import {
+  DatabaseProvider,
+  LiveImportProvider,
+} from '@zenless-companion/zzz/db-ui'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, expect, it, vi } from 'vitest'
 import DesktopSettingsPage from './DesktopSettingsPage'

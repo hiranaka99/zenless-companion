@@ -14,7 +14,7 @@ Each has its latest result, from 31 December 2026 and 1 January 2027 ([#151](htt
 - [x] **Made-up game traffic**, in Sandbox, passed through a real elevated capture. A stranger's login, one of another program and traffic without an owner were ignored.
 - [x] **A flood**, in Sandbox from a second machine: while another program sent 30,000 to 90,000 packets of 1,200 bytes per second, from 2, 80 or 2,000 ports, the inventory arrived in all 8 runs. At 104,000 to 167,000 per second, an earlier version lost 8 of 15 logins in PktMon's own buffer before the filters.
 - [x] **Network changes**, in Sandbox: a removed address lost its reader within 3 seconds, and got a new one when it returned. The default firewall showed no prompt and got no rule.
-- [x] **Automated reviews** of this folder and `apps/zzz-desktop/src/sync` advised shipping after fixes, which are made. They found no memory-safety problem or way to gain rights in the elevated code. Nobody reviewed the last fixes again: two small ones to the timing of the filters.
+- [x] **Automated reviews** of this folder and `apps/zzz-desktop/src/sync` advised shipping after fixes, which are made. They found no memory-safety problem or way to gain rights in the elevated code. Nobody reviewed the last fixes of these rounds again: those to `apps/zzz-desktop/src/sync` from the first one, and two small ones to the timing of the filters.
 
 The owner accepted the limits below, including those added after the last review: a port that changes hands, and replies pushed out before the game's first packet.
 

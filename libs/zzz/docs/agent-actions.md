@@ -113,7 +113,7 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 
 **Whole fights.** The [benchmark](simulation-benchmark.md) plays recorded fights from their button presses. The largest known causes of its error are hits that depend on more than the action:
 
-- **Norma's turrets** fire at an average rate. No button fires them. In 27 fights they landed about 0.43 rows per second, from 0.36 in one fight to 0.47 in another.
+- **Norma's turrets** fire at an average rate. No button fires them. In 27 fights they landed about 0.43 rows per second on average. Two fights had 0.36 and 0.47.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.
 
 So the definitions suit the question of what a gear change does within the same rotation. They aren't good enough to rank squads that are close.

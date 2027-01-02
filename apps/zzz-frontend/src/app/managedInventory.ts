@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
 // Only the desktop main window has these read-only commands. No endpoint,
 // Run controls or Fetcher request body crosses this boundary.
 type InventoryWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
+  __COMPANION_GAME_SYNC__: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke<T>(command: string, args?: { id: number }): Promise<T>
   }
@@ -88,7 +88,7 @@ async function refresh() {
     // Reloading retries the read.
   }
 }
-if (!demoMode && '__COMPANION_GAME_SYNC__' in window) {
+if (!demoMode) {
   window.addEventListener('inventory-source-changed', refresh)
   void refresh()
 }

@@ -7,8 +7,8 @@ thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
 for the solver and its tests.
 
 Searches run in the [Rust WebAssembly engine](#rust-wasm-search), which the
-browser fetches on the first Search. Tests and the benchmark can pass another
-worker as `experimentalBackend`.
+browser fetches on the first Search. Tests can pass another worker as
+`experimentalBackend`.
 
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is the total of these formulas, each times
@@ -40,9 +40,10 @@ code explain each step. These rules span several files:
   and NaN means unknown. The original formula scores every surviving build.
 - **Order decides ties and rounding.** Traversal, skipping and work stealing
   may change, but additions and ties follow the original slot and inventory
-  order. All gear of a Search shares one arithmetic basis, chosen before any is
-  ruled out. If a score can be NaN, one traversal keeps JavaScript's insertion
-  order.
+  order. Which terms are combined in advance also affects rounding. Ordinary
+  groups choose that from their original gear, and with rainbow or several
+  W-Engines one choice covers the whole Search. If a score can be NaN, one
+  traversal keeps JavaScript's insertion order.
 - **Every build belongs to one group.** With rainbow and a four-piece filter,
   its first four matching slots decide which. Only slots after the fourth match
   can add a fifth or sixth piece.
@@ -91,10 +92,17 @@ a clean target directory. For a single manual build, run
 `libs/zzz/solver/wasm`. The [production profiler](../../../docs/zzz-performance.md#comparing-two-builds-of-search)
 compares two revisions in Chrome.
 
-Strings and missing table entries keep their types through comparisons, as in
-JavaScript. Unsupported modes reject the Search. Cancel and a new Search end
-the coordinator with its children. Stop keeps the best builds found so far.
-No shared memory or special hosting headers are required.
+The engine runs grouped, rainbow and unrestricted Searches with up to
+`numWorkers` child workers. Without a four-piece filter, rainbow uses the
+unrestricted product and a two-piece filter remains a formula constraint.
+It supports numeric reads, constants, sums, products, min, max, sumfrac,
+threshold, match, lookup and subscript. Strings and missing table entries keep
+their types through comparisons, as in JavaScript. Anything else rejects the
+Search.
+
+Canceling or replacing a running Search ends the coordinator with its workers.
+Stop keeps the best builds found so far. Idle workers wait a while for the next
+Search. No shared memory or special hosting headers are required.
 
 ## Benchmarking whole searches (#756)
 

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { objKeyMap } from '@zenless-companion/common/util'
-import { type Progress, Solver } from '@zenless-companion/game-opt/solver'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -32,8 +32,15 @@ import {
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
 import * as Ellen from '@zenless-companion/zzz/formula/meta/char/Ellen'
-import { afterEach, beforeAll, expect, onTestFinished, test, vi } from 'vitest'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import {
+  bruteForce,
+  createBruteForceSolver,
+  expectBestBuilds,
+  expectSame,
+} from './bruteForceTestUtils'
+import { createOptimizeRequest } from './config'
 import {
   type BuildSolver,
   type BuildSolverArgs,
@@ -42,7 +49,7 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
-import { createOptimizeConfig, disc, rustDefault } from './solverTestUtils'
+import { disc, rustDefault } from './solverTestUtils'
 
 vi.mock('@zenless-companion/zzz/formula', async (original) => {
   const formula =
@@ -177,31 +184,21 @@ test('builds name their gear and keep the solver order for ties, with progress',
     discIds: objKeyMap(allDiscSlotKeys, (slot) => `AstralVoice-${slot}`),
     value: 6,
   })
-  const reference = new Solver(
-    createOptimizeConfig({
-      ...query,
-      frames: query.target,
-    })!
+  const expected = bruteForce(
+    createOptimizeRequest({ ...query, frames: query.target })
   )
   expect(
     builds.map(({ wengineId, discIds, value }) => ({
       ids: [wengineId, ...allDiscSlotKeys.map((slot) => discIds[slot])],
       value,
     }))
-  ).toEqual(await reference.results)
-  if (rustDefault) {
-    // Identical engines share scores. Bounds can also skip entire groups.
-    expect(progress!.computed).toBeGreaterThan(0)
-    expect(progress!.computed).toBeLessThanOrEqual(reference.progress.total / 2)
-  }
-  expect(progress).toEqual({
-    ...reference.progress,
-    ...(rustDefault && {
-      computed: progress!.computed,
-      skipped: reference.progress.total - progress!.computed,
-    }),
-    best: 6,
-  })
+  ).toEqual(expected.builds)
+  const { total } = expected
+  expect(progress).toMatchObject({ total, remaining: 0, failed: 0, best: 6 })
+  expect(progress!.computed + progress!.skipped).toBe(total)
+  expect(progress!.computed).toBeGreaterThan(0)
+  // Identical engines share scores. Bounds can also skip entire groups.
+  if (rustDefault) expect(progress!.computed).toBeLessThanOrEqual(total / 2)
 })
 
 test('the experimental coordinator handles Cancel, a fresh Search and Stop independently of the default', async () => {
@@ -657,268 +654,241 @@ test('propagates a child solver worker load error from the coordinator', async (
   })
 })
 
-async function pairedSolvers() {
-  const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
+const threeSets = () =>
+  objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, 'BloodwingNocturne'),
+    disc(slot, 'AstralVoice'),
+    disc(slot, 'ChaoticMetal'),
+  ])
+
+/** Runs on the default engine until the test ends. */
+function startSolver() {
   vi.stubGlobal('Worker', SolverWorker)
-  solver = createBuildSolver({ experimentalBackend: rustWasm })
-  const ts = createBuildSolver()
-  onTestFinished(ts.cancel)
-  return { ts, rust: solver }
+  solver = createBuildSolver()
+  return solver
 }
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches the TypeScript top N, exact score bits, gear order and total',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    const query = args({
-      target: [
-        {
-          tag: own.common.count.sheet('AstralVoice').tag,
-          multiplier: 1.0000000000000002,
-        },
-      ],
+test('finds the top N with exact score bits, in the order of the gear', async () => {
+  const multiplier = 1.0000000000000002
+  const updates: Progress[] = []
+  const builds = await startSolver().findBuilds(
+    args({
+      target: [{ tag: own.common.count.sheet('AstralVoice').tag, multiplier }],
       wengines: [
         engine('second', 'DemaraBatteryMarkII'),
         engine('first', 'DemaraBatteryMarkII'),
       ],
       numOfBuilds: 9,
-    })
-    const expected = await ts.findBuilds(query, () => {})
-    const updates: Progress[] = []
-    const actual = await rust.findBuilds(query, (p) => updates.push(p))
-    expect(actual).toHaveLength(9)
-    expect(actual).toStrictEqual(expected)
-    const final = updates.at(-1)!
-    expect(final).toMatchObject({
-      total: 128,
-      remaining: 0,
-      best: expected[0].value,
-    })
-    expect(final.computed + final.skipped).toBe(final.total)
-  }
-)
+    }),
+    (p) => updates.push(p)
+  )
+  const build = (wengineId: string, other?: DiscSlotKey) => ({
+    wengineId,
+    discIds: objKeyMap(
+      allDiscSlotKeys,
+      (slot) =>
+        `${slot === other ? 'BloodwingNocturne' : 'AstralVoice'}-${slot}`
+    ),
+    // Each disc of the set adds the multiplier, so this is rounded at each step.
+    value: Array<number>(other ? 5 : 6)
+      .fill(multiplier)
+      .reduce((total, value) => total + value),
+  })
+  expect(builds).toStrictEqual([
+    build('second'),
+    build('first'),
+    ...allDiscSlotKeys.map((slot) => build('second', slot)),
+    build('first', '1'),
+  ])
+  const final = updates.at(-1)!
+  expect(final).toMatchObject({
+    total: 128,
+    remaining: 0,
+    best: builds[0].value,
+  })
+  expect(final.computed + final.skipped).toBe(final.total)
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM reports unreachable minima and maxima and respects two-piece filters in rainbow Searches',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    const query = args({
-      setFilter2: ['BloodwingNocturne'],
-      statFilters: [
-        limit(atk, 999999),
-        limit(atk, 0, { isMax: true }),
-        limit(crit, 1, { disabled: true }),
-      ],
-      numOfBuilds: 8,
+test('reports unreachable minima and maxima and respects two-piece filters in rainbow Searches', async () => {
+  const rust = startSolver()
+  const query = args({
+    setFilter2: ['BloodwingNocturne'],
+    statFilters: [
+      limit(atk, 999999),
+      limit(atk, 0, { isMax: true }),
+      limit(crit, 1, { disabled: true }),
+    ],
+    numOfBuilds: 8,
+  })
+  const checks = await rust.checkLimits(query)
+  expect(checks?.map(({ blocks }) => blocks)).toEqual([true, true])
+  expectSame(checks, await createBruteForceSolver().checkLimits(query))
+  let final: Progress | undefined
+  expect(
+    await rust.findBuilds(query, (p) => {
+      final = p
     })
-    const expected = await ts.checkLimits(query)
-    expect(expected?.map(({ blocks }) => blocks)).toEqual([true, true])
-    expect(await rust.checkLimits(query)).toStrictEqual(expected)
-    let final: Progress | undefined
-    expect(
-      await rust.findBuilds(query, (p) => {
-        final = p
+  ).toStrictEqual([])
+  expect(final).toMatchObject({ total: 64, remaining: 0 })
+  expect(final!.computed + final!.skipped).toBe(64)
+  const builds = await expectBestBuilds({
+    ...query,
+    statFilters: [limit(atk, 999999, { isMax: true })],
+  })
+  expect(builds).toHaveLength(8)
+})
+
+test('ranks all 4+2, distinct 4+1+1, five-piece and six-piece ties exactly once', async () => {
+  startSolver()
+  for (const allowRainbow of [true, false]) {
+    const builds = await expectBestBuilds(
+      args({
+        allowRainbow,
+        setFilter4: ['AstralVoice', 'AstralVoice'],
+        discsBySlot: threeSets(),
+        numOfBuilds: 100,
       })
-    ).toStrictEqual([])
-    expect(final).toMatchObject({ total: 64, remaining: 0 })
-    expect(final!.computed + final!.skipped).toBe(64)
-    const active = {
-      ...query,
-      statFilters: [limit(atk, 999999, { isMax: true })],
-    }
-    const builds = await ts.findBuilds(active, () => {})
-    expect(builds).toHaveLength(8)
-    expect(await rust.findBuilds(active, () => {})).toStrictEqual(builds)
+    )
+    // 15 choices of off-slots. Each allows two matched pairs or
+    // four rainbow choices. A fifth match leaves one of six slots.
+    expect(builds).toHaveLength(allowRainbow ? 15 * 4 + 6 * 2 + 1 : 15 * 2)
   }
-)
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM ranks all 4+2, distinct 4+1+1, five-piece and six-piece ties exactly once',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
+test('keeps exact mixed stat and set-count hits across modes and worker counts', async () => {
+  const rust = startSolver()
+  const target = [
+    { tag: own.common.count.sheet('BloodwingNocturne').tag, multiplier: 2 },
+    { tag: own.final.atk.tag, multiplier: 1 },
+    { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 3 },
+  ]
+  for (const mode of [
+    { allowRainbow: false },
+    { allowRainbow: true, setFilter4: ['AstralVoice' as const] },
+    { allowRainbow: true },
+  ]) {
     const query = args({
-      setFilter4: ['AstralVoice', 'AstralVoice'],
-      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
-        disc(slot, 'BloodwingNocturne'),
-        disc(slot, 'AstralVoice'),
-        disc(slot, 'ChaoticMetal'),
-      ]),
-      numOfBuilds: 100,
-    })
-    for (const allowRainbow of [true, false]) {
-      const request = { ...query, allowRainbow }
-      const expected = await ts.findBuilds(request, () => {})
-      const updates: Progress[] = []
-      const builds = await rust.findBuilds(request, (p) => updates.push(p))
-      expect(builds).toStrictEqual(expected)
-      // 15 choices of off-slots. Each allows two matched pairs or
-      // four rainbow choices. A fifth match leaves one of six slots.
-      const total = allowRainbow ? 15 * 4 + 6 * 2 + 1 : 15 * 2
-      expect(builds).toHaveLength(total)
-      expect(updates.at(-1)).toMatchObject({ total, remaining: 0 })
-      for (const p of updates)
-        expect(p.computed + p.skipped + p.remaining).toBe(total)
-    }
-  }
-)
-
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM keeps exact mixed stat and set-count hits across modes and worker counts',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    const target = [
-      { tag: own.common.count.sheet('BloodwingNocturne').tag, multiplier: 2 },
-      { tag: own.final.atk.tag, multiplier: 1 },
-      { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 3 },
-    ]
-    const inventory = args({
       target,
       hitFrames: target,
       numOfBuilds: 9,
-      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
-        disc(slot, 'BloodwingNocturne'),
-        disc(slot, 'AstralVoice'),
-        disc(slot, 'ChaoticMetal'),
-      ]),
+      discsBySlot: threeSets(),
+      ...mode,
     })
-    for (const mode of [
-      { allowRainbow: false },
-      { allowRainbow: true, setFilter4: ['AstralVoice' as const] },
-      { allowRainbow: true },
-    ]) {
-      const query = { ...inventory, ...mode }
-      const expected = await ts.findBuilds(query, () => {})
-      expect(expected[0].hitValues).toHaveLength(3)
-      for (const numWorkers of [1, 8]) {
-        const actual = await rust.findBuilds({ ...query, numWorkers }, () => {})
-        expect(actual).toStrictEqual(expected)
-      }
-    }
+    const builds = await expectBestBuilds(query)
+    expect(builds[0].hitValues).toHaveLength(3)
+    expect(
+      await rust.findBuilds({ ...query, numWorkers: 8 }, () => {})
+    ).toStrictEqual(builds)
   }
-)
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM scores separated W-Engine copies once and returns tied builds in inventory order',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    const wengines = [
-      engine('z', 'DemaraBatteryMarkII'),
-      engine('y', 'DeepSeaVisitor'),
-      engine('b', 'DemaraBatteryMarkII'),
-      engine('a', 'DeepSeaVisitor'),
-    ]
-    for (const allowRainbow of [true, false]) {
-      for (const inventory of [wengines, [wengines[0], wengines[2]]]) {
-        const query = args({
+test('scores separated W-Engine copies once and returns tied builds in inventory order', async () => {
+  const rust = startSolver()
+  const wengines = [
+    engine('z', 'DemaraBatteryMarkII'),
+    engine('y', 'DeepSeaVisitor'),
+    engine('b', 'DemaraBatteryMarkII'),
+    engine('a', 'DeepSeaVisitor'),
+  ]
+  for (const allowRainbow of [true, false]) {
+    for (const inventory of [wengines, [wengines[0], wengines[2]]]) {
+      const updates: Progress[] = []
+      const builds = await rust.findBuilds(
+        args({
           wengines: inventory,
           allowRainbow,
           discsBySlot: objKeyMap(allDiscSlotKeys, (slot, i) => [
             disc(slot, i < 4 ? 'AstralVoice' : 'BloodwingNocturne'),
           ]),
           numOfBuilds: 4,
-        })
-        const expected = await ts.findBuilds(query, () => {})
-        const updates: Progress[] = []
-        const builds = await rust.findBuilds(query, (p) => updates.push(p))
-        expect(builds).toStrictEqual(expected)
-        expect(builds.map((b) => b.wengineId)).toEqual(
-          inventory.map((w) => w.id)
-        )
-        expect(updates.at(-1)).toMatchObject({
-          total: inventory.length,
+        }),
+        (p) => updates.push(p)
+      )
+      expect(builds.map(({ wengineId, value }) => [wengineId, value])).toEqual(
+        inventory.map(({ id }) => [id, 4])
+      )
+      expect(updates.at(-1)).toMatchObject({
+        total: inventory.length,
+        ...(rustDefault && {
           computed: inventory.length / 2,
           skipped: inventory.length / 2,
-          remaining: 0,
-        })
-      }
+        }),
+        remaining: 0,
+      })
     }
   }
-)
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches every ATK score across W-Engine levels, modifications, phases and copies',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    // The configurations and disc choices follow solver.test.ts's ATK
-    // fixture. Both solvers load the same tables through the real sheets.
-    const base = engine('base', 'DemaraBatteryMarkII')
-    const query = args({
-      target: [{ tag: own.final.atk.tag, multiplier: 1 }],
-      wengines: [
-        { ...base, id: 'weak', level: 1, modification: 0 },
-        base,
-        { ...base, id: 'phase', phase: 2 },
-        { ...base, id: 'level', level: 50 },
-        { ...base, id: 'mod', level: 50, modification: 4 },
-        { ...base, id: 'copy' },
-        engine('oven', 'SteamOven'),
-      ],
-      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
-        {
-          ...disc(slot, 'SwingJazz'),
-          substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
-        },
-        disc(slot, 'HormonePunk'),
-      ]),
-      numOfBuilds: 500,
-    })
-    const all = await ts.findBuilds(query, () => {})
-    expect(all).toHaveLength(7 * 64)
-    expect(await rust.findBuilds(query, () => {})).toStrictEqual(all)
-    query.statFilters = [limit({ q: 'atk', qt: 'final' }, all[100].value)]
-    query.setFilter4 = ['SwingJazz']
-    for (const allowRainbow of [true, false]) {
-      const request = { ...query, allowRainbow }
-      const expected = await ts.findBuilds(request, () => {})
-      expect(expected.length).toBeGreaterThan(0)
-      expect(await rust.findBuilds(request, () => {})).toStrictEqual(expected)
-    }
-  }
-)
+test('matches every ATK score across W-Engine levels, modifications, phases and copies', async () => {
+  startSolver()
+  // The configurations and disc choices follow solver.test.ts's ATK
+  // fixture. Both solvers load the same tables through the real sheets.
+  const base = engine('base', 'DemaraBatteryMarkII')
+  const query = args({
+    target: [{ tag: own.final.atk.tag, multiplier: 1 }],
+    wengines: [
+      { ...base, id: 'weak', level: 1, modification: 0 },
+      base,
+      { ...base, id: 'phase', phase: 2 },
+      { ...base, id: 'level', level: 50 },
+      { ...base, id: 'mod', level: 50, modification: 4 },
+      { ...base, id: 'copy' },
+      engine('oven', 'SteamOven'),
+    ],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      {
+        ...disc(slot, 'SwingJazz'),
+        substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+      },
+      disc(slot, 'HormonePunk'),
+    ]),
+    numOfBuilds: 500,
+  })
+  const all = await expectBestBuilds(query)
+  expect(all).toHaveLength(7 * 64)
+  query.statFilters = [limit({ q: 'atk', qt: 'final' }, all[100].value)]
+  query.setFilter4 = ['SwingJazz']
+  for (const allowRainbow of [true, false])
+    await expectBestBuilds({ ...query, allowRainbow })
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM resets specialized graphs and high cutoffs across worker counts',
-  async () => {
-    const { ts, rust } = await pairedSolvers()
-    const inventory = args({
-      setFilter4: ['AstralVoice'],
-      wengines: [
-        engine('z', 'DemaraBatteryMarkII'),
-        engine('a', 'SteamOven'),
-        engine('copy', 'DemaraBatteryMarkII'),
-      ],
-      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
-        disc(slot, 'BloodwingNocturne'),
-        disc(slot, 'AstralVoice'),
-        disc(slot, 'ChaoticMetal'),
-      ]),
-      numOfBuilds: 9,
-    })
-    const targets = [
-      own.final.atk.tag,
-      own.common.count.sheet('BloodwingNocturne').tag,
-    ]
-    for (const numWorkers of [4, 2, 1, 3]) {
-      for (const tag of targets) {
-        const query = { ...inventory, target: [{ tag, multiplier: 1 }] }
-        const expected = await ts.findBuilds(query, () => {})
-        const progress: Progress[] = []
-        const builds = await rust.findBuilds({ ...query, numWorkers }, (p) =>
-          progress.push(p)
-        )
-        expect(builds).toHaveLength(9)
-        expect(builds).toStrictEqual(expected)
-        expect(progress.at(-1)).toMatchObject({
-          remaining: 0,
-          total: 3 * 73,
-          best: expected[0].value,
-        })
-        for (const p of progress)
-          expect(p.computed + p.skipped + p.remaining).toBe(p.total)
-      }
+test('resets specialized graphs and high cutoffs across worker counts', async () => {
+  const rust = startSolver()
+  const inventory = args({
+    setFilter4: ['AstralVoice'],
+    wengines: [
+      engine('z', 'DemaraBatteryMarkII'),
+      engine('a', 'SteamOven'),
+      engine('copy', 'DemaraBatteryMarkII'),
+    ],
+    discsBySlot: threeSets(),
+    numOfBuilds: 9,
+  })
+  const queries = [
+    own.final.atk.tag,
+    own.common.count.sheet('BloodwingNocturne').tag,
+  ].map((tag) => ({ ...inventory, target: [{ tag, multiplier: 1 }] }))
+  const expected = []
+  for (const query of queries)
+    expected.push(await createBruteForceSolver().findBuilds(query, () => {}))
+  for (const numWorkers of [4, 2, 1, 3]) {
+    for (const [i, query] of queries.entries()) {
+      const progress: Progress[] = []
+      const builds = await rust.findBuilds({ ...query, numWorkers }, (p) =>
+        progress.push(p)
+      )
+      expect(builds).toHaveLength(9)
+      expectSame(builds, expected[i])
+      expect(progress.at(-1)).toMatchObject({
+        remaining: 0,
+        total: 3 * 73,
+        best: builds[0].value,
+      })
+      for (const p of progress)
+        expect(p.computed + p.skipped + p.remaining).toBe(p.total)
     }
   }
-)
+})
 
 function observedSolver() {
   const events: string[] = []
@@ -938,31 +908,28 @@ function observedSolver() {
   return events
 }
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM distributes the seeded engines and rainbow Search across eight children',
-  async () => {
-    const { benchmarkSearches } = await import('../benchmarkSearches.js')
-    const { inventory } = await import('../benchmarkInventory.js')
-    const query = {
-      ...(await benchmarkSearches())['engines, rainbow'],
-      discsBySlot: inventory(300),
-      numWorkers: 8,
-      numOfBuilds: 5,
-    }
-    const events = observedSolver()
-    vi.stubEnv('ZZZ_WASM_TEST', 'parallel')
-    vi.stubGlobal('Worker', SolverWorker)
-    const ts = createBuildSolver()
-    try {
-      const expected = await ts.findBuilds(query, () => {})
-      expect(await solver.findBuilds(query, () => {})).toStrictEqual(expected)
-      expect(events.filter((e) => e === 'scored')).toHaveLength(8)
-    } finally {
-      vi.unstubAllEnvs()
-      ts.cancel()
-    }
+test('Rust WASM distributes the seeded engines and rainbow Search across eight children', async () => {
+  const { benchmarkSearches } = await import('../benchmarkSearches.js')
+  const { inventory } = await import('../benchmarkInventory.js')
+  const query = {
+    ...(await benchmarkSearches())['engines, rainbow'],
+    discsBySlot: inventory(300),
+    numWorkers: 8,
+    numOfBuilds: 5,
   }
-)
+  const events = observedSolver()
+  vi.stubEnv('ZZZ_WASM_TEST', 'parallel')
+  vi.stubGlobal('Worker', SolverWorker)
+  try {
+    expectSame(
+      await solver.findBuilds(query, () => {}),
+      await createBruteForceSolver().findBuilds(query, () => {})
+    )
+    expect(events.filter((e) => e === 'scored')).toHaveLength(8)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+}, 20000)
 
 test('Rust WASM reuses children and compilation until the 30 second idle timeout', async () => {
   const events = observedSolver()

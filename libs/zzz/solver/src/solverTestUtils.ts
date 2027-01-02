@@ -20,19 +20,25 @@ import {
 } from '@zenless-companion/zzz/formula'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { createOptimizeRequest, type OptimizeRequestArgs } from './config'
 import { type BuildSolver, createBuildSolver } from './index'
-import { configFromRequest } from './request'
+import type { OptimizeRequest } from './request'
+import { OptimizeRunner } from './runner.mjs'
 
-/** Prepare the same configuration as the TypeScript coordinator, in process. */
-export function createOptimizeConfig(
-  args: OptimizeRequestArgs,
-  setProgress: (progress: Progress) => void = () => {}
-) {
-  return configFromRequest(createOptimizeRequest(args), setProgress)
+/** Runs one search on the engine, in this process. */
+export async function runSearch(request: OptimizeRequest) {
+  const runner = new OptimizeRunner()
+  let progress: Progress | undefined
+  try {
+    const builds = await runner.run(request, (update) => {
+      progress = update
+    })
+    return { builds, progress: progress! }
+  } finally {
+    runner.terminate()
+  }
 }
 
-// TypeScript is the reference in comparison mode and the explicit opt-out.
+// The TypeScript engine scores identical W-Engines separately.
 export const rustDefault =
   process.env['ZZZ_WASM'] !== '0' && process.env['ZZZ_WASM'] !== '1'
 

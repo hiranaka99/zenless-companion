@@ -121,8 +121,9 @@ ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vite
 node tools/scripts/measure-startup.mjs --check --compare-wasm
 ```
 
-The solver suite runs on Rust by default. For this suite, `ZZZ_WASM=1` runs the
-TypeScript reference alongside explicit Rust workers for parity checks. In PowerShell, set
+The solver suite checks the Rust engine against `bruteForceTestUtils.ts`, which
+scores every build one by one and shares no search code with it. For this suite,
+`ZZZ_WASM=1` checks the TypeScript engine the same way. In PowerShell, set
 `$env:ZZZ_WASM` before the command and use `Remove-Item Env:ZZZ_WASM` to reset it.
 
 The reproducibility check compares the locked release with a second build in

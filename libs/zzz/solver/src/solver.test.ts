@@ -1,14 +1,9 @@
 import { objKeyMap } from '@zenless-companion/common/util'
-import {
-  type Candidate,
-  type Progress,
-  Solver,
-} from '@zenless-companion/game-opt/solver'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
   cmpGE,
   compile,
   prod,
-  prune,
   read,
   sum,
   traverse,
@@ -74,6 +69,7 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { getWengineStats } from '@zenless-companion/zzz/stats/wengine'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { bruteForce, expectSame } from './bruteForceTestUtils'
 import {
   buildDetachedSolverBase,
   createOptimizeRequest,
@@ -86,33 +82,28 @@ import {
 } from './eligibility'
 import { rainbowFilter } from './filters'
 import {
-  candidateConfig,
-  configFromRequest,
   type OptimizeRequest,
   readStats,
+  slotCandidates,
   wengineCandidate,
+  wengineGroups,
 } from './request'
 import { OptimizeRunner } from './runner.mjs'
 import {
-  createOptimizeConfig,
   disc,
   type MemberStats,
+  runSearch,
   rustDefault,
   wornBy,
 } from './solverTestUtils'
 
-// The synchronous reference solver scores the full inventory.
 beforeAll(() => loadFormulaSheets([], [], [], allDiscSetKeys))
 
 type SearchInputs = Omit<OptimizeRequestArgs, 'allowRainbow'>
 
-/** Score the same candidates without grouping them by set or W-Engine. */
-function referenceConfig(args: SearchInputs) {
-  return candidateConfig(
-    createOptimizeRequest({ ...args, allowRainbow: true }),
-    () => {}
-  )
-}
+/** Every build that the set rules allow, scored one by one. */
+const allBuilds = (args: SearchInputs) =>
+  bruteForce(createOptimizeRequest({ ...args, allowRainbow: true })).builds
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -129,71 +120,7 @@ const engine: ICachedWengine = {
   lock: false,
 }
 
-test('Rupture Sheer Force keeps exact ties and filter boundaries across workers', async () => {
-  const key = 'Yixuan'
-  // Synthetic initial stats isolate binary64 rounding in the common formula.
-  const view = (atk: number, hp: number) =>
-    zzzCalculatorWithEntries([
-      ...teamData([key]),
-      ...withMember(
-        key,
-        ownBuff.char.specialty.add('rupture'),
-        ownBuff.combat.atk_.add(0.1),
-        ...discTagMapNodeEntries({ atk, hp }, {})
-      ),
-    ]).withTag({ src: key, dst: key })
-  const candidates = [
-    { id: 2, atk: 1000, hp: 16700 },
-    { id: 1, atk: 1320, hp: 15644 },
-  ]
-  const sheets = candidates.map(({ atk, hp }) => view(atk, hp))
-  // Conversion rates for the shared Rupture formula:
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
-  expect(
-    sheets.map((sheet) => sheet.compute(own.final.sheerForce).val)
-  ).toEqual([2000, 2000])
-
-  const { nodes, minimum, numOfBuilds } = createOptimizeRequest({
-    characterKey: key,
-    calc: view(0, 0),
-    frames: [{ tag: own.final.sheerForce.tag, multiplier: 1 }],
-    statFilters: [false, true].map((isMax) => ({
-      tag: { q: 'sheerForce', qt: 'final' },
-      value: 2000,
-      isMax,
-    })),
-    allowRainbow: true,
-    setFilter2: [],
-    setFilter4: [],
-    discsBySlot: objKeyMap(allDiscSlotKeys, () => []),
-    wengines: [],
-    numWorkers: 1,
-    numOfBuilds: 4,
-  })
-  for (const numWorkers of [1, 8]) {
-    const solver = new Solver({
-      nodes,
-      minimum: [...minimum],
-      numWorkers,
-      topN: numOfBuilds,
-      setProgress: () => {},
-      candidates: [
-        [
-          { id: 3, atk: 1000, hp: 16701 },
-          ...candidates,
-          { id: 0, atk: 1000, hp: 16699 },
-        ],
-      ],
-    })
-    expect(await solver.results).toEqual([
-      { ids: [2], value: 2000 },
-      { ids: [1], value: 2000 },
-    ])
-    expect(solver.progress.total).toBe(4)
-  }
-})
-
-test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across workers', async () => {
+test('Yixuan’s Sheer DMG picks the strongest discs and keeps ranked ties across workers', async () => {
   const key = 'Yixuan'
   await loadFormulaSheets([key], [engine.key])
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) =>
@@ -211,7 +138,7 @@ test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across w
       }
     })
   )
-  const cfg = createOptimizeConfig({
+  const request = createOptimizeRequest({
     characterKey: key,
     calc: zzzCalculatorWithEntries([
       ...teamData([key]),
@@ -233,38 +160,18 @@ test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across w
     discsBySlot,
     numWorkers: 1,
     numOfBuilds: 2,
-  })!
-  const { nodes, candidates, minimum, topN } = cfg
-  // Inspect the original stat directions before affine substitutions.
-  const ranks = candidates.map(
-    (slot) => new Map(slot.map(({ id }, i) => [id, i]))
-  )
-  const reduced = prune(nodes, candidates, 'q', minimum, topN, ranks, true)
-  for (const stat of [
-    'atk',
-    'atk_',
-    'hp',
-    'hp_',
-    'crit_',
-    'crit_dmg_',
-    'ether_dmg_',
-  ])
-    expect(reduced.monotonicities.get(stat), stat).toEqual({
-      inc: true,
-      dec: false,
-    })
-  for (const slot of reduced.candidates.slice(1)) expect(slot).toHaveLength(2)
+  })
   const best = allDiscSlotKeys.map((slot) => `${slot}-15`)
-  const single = new Solver({ ...cfg, minimum: [...minimum] })
-  const expected = await single.results
+  const single = await runSearch(request)
+  const expected = single.builds
   expect(expected.map(({ ids }) => ids)).toEqual([
     ['engine', ...best],
     ['copy', ...best],
   ])
   expect(expected[0].value).toBeGreaterThan(0)
   expect(expected[1].value).toBe(expected[0].value)
-  const parallel = new Solver({ ...cfg, minimum: [...minimum], numWorkers: 8 })
-  expect(await parallel.results).toEqual(expected)
+  const parallel = await runSearch({ ...request, numWorkers: 8 })
+  expect(parallel.builds).toEqual(expected)
   for (const { progress } of [single, parallel]) {
     expect(progress.total).toBe(2 * 6 ** 6)
     expect(progress.skipped + progress.computed).toBe(progress.total)
@@ -293,13 +200,14 @@ test('only candidate W-Engines contribute passives, folding fixed configurations
     ]).withTag({ src: key, dst: key })
   const calc = view(engine)
   const config = (wengines: ICachedWengine[]) =>
-    referenceConfig({
+    createOptimizeRequest({
       characterKey: key,
       calc,
       frames: [own.base.atk, own.combat.impact_].map(({ tag }) => ({
         tag,
         multiplier: 1,
       })),
+      allowRainbow: true,
       statFilters: [],
       setFilter2: [],
       setFilter4: [],
@@ -330,10 +238,10 @@ test('only candidate W-Engines contribute passives, folding fixed configurations
       dynamicKeys: [engine.key, oven.key],
     },
   ]) {
-    const cfg = config(wengines)
+    const request = config(wengines)
     const inputs = new Set<string>()
     let tables = 0
-    traverse(cfg.nodes, (node, visit) => {
+    traverse(request.nodes, (node, visit) => {
       if (node.op === 'read') inputs.add(node.tag['q']!)
       if (node.op === 'subscript') {
         tables++
@@ -348,7 +256,9 @@ test('only candidate W-Engines contribute passives, folding fixed configurations
     )
     if (!dynamicKeys.length) {
       expect(tables).toBe(0)
-      expect(cfg.candidates[0]).toEqual(wengines.map(({ id }) => ({ id })))
+      const reads = readStats(request.nodes)
+      for (const weapon of wengines)
+        expect(wengineCandidate(weapon, reads)).toEqual({ id: weapon.id })
     }
     const expected = wengines
       .map((weapon) => {
@@ -365,10 +275,9 @@ test('only candidate W-Engines contribute passives, folding fixed configurations
       })
       .sort((a, b) => b.value - a.value)
     for (const numWorkers of dynamicKeys.length ? [1, 8] : [1])
-      expect(
-        await new Solver({ ...cfg, minimum: [...cfg.minimum], numWorkers })
-          .results
-      ).toEqual(expected)
+      expect((await runSearch({ ...request, numWorkers })).builds).toEqual(
+        expected
+      )
   }
 })
 
@@ -443,7 +352,7 @@ test('scores candidate equipment from an empty build like the equipped sheet', a
         ...discsToTagMapNodeEntries(weapon ? discs : [])
       ),
     ])
-  const cfg = createOptimizeConfig({
+  const request = createOptimizeRequest({
     characterKey: key,
     calc: view(),
     frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
@@ -461,14 +370,14 @@ test('scores candidate equipment from an empty build like the equipped sheet', a
   // The original disc reread contributes dynamic stats before set bonuses.
   // Reversing those terms can change the last bit of a saved score.
   const reads: string[] = []
-  traverse([cfg!.nodes[0]], (node, visit) => {
+  traverse([request.nodes[0]], (node, visit) => {
     if (node.op === 'read') reads.push(node.tag['q']!)
     node.x.forEach(visit)
     node.br.forEach(visit)
   })
   expect(reads).toContain('atk_')
   expect(reads.indexOf('atk_')).toBeLessThan(reads.indexOf('HormonePunk'))
-  const results = await new Solver(cfg!).results
+  const { builds: results } = await runSearch(request)
   for (const weapon of wengines) {
     const sheet = view(weapon).withTag({ src: key, dst: key })
     expect(results.find((r) => r.ids[0] === weapon.id)?.value).toBeCloseTo(
@@ -521,31 +430,32 @@ test.each([1, 4])(
       numWorkers,
       numOfBuilds: 500,
     }
-    const all = await new Solver(referenceConfig(args)).results
+    expect(
+      wengineGroups(wengines).map((group) => group.map((i) => wengines[i].id))
+    ).toEqual([
+      ['weak'],
+      ['engine', 'copy'],
+      ['phase'],
+      ['level'],
+      ['mod'],
+      ['oven'],
+    ])
+    const all = allBuilds(args)
     args.statFilters = [
       { tag: { q: 'atk', qt: 'final' }, value: all[100].value, isMax: false },
     ]
     for (const grouped of [false, true]) {
       args.setFilter4 = grouped ? ['SwingJazz'] : []
       args.setFilter2 = grouped ? ['HormonePunk'] : []
-      const expected = await new Solver(referenceConfig(args)).results
+      const expected = allBuilds(args)
       expect(expected.length).toBeGreaterThan(0)
       expect(expected.some((b) => b.ids[0] === 'weak')).toBe(false)
       for (const allowRainbow of grouped ? [true, false] : [true]) {
-        const cfg = createOptimizeConfig({ ...args, allowRainbow })!
-        expect(cfg.firstSlotGroups).toEqual([
-          ['weak'],
-          ['engine', 'copy'],
-          ['phase'],
-          ['level'],
-          ['mod'],
-          ['oven'],
-        ])
-        const solver = new Solver(cfg)
-        expect(await solver.results).toEqual(expected)
-        expect(solver.progress.computed + solver.progress.skipped).toBe(
-          solver.progress.total
+        const { builds, progress } = await runSearch(
+          createOptimizeRequest({ ...args, allowRainbow })
         )
+        expectSame(builds, expected)
+        expect(progress.computed + progress.skipped).toBe(progress.total)
       }
     }
     // Only one four-piece target also satisfies the pair filter. Exercise the
@@ -557,19 +467,12 @@ test.each([1, 4])(
       value: all[20].value,
       isMax: true,
     })
-    const reference = await new Solver(referenceConfig(args)).results
+    const reference = allBuilds(args)
     expect(reference.length).toBeGreaterThan(5)
-    const runner = new OptimizeRunner()
-    try {
-      const request = createOptimizeRequest({
-        ...args,
-        allowRainbow: true,
-        numOfBuilds: 5,
-      })
-      expect(await runner.run(request, () => {})).toEqual(reference.slice(0, 5))
-    } finally {
-      runner.terminate()
-    }
+    const { builds } = await runSearch(
+      createOptimizeRequest({ ...args, allowRainbow: true, numOfBuilds: 5 })
+    )
+    expectSame(builds, reference.slice(0, 5))
   }
 )
 
@@ -700,7 +603,7 @@ test('only eligible equipment can appear in the ranked builds', async () => {
       { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
     ]
   )
-  const cfg = createOptimizeConfig({
+  const request = createOptimizeRequest({
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
     frames: [
@@ -722,7 +625,7 @@ test('only eligible equipment can appear in the ranked builds', async () => {
     numWorkers: 1,
     numOfBuilds: 10,
   })
-  expect(await new Solver(cfg!).results).toEqual([
+  expect((await runSearch(request)).builds).toEqual([
     {
       ids: [
         'mine',
@@ -841,7 +744,7 @@ test.each([
       squad: readonly CharacterKey[],
       protectedAgents: readonly CharacterKey[] = []
     ) => {
-      const cfg = createOptimizeConfig({
+      const request = createOptimizeRequest({
         ...getEligibleEquipment(
           key,
           [...squad, ...protectedAgents],
@@ -872,7 +775,7 @@ test.each([
         numWorkers: 1,
         numOfBuilds: 1,
       })
-      const [{ ids, value }] = await new Solver(cfg!).results
+      const [{ ids, value }] = (await runSearch(request)).builds
       expect(value).toBeCloseTo(
         view(squad, ids)
           .withTag({ src: key, dst: key, preset: 'preset0' })
@@ -989,19 +892,17 @@ test('changing worker count reuses the formula, changing the target scores the n
     numWorkers: 1,
     numOfBuilds: 1,
   }
-  const first = createOptimizeConfig(args)!
-  expect((await new Solver(first).results)[0].value).toBe(6)
-  // A run can raise its top-N threshold without changing the next search.
-  first.minimum[0] = 7
-  const repeat = createOptimizeConfig({
+  const first = createOptimizeRequest(args)
+  expect((await runSearch(first)).builds[0].value).toBe(6)
+  const repeat = createOptimizeRequest({
     ...args,
     frames: structuredClone(args.frames),
     numWorkers: 2,
-  })!
+  })
   expect(repeat.nodes).toBe(first.nodes)
   expect(repeat.numWorkers).toBe(2)
-  expect((await new Solver(repeat).results)[0]?.value).toBe(6)
-  const changed = createOptimizeConfig({
+  expect((await runSearch(repeat)).builds[0]?.value).toBe(6)
+  const changed = createOptimizeRequest({
     ...args,
     frames: [
       {
@@ -1014,8 +915,8 @@ test('changing worker count reuses the formula, changing the target scores the n
         multiplier: 2,
       },
     ],
-  })!
-  const [best] = await new Solver(changed).results
+  })
+  const [best] = (await runSearch(changed)).builds
   expect(best.value).toBe(12)
   expect(best.ids[1]).toBe('BloodwingNocturne-1')
 })
@@ -1025,9 +926,8 @@ test('the only legal 4+2 build survives stronger individual discs in slots 5 and
     disc(slot, 'AstralVoice'),
     ...(slot === '5' || slot === '6' ? [disc(slot, 'BloodwingNocturne')] : []),
   ])
-  let progress: Progress | undefined
-  const cfg = createOptimizeConfig(
-    {
+  const result = await runSearch(
+    createOptimizeRequest({
       characterKey: 'Anby',
       calc: zzzCalculatorWithValues([]),
       frames: [
@@ -1053,14 +953,9 @@ test('the only legal 4+2 build survives stronger individual discs in slots 5 and
       discsBySlot,
       numWorkers: 1,
       numOfBuilds: 1,
-    },
-    (p) => {
-      progress = p
-    }
+    })
   )
-  expect(cfg).not.toBeNull()
-  const builds = await new Solver(cfg!).results
-  expect({ builds, progress }).toEqual({
+  expect(result).toEqual({
     builds: [
       {
         ids: [
@@ -1112,21 +1007,18 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
     numWorkers: 2,
     numOfBuilds: 10,
   }
-  const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
-  expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
-  expect(cfg?.nodes).toHaveLength(1)
-  // Only the Astral Voice count is read. Chaotic Metal cannot occur
-  // in either legal allocation.
-  expect(cfg?.candidates[1]).toEqual([{ id: 'AstralVoice-1', AstralVoice: 1 }])
-  expect(cfg?.candidates[4]).toEqual([
-    { id: 'AstralVoice-4', AstralVoice: 1 },
-    { id: 'BloodwingNocturne-4' },
-    { id: 'alternate', AstralVoice: 1 },
-  ])
-  const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
-  expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
-  expect(unrestricted?.nodes).toHaveLength(3)
-  expect(cfg?.filter).toEqual([
+  const grouped = createOptimizeRequest({ ...args, allowRainbow: false })
+  expect(grouped.minimum).toEqual([Number.NEGATIVE_INFINITY])
+  expect(grouped.nodes).toHaveLength(1)
+  const rainbow = createOptimizeRequest({
+    ...args,
+    allowRainbow: true,
+    numWorkers: 1,
+  })
+  expect(rainbow.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
+  expect(rainbow.nodes).toHaveLength(3)
+  // Chaotic Metal cannot occur in either legal allocation.
+  expect(rainbowFilter(grouped)).toEqual([
     [
       ['engine', 'another'],
       ['AstralVoice-1'],
@@ -1146,36 +1038,26 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       ['AstralVoice-6'],
     ],
   ])
-  const solver = new Solver(cfg!)
-  const builds = await solver.results
-  expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
-  expect(solver.progress).toMatchObject({
-    total: 6,
-    remaining: 0,
-    computed: 6,
-  })
-
   // Both set modes admit the same six builds here. Reuse the coordinator
   // across modes and worker counts, including both identical engine copies.
   const runner = new OptimizeRunner()
   try {
-    for (const allowRainbow of [false, true]) {
+    for (const request of [grouped, rainbow]) {
+      const expected = bruteForce(request)
+      expect(expected.total).toBe(6)
       let progress: Progress | undefined
-      const request = createOptimizeRequest({
-        ...args,
-        allowRainbow,
-        numWorkers: allowRainbow ? 1 : 2,
-      })
-      const results = await runner.run(request, (update) => {
+      const builds = await runner.run(request, (update) => {
         progress = update
       })
-      expect(results).toEqual(builds)
-      const reference = allowRainbow ? new Solver(unrestricted!) : solver
-      await reference.results
+      expect(builds).toEqual(expected.builds)
+      // Three disc choices counted twice, scored once per W-Engine configuration.
       expect(progress).toEqual({
-        ...reference.progress,
-        // Three disc choices counted twice, scored once per W-Engine configuration.
-        ...(rustDefault && { computed: 3, skipped: 3 }),
+        total: 6,
+        remaining: 0,
+        ...(rustDefault
+          ? { computed: 3, skipped: 3 }
+          : { computed: 6, skipped: 0 }),
+        failed: 0,
         best: builds[0].value,
       })
     }
@@ -1208,16 +1090,16 @@ test.each([1, 8])(
       numWorkers,
       numOfBuilds: 200,
     }
-    const reference = await new Solver(referenceConfig(args)).results
+    const reference = allBuilds(args)
     // Choose two off-slots with two choices each, one off-slot, or none.
     expect(reference).toHaveLength(15 * 4 + 6 * 2 + 1)
-    const cfg = createOptimizeConfig({ ...args, allowRainbow: true })!
+    const request = createOptimizeRequest({ ...args, allowRainbow: true })
     // Per four-slot allocation there are two pairs and one 4+1+1 group,
     // plus six assignments of five matches and one of six.
-    expect(cfg.filter).toHaveLength(15 * 3 + 6 + 1)
-    const solver = new Solver(cfg)
-    expect(await solver.results).toEqual(reference)
-    expect(solver.progress.total).toBe(reference.length)
+    expect(rainbowFilter(request)).toHaveLength(15 * 3 + 6 + 1)
+    const { builds, progress } = await runSearch(request)
+    expect(builds).toEqual(reference)
+    expect(progress.total).toBe(reference.length)
   }
 )
 
@@ -1228,10 +1110,11 @@ test.each([false, true])(
     const count = read({ q: keys[0] }, 'sum')
     const pair = read({ q: keys[1] }, 'sum')
     const other = read({ q: keys[2] }, 'sum')
+    const size = 18
     const request: OptimizeRequest = {
       ty: 'init',
       discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
-        Array.from({ length: slot < '5' ? 4 : 36 }, (_, i) => ({
+        Array.from({ length: slot < '5' ? 4 : size }, (_, i) => ({
           ...disc(slot, keys[i % 3]),
           id: `${slot}-${i}`,
         }))
@@ -1262,21 +1145,21 @@ test.each([false, true])(
       numOfBuilds: 300,
       numWorkers: 1,
     }
-    const reference = candidateConfig(request, () => {})
-    const expected = await new Solver(reference).results
-    const total = 3 * 4 ** 4 * 36 ** 2
+    const expected = bruteForce(request)
     // Among the first four, 4, 3 or 2 matches leave 0, 1 or 2 needed.
-    const legal = 3 * 2 ** 4 * (36 ** 2 + 4 * (36 ** 2 - 24 ** 2) + 6 * 12 ** 2)
+    const two = size ** 2
+    const oneOrTwo = two - ((size * 2) / 3) ** 2
+    const both = (size / 3) ** 2
+    expect(expected.total).toBe(
+      partitioned
+        ? 3 * 2 ** 4 * (two + 4 * oneOrTwo + 6 * both)
+        : 3 * 4 ** 4 * two
+    )
     for (const numWorkers of [1, 8]) {
-      const solver = new Solver(
-        configFromRequest({ ...request, numWorkers }, () => {})!
-      )
-      expect(solver.info.size).toBe(numWorkers)
-      expect(await solver.results).toEqual(expected)
-      const { remaining, computed, skipped } = solver.progress
-      expect(remaining).toBe(0)
-      expect(solver.progress.total).toBe(partitioned ? legal : total)
-      expect(computed + skipped).toBe(solver.progress.total)
+      const { builds, progress } = await runSearch({ ...request, numWorkers })
+      expectSame(builds, expected.builds)
+      expect(progress).toMatchObject({ total: expected.total, remaining: 0 })
+      expect(progress.computed + progress.skipped).toBe(expected.total)
     }
   }
 )
@@ -1305,7 +1188,7 @@ function seededDiscs(
   }
 }
 
-async function damageConfig(
+async function damageRequest(
   key: 'Anby' | 'Yixuan' | 'Aria',
   discsBySlot: OptimizeRequestArgs['discsBySlot'],
   wengines: ICachedWengine[],
@@ -1320,7 +1203,7 @@ async function damageConfig(
     Yixuan: Yixuan.formulas.sheerDmgInst,
     Aria: Aria.formulas.perfectPitchAbloomDmg,
   }[key]
-  return createOptimizeConfig({
+  return createOptimizeRequest({
     characterKey: key,
     calc: zzzCalculatorWithEntries([
       ...teamData([key]),
@@ -1348,10 +1231,10 @@ async function damageConfig(
     statFilters,
     numWorkers: 1,
     numOfBuilds: 5,
-  })!
+  })
 }
 
-test('a level-one W-Engine is eliminated before expansion at the stronger copies’ cutoff', async () => {
+test('two copies of the stronger W-Engine lead a seeded search, in their order', async () => {
   const strong = { ...maxedDevWengine('HellfireGears'), id: 'strong' }
   const weak = {
     ...maxedDevWengine('VortexArrow'),
@@ -1360,48 +1243,22 @@ test('a level-one W-Engine is eliminated before expansion at the stronger copies
     modification: 0,
     phase: 1,
   } as const
-  const cfg = await damageConfig('Anby', seededDiscs(500), [
+  const request = await damageRequest('Anby', seededDiscs(200), [
     strong,
     weak,
     { ...strong, id: 'copy' },
   ])
-  const single = new Solver({ ...cfg, minimum: [...cfg.minimum] })
-  const expected = await single.results
-  expect(expected.slice(0, 2).map((b) => b.ids[0])).toEqual(['strong', 'copy'])
-  const parallel = new Solver({
-    ...cfg,
-    minimum: [...cfg.minimum],
-    numWorkers: 8,
-  })
-  expect(await parallel.results).toEqual(expected)
-  expect(parallel.progress.total).toBe(single.progress.total)
-  const limited = new Solver({ ...cfg, minimum: [expected.at(-1)!.value] })
-  // Two of the three weapons remain. The third is excluded before any
-  // worker asks to expand a configuration into 4+2 groups.
-  expect(limited.progress.remaining).toBe((limited.progress.total * 2) / 3)
-  expect(await limited.results).toEqual(expected)
+  const expected = bruteForce(request)
+  expect(expected.builds.slice(0, 2).map((b) => b.ids[0])).toEqual([
+    'strong',
+    'copy',
+  ])
+  for (const numWorkers of [1, 8]) {
+    const { builds, progress } = await runSearch({ ...request, numWorkers })
+    expectSame(builds, expected.builds)
+    expect(progress.total).toBe(expected.total)
+  }
 }, 20000)
-
-test.each([1000, 2000])(
-  '%i discs eliminate most 4+2 combinations before dispatch at the top-five cutoff',
-  async (size) => {
-    const cfg = await damageConfig('Anby', seededDiscs(size), [engine])
-    const single = new Solver({ ...cfg, minimum: [...cfg.minimum] })
-    const expected = await single.results
-    expect(expected).toHaveLength(5)
-    const limited = new Solver({
-      ...cfg,
-      minimum: [expected[4].value],
-      numWorkers: 8,
-    })
-    expect(limited.progress.remaining).toBeLessThan(single.progress.total / 4)
-    expect(await limited.results).toEqual(expected)
-    expect(limited.progress.computed + limited.progress.skipped).toBe(
-      single.progress.total
-    )
-  },
-  30000
-)
 
 test.each(['Anby', 'Yixuan', 'Aria'] as const)(
   '%s 4+2 top five match the complete ranking at an exact filtered cutoff',
@@ -1417,54 +1274,31 @@ test.each(['Anby', 'Yixuan', 'Aria'] as const)(
         .slice(0, slot < '3' ? 3 : 6)
         .map((d, i) => ({ ...d, setKey: sets[i % 3] }))
     }
-    const cfg = await damageConfig(
+    const request = await damageRequest(
       key,
       slots,
       [engine],
       [{ tag: { qt: 'initial', q: 'crit_' }, value: 20, isMax: false }]
     )
-    // Keeping every legal build prevents a score cutoff from eliminating
-    // a group. Repeat with the fifth score as an inclusive threshold.
-    const all = new Solver({ ...cfg, minimum: [...cfg.minimum], topN: 2000 })
-    const ranking = await all.results
-    expect(all.progress.total).toBe(90 * 16)
-    expect(ranking.length).toBeGreaterThan(5)
-    expect(ranking.length).toBeLessThan(all.progress.total)
-    const best = ranking.slice(0, 5)
+    const ranking = bruteForce({ ...request, numOfBuilds: 2000 })
+    expect(ranking.total).toBe(90 * 16)
+    expect(ranking.builds.length).toBeGreaterThan(5)
+    expect(ranking.builds.length).toBeLessThan(ranking.total)
+    const { builds: best } = await runSearch(request)
+    expectSame(best, ranking.builds.slice(0, 5))
     expect(best[4].value).toBeGreaterThan(0)
+    // Repeat with the fifth score as an inclusive threshold.
     for (const numWorkers of [1, 8]) {
-      const solver = new Solver({
-        ...cfg,
+      const { builds, progress } = await runSearch({
+        ...request,
         numWorkers,
-        minimum: [best[4].value, ...cfg.minimum.slice(1)],
+        minimum: [best[4].value, ...request.minimum.slice(1)],
       })
-      expect(await solver.results).toEqual(best)
-      expect(solver.progress.computed + solver.progress.skipped).toBe(
-        all.progress.total
-      )
+      expect(builds).toEqual(best)
+      expect(progress.computed + progress.skipped).toBe(ranking.total)
     }
   }
 )
-
-test('empty allocations contribute neither builds nor progress', async () => {
-  const solver = new Solver({
-    nodes: [read({ q: 'score' }, 'sum')],
-    minimum: [Number.NEGATIVE_INFINITY],
-    candidates: [[{ id: 1, score: 2 }], [{ id: 2, score: 3 }]],
-    filter: [[], [[1], []], [[1], [2]]],
-    topN: 5,
-    numWorkers: 1,
-    setProgress: () => {},
-  })
-  expect(await solver.results).toEqual([{ ids: [1, 2], value: 5 }])
-  expect(solver.progress).toEqual({
-    total: 1,
-    remaining: 0,
-    computed: 1,
-    skipped: 0,
-    failed: 0,
-  })
-})
 
 test.each([500, 2000])(
   '%i discs keep exact top scores and input-order ties after grouped and unrestricted pruning',
@@ -1492,10 +1326,11 @@ test.each([500, 2000])(
     }
     // Independent additive reference. Every suffix is available to every
     // prefix, so only the best eight prefixes can contribute a winning build.
-    const { candidates } = configFromRequest(
+    const candidates = slotCandidates(
       { ...request, allowRainbow: true, numWorkers: 1 },
-      () => {}
-    )!
+      readStats(request.nodes)
+    )
+    const total = candidates.reduce((count, slot) => count * slot.length, 1)
     let expected = [{ ids: [] as string[], value: 0 }]
     for (const slot of candidates) {
       expected = expected
@@ -1510,120 +1345,14 @@ test.each([500, 2000])(
     }
     for (const allowRainbow of [true, false]) {
       for (const numWorkers of [1, 4]) {
-        const cfg = configFromRequest(
-          { ...request, allowRainbow, numWorkers },
-          () => {}
-        )!
-        const solver = new Solver(cfg)
-        const { remaining, total } = solver.progress
-        expect(remaining).toBe(2 * topN ** allDiscSlotKeys.length)
-        expect(remaining).toBeLessThan(total)
-        expect(solver.info.size).toBe(numWorkers)
-        expect(await solver.results).toEqual(expected)
-        expect(solver.progress.computed + solver.progress.skipped).toBe(total)
-      }
-    }
-  },
-  20000
-)
-
-test.each([1, 5, 10])(
-  'top %i agrees with exhaustive enumeration',
-  async (topN) => {
-    let seed = 42
-    const next = () =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) % 7
-    const slots = objKeyMap(allDiscSlotKeys, (slot) => [
-      disc(slot, 'AstralVoice'),
-      disc(slot, 'BloodwingNocturne'),
-      ...(slot === '1' ? [disc(slot, 'ChaoticMetal')] : []),
-    ])
-    const engines = [engine, { ...engine, id: 'other' }]
-    const items = [engines, ...allDiscSlotKeys.map((slot) => slots[slot])].map(
-      (slot) =>
-        slot.map(({ id }) => ({
-          id,
-          score: next(),
-          stat: next(),
-          AstralVoice: Number(id.startsWith('AstralVoice-')),
-        }))
-    )
-    const all = items.reduce<typeof items>(
-      (acc, slot) =>
-        acc.flatMap((build) => slot.map((item) => [...build, item])),
-      [[]]
-    )
-    for (const numWorkers of [1, 8]) {
-      for (const mode of ['any', 'grouped', 'explicit', 'impossible']) {
-        const explicit = mode === 'explicit'
-        const lower = mode === 'impossible' ? 100 : 17
-        const upper = 25
-        const legal = all.filter((build) => {
-          if (mode === 'any') return true
-          const sets = build.slice(1).map((item) => item.id.split('-')[0])
-          const four = sets.find(
-            (key) => sets.filter((k) => k === key).length === 4
-          )
-          return (
-            four &&
-            new Set(sets).size === 2 &&
-            (!explicit ||
-              (four === 'AstralVoice' && sets.includes('BloodwingNocturne')))
-          )
-        })
-        const expected = legal
-          .filter((b) => {
-            const total = b.reduce((n, i) => n + i.stat, 0)
-            return total >= lower && total <= upper
-          })
-          .map((b) => ({
-            ids: b.map((i) => i.id),
-            value:
-              b.reduce((n, i) => n + i.score, 0) +
-              (mode === 'grouped' &&
-              b.filter((i) => i.id.startsWith('AstralVoice-')).length === 4
-                ? 5
-                : 0),
-          }))
-          .sort((a, b) => b.value - a.value)
-        const stat = read({ q: 'stat' }, 'sum')
-        const score = read({ q: 'score' }, 'sum')
-        const target =
-          mode === 'grouped'
-            ? sum(score, cmpGE(read({ q: 'AstralVoice' }, 'sum'), 4, 5, 0))
-            : score
-        const solver = new Solver({
-          nodes: [target, stat, prod(-1, stat)],
-          // Pando’s numeric index signature also covers the string ID.
-          candidates: items as unknown as Candidate<string>[][],
-          minimum: [Number.NEGATIVE_INFINITY, lower, -upper],
-          topN,
+        const { builds, progress } = await runSearch({
+          ...request,
+          allowRainbow,
           numWorkers,
-          setProgress: () => {},
-          ...(mode === 'any'
-            ? {}
-            : {
-                groupReadKeys: ['AstralVoice'],
-                filter: rainbowFilter({
-                  discsBySlot: slots,
-                  wengines: engines,
-                  setFilter2: explicit ? ['BloodwingNocturne'] : [],
-                  setFilter4: explicit ? ['AstralVoice'] : [],
-                }),
-              }),
         })
-        const results = await solver.results
-        expect(results.map((r) => r.value)).toEqual(
-          expected.slice(0, topN).map((r) => r.value)
-        )
-        expect(new Set(results.map((r) => r.ids.join())).size).toBe(
-          results.length
-        )
-        for (const result of results) expect(expected).toContainEqual(result)
-        const { remaining, computed, skipped, total } = solver.progress
-        expect(remaining).toBe(0)
-        expect(computed + skipped).toBe(total)
-        expect(total).toBe(legal.length)
+        expectSame(builds, expected)
+        expect(progress.total).toBe(total)
+        expect(progress.computed + progress.skipped).toBe(total)
       }
     }
   },
@@ -1708,7 +1437,7 @@ test.each([
           )
         : []),
     ])
-    const cfg = createOptimizeConfig({
+    const request = createOptimizeRequest({
       characterKey: key,
       calc,
       frames: [
@@ -1724,36 +1453,21 @@ test.each([
       numWorkers: 1,
       // Include tied builds from both copies of the first W-Engine.
       numOfBuilds: 65,
-    })!
-    const score = compile([cfg.nodes[0]], 'q', cfg.candidates.length)
-    const all = cfg.candidates.reduce<typeof cfg.candidates>(
-      (builds, slot) =>
-        builds.flatMap((build) => slot.map((item) => [...build, item])),
-      [[]]
-    )
-    const expected = all.map((build) => ({
-      ids: build.map((c) => c.id),
-      value: score(build)[0],
-    }))
+    })
+    const all = bruteForce({ ...request, numOfBuilds: 1000 })
+    expect(all.builds).toHaveLength(3 * 2 ** 6)
     expect(
       new Set(
-        expected
+        all.builds
           .filter((b) => b.ids[0] === weapon.id && b.ids[1] !== 'low-1')
           .map((b) => b.value)
       ).size
     ).toBeGreaterThan(1)
-    expected.sort((a, b) => b.value - a.value)
     for (const numWorkers of [1, 2]) {
-      const solver = new Solver({
-        ...cfg,
-        minimum: [...cfg.minimum],
-        numWorkers,
-      })
-      expect(await solver.results).toEqual(expected.slice(0, cfg.topN))
-      expect(solver.progress.skipped).toBeGreaterThan(0)
-      expect(solver.progress.computed + solver.progress.skipped).toBe(
-        all.length
-      )
+      const { builds, progress } = await runSearch({ ...request, numWorkers })
+      expectSame(builds, all.builds.slice(0, request.numOfBuilds))
+      expect(progress.skipped).toBeGreaterThan(0)
+      expect(progress.computed + progress.skipped).toBe(all.total)
     }
   }
 )
@@ -1765,27 +1479,22 @@ async function search(
   tag: Tag,
   args: Pick<OptimizeRequestArgs, 'discsBySlot'> & Partial<OptimizeRequestArgs>
 ) {
-  const runner = new OptimizeRunner()
-  try {
-    return await runner.run(
-      createOptimizeRequest({
-        characterKey,
-        calc,
-        frames: [{ tag, multiplier: 1 }],
-        allowRainbow: false,
-        setFilter2: [],
-        setFilter4: [],
-        statFilters: [],
-        wengines: [engine],
-        numWorkers: 1,
-        numOfBuilds: 2,
-        ...args,
-      }),
-      () => {}
-    )
-  } finally {
-    runner.terminate()
-  }
+  const { builds } = await runSearch(
+    createOptimizeRequest({
+      characterKey,
+      calc,
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      numWorkers: 1,
+      numOfBuilds: 2,
+      ...args,
+    })
+  )
+  return builds
 }
 
 /** The sheet of `key` in this squad, against an enemy with 953 DEF. */

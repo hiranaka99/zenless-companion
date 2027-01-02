@@ -17,10 +17,8 @@ export type Goal = {
  * Regular limited channels, ZZZ 3.4. The per-pull soft pity curve is an
  * estimate from GGanalysis. HoYoverse publishes no such curve.
  * https://gachafans.com/zzz/guides/signal-search-and-pity
+ * https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87
  */
-export const modelSource =
-  'https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87'
-
 const rates = {
   2: { base: 0.006, soft: 74, featured: 0.5 },
   3: { base: 0.01, soft: 65, featured: 0.75 },

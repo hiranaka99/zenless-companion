@@ -1,4 +1,5 @@
 import { useDataManagerKeys } from '@zenless-companion/common/database-ui'
+import { toggleArr } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   type CharacterKey,
@@ -50,13 +51,7 @@ export function LocationFilterMultiAutocomplete({
         aria-label={name}
         getOptions={getOptions}
         picked={picked}
-        onPick={(key) =>
-          setLocations(
-            picked.includes(key)
-              ? picked.filter((other) => other !== key)
-              : [...picked, key]
-          )
-        }
+        onPick={(key) => setLocations(toggleArr(picked, key))}
         onRemoveLast={() => setLocations(picked.slice(0, -1))}
         toImg={(key) => <CharIconCircle characterKey={key} />}
         detail={(key) => (

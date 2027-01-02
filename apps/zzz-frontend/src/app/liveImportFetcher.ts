@@ -40,3 +40,12 @@ export function serverMessages(example: {
     .map((step) => step.message)
 }
 export const login = serverMessages(initial)
+/** What a status message carries while Fetcher can't tell whose account it is */
+export const unverifiable = {
+  state: 'unverifiable_account',
+  account: {
+    status: 'unverifiable',
+    reason: 'missing_account_uid',
+    message: 'Missing UID',
+  },
+}

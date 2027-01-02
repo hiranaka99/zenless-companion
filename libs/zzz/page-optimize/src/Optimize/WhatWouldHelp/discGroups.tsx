@@ -61,7 +61,6 @@ function MainStatNotes({
           i18nKey="discs.insteadOf"
           values={{ rarity, level }}
           components={{
-            strong: <strong />,
             stat: <StatDisplay statKey={mainStatKey} showPercent />,
           }}
         />

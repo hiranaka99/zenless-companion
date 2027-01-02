@@ -36,7 +36,6 @@ export function SelectionBar({
           i18nKey={hidden ? 'selection.hidden' : 'selection.count'}
           values={{ hidden }}
           count={ids.length}
-          components={{ strong: <strong /> }}
         />
       </span>
       {ids.length > 0 && (

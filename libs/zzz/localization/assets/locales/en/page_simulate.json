@@ -52,7 +52,6 @@
     "same": "The same damage as before the change, with the same rotation"
   },
   "result": {
-    "title": "Result",
     "damage": "{{damage}} damage",
     "rate": "in {{time}}, or {{dps}} per second",
     "accuracy": "A rough estimate for a well-played fight: in 36 recorded squads, four of five were within 25% of the player’s damage. Don’t rank squads that are within 25% of each other or have missing damage.",

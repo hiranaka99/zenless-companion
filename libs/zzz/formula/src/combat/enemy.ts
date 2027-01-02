@@ -792,7 +792,6 @@ export function trackEnemy(
     if (!attacksOf) return []
     const anomaly = [active, windswept].find((a) => a && atMs < a.to)
     const attacks = attacksOf(atMs, onField, anomaly?.gauge)
-    if (!attacks.length) return []
     return attacks.flatMap((attack) => {
       const { attribute, buildup, daze } = attack
       fill(attribute, attribute, atMs, buildup)

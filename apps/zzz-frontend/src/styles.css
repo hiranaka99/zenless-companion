@@ -4,7 +4,7 @@
 @source './**/*.{ts,tsx}';
 @source '../../../libs/common/{react-util,svgicons,ui}/src/**/*.{ts,tsx}';
 @source '../../../libs/game-opt/{formula-ui,sheet-ui}/src/**/*.{ts,tsx}';
-@source '../../../libs/zzz/{db-ui,disc-scanner,formula-ui,i18n,kit,page-*,svgicons,theme,ui}/src/**/*.{ts,tsx}';
+@source '../../../libs/zzz/{db-ui,disc-scanner,formula-ui,i18n,kit,page-*,svgicons,ui}/src/**/*.{ts,tsx}';
 @source not './**/*.{test,spec}.{ts,tsx}';
 @source not '../../../libs/*/*/src/**/*.{test,spec}.{ts,tsx}';
 
@@ -13,7 +13,6 @@
 /* Zenless Companion is dark only. Attribute colours show game facts and never
    mark an action. `*-deep` is for large areas behind an Agent. */
 :root {
-  --radius: 0.375rem;
   --background: #141012;
   --foreground: #eadfd8;
   --heading: #f5ece5;
@@ -97,10 +96,6 @@
   --color-rank-s: var(--rank-s);
   --color-rank-a: var(--rank-a);
   --color-rank-b: var(--rank-b);
-  --radius-sm: 0.25rem;
-  --radius-md: var(--radius);
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
 }
 
 @layer base {

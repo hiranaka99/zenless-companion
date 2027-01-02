@@ -7,7 +7,7 @@ export const DocumentGroupContext = createContext<DocumentHeading | undefined>(
 )
 
 export function HeaderDisplay({
-  header: { icon, text, additional },
+  header: { icon, text },
   children,
 }: {
   header: Header
@@ -21,11 +21,6 @@ export function HeaderDisplay({
       <Heading className="min-w-0 flex-1 font-semibold text-heading text-sm">
         {text}
       </Heading>
-      {additional && (
-        <div className="text-[0.8125rem] text-muted-foreground">
-          {additional}
-        </div>
-      )}
       {children}
     </div>
   )

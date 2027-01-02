@@ -1,28 +1,7 @@
-import {
-  type CSSProperties,
-  cloneElement,
-  type ReactElement,
-  type SVGProps,
-} from 'react'
+import { cloneElement, type ReactElement, type SVGProps } from 'react'
 
-type IconStyle = Pick<
-  CSSProperties,
-  | 'background'
-  | 'border'
-  | 'borderRadius'
-  | 'color'
-  | 'fill'
-  | 'fontSize'
-  | 'height'
-  | 'width'
->
-
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'fontSize' | 'ref'> & {
-  /** Icons are always as large as the text around them. */
-  fontSize?: 'inherit'
-  /** Plain CSS for callers from before the move to Tailwind. */
-  sx?: IconStyle
-}
+/** Icons are always as large as the text around them. */
+export type IconProps = Omit<SVGProps<SVGSVGElement>, 'fontSize' | 'ref'>
 
 type Glyph = ReactElement<SVGProps<SVGSVGElement>>
 
@@ -44,13 +23,13 @@ const inlineStyle = {
 export function createIcon(glyph: Glyph, name: string) {
   const svg =
     glyph.type === 'svg' ? glyph : <svg viewBox="0 0 24 24">{glyph}</svg>
-  function Icon({ fontSize: _, sx, style, ...props }: IconProps) {
+  function Icon({ style, ...props }: IconProps) {
     return cloneElement(svg, {
       fill: 'currentColor',
       'data-testid': `${name}Icon`,
       ...inlineProps,
       ...props,
-      style: { ...inlineStyle, ...sx, ...style },
+      style: { ...inlineStyle, ...style },
     } as SVGProps<SVGSVGElement>)
   }
   Icon.displayName = `${name}Icon`

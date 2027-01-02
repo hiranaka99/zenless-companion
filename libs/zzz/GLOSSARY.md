@@ -256,14 +256,6 @@ _Avoid_: Live Import (the connection that delivers the gear, on the website from
 One capture for **Game sync**, from Start to Stop. It belongs to the player who started it and ends when their Companion closes. A **Real Run** reads the game's traffic, a **Synthetic Run** replays built-in examples.
 _Avoid_: Search, session
 
-**Control service**:
-The Windows service that decodes game traffic during a **Run** and gives Companion the validated result. It serves one enrolled Windows account and has no right to capture traffic itself.
-_Avoid_: Backend, daemon
-
-**Capture helper**:
-The small privileged Windows service that passes the game's packets, unread, to the **Control service** while a Real Run is active.
-_Avoid_: Driver, agent
-
 ### Databases
 
 **Account data**:

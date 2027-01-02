@@ -1,9 +1,5 @@
 # Pando
 
-## Usage
-
-TODO
-
 ## Tags
 
 A tag is a dictionary of tag category (key) and tag value (value) pairs.

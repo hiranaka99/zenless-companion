@@ -39,7 +39,6 @@ export interface Tag<
 export type Member<T extends Tag> = NonNullable<T['member']>
 export type Sheet<T extends Tag> = NonNullable<T['sheet']>
 export type Src<T extends Tag> = NonNullable<T['src']>
-export type Dst<T extends Tag> = NonNullable<T['dst']>
 
 export type TagMapNodeEntry<Tag_ extends Tag> = TagMapEntry<
   AnyNode | ReRead,

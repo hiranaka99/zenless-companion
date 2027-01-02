@@ -20,6 +20,7 @@ import {
   login,
   serverMessages,
   stubFetcher,
+  unverifiable,
 } from './liveImportFetcher'
 
 beforeEach(stubFetcher)
@@ -428,12 +429,7 @@ it('requires a new login after an unverifiable real capture', () => {
   stream.emit(
     {
       ...initial.steps.at(-3)!.message,
-      state: 'unverifiable_account',
-      account: {
-        status: 'unverifiable',
-        reason: 'missing_account_uid',
-        message: 'Missing UID',
-      },
+      ...unverifiable,
     },
     ...login.slice(-2)
   )
@@ -456,12 +452,7 @@ it('requires a new login for synthetic gaps and unverifiable captures', () => {
     ready,
     {
       ...initial.steps.at(-3)!.message,
-      state: 'unverifiable_account',
-      account: {
-        status: 'unverifiable',
-        reason: 'missing_account_uid',
-        message: 'Missing UID',
-      },
+      ...unverifiable,
     },
     ready,
     snapshot
@@ -658,12 +649,7 @@ it('retains the login requirement after reconnect until a new capture, even if t
   reconnected.emit(
     {
       ...change.steps[0].message,
-      state: 'unverifiable_account',
-      account: {
-        status: 'unverifiable',
-        reason: 'missing_account_uid',
-        message: 'Missing UID',
-      },
+      ...unverifiable,
     },
     ...changed
   )

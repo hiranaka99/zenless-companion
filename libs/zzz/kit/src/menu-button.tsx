@@ -50,8 +50,8 @@ export function MenuButton<Value extends string | number>({
     queueMicrotask(() => next?.focus())
     // Only once the menu is placed does it have a height to scroll in.
     requestAnimationFrame(() => {
-      next?.scrollIntoView?.({ block: 'nearest' })
-      items[current]?.scrollIntoView?.({ block: 'nearest' })
+      next?.scrollIntoView({ block: 'nearest' })
+      items[current]?.scrollIntoView({ block: 'nearest' })
     })
   }
 

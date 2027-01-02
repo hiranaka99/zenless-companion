@@ -17,9 +17,8 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
 } from '../util'
-import { inferDamageType, skillHitBases } from './util'
+import { inferDamageType, listHitBonus, skillHitBases } from './util'
 import { ifTeaParty } from './velinaTeaParty'
 
 // One locked Tint per Cyclone. Velina deals the Lumen hit herself.
@@ -79,19 +78,13 @@ const daze = ifTeaParty(
 )
 const buildup = ifTeaParty(percent(dm.ability.sweepingBuildup_))
 export const sweepingBuffs = [
-  ...registerBuff(
+  ...listHitBonus(
     'ability_sweeping_dazeInc_',
-    ownBuff.combat.dazeInc_.add(daze),
-    'infer',
-    false,
-    false
+    ownBuff.combat.dazeInc_.add(daze)
   ),
-  ...registerBuff(
+  ...listHitBonus(
     'ability_sweeping_anomBuildup_',
-    ownBuff.combat.anomBuildup_.add(buildup),
-    'infer',
-    false,
-    false
+    ownBuff.combat.anomBuildup_.add(buildup)
   ),
   ...namedEntries(
     'ability_sweeping_dazeInc_',

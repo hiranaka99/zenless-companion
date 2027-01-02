@@ -205,7 +205,7 @@ function AgentCaption({
     level < maxLevel && t('agent.level', { level }),
     t('agent.mindscape', { mindscape }),
     !hasWengine && t('agent.noWengine'),
-    !complete && discs < 6 && t('agent.discs', { count: discs }),
+    discs < 6 && t('agent.discs', { count: discs }),
     complete && isLastUsed && t('agent.lastUsed'),
   ]
   return (

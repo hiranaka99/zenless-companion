@@ -1,4 +1,4 @@
-type Period = { atMs: number; endMs: number }
+import type { Period } from '@zenless-companion/zzz/simulation'
 
 const length = ({ atMs, endMs }: Period) => Math.max(0, endMs - atMs)
 

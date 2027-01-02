@@ -1,5 +1,5 @@
+import { fetchCurrentPeriods } from '@zenless-companion/zzz/db-ui'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fetchCurrentPeriods } from './currentPeriods'
 
 const host = 'https://static.nanoka.cc'
 

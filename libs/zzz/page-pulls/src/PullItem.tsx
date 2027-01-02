@@ -36,9 +36,7 @@ function itemImage(item: PullItem) {
     case 'wengine':
       return wengineThumbnail(item.key)
     case 'bangboo':
-      return item.key
-        ? bangbooAsset(item.key, 'icon')
-        : otherBangbooIcon(item.id)
+      return item.key ? bangbooAsset(item.key) : otherBangbooIcon(item.id)
     case 'unknown':
       return undefined
   }

@@ -7,6 +7,7 @@ import {
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
+import { sameData } from '../DataEntries/OptimizationGoalsEntry'
 import { discStatsChanged } from '../DataManagers/DiscDataManager'
 import { discGroup, sameGroup, statMask } from '../DataManagers/discMatching'
 import { wengineStatsChanged } from '../DataManagers/WengineDataManager'
@@ -467,18 +468,6 @@ function upsert(
   return ids
 }
 
-// The client supplies immutable snapshots, so this is a reference comparison.
-// For mutable callers, compare the two parsed values to catch in-place edits.
-function sameData(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
-  const keys = Object.keys(a)
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => sameData(Reflect.get(a, key), Reflect.get(b, key)))
-  )
-}
-
 export class Reconciliation {
   constructor(
     private db: ZzzDatabase,
@@ -539,6 +528,8 @@ export class Reconciliation {
     this.pending = {
       review,
       resolve: automatic ? undefined : resolve,
+      // The client supplies immutable snapshots, so `source` is compared by
+      // reference. For mutable callers, sameData catches in-place edits.
       current: (source, next) =>
         source === input &&
         db.storage === storage &&

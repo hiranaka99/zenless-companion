@@ -1,11 +1,4 @@
-import {
-  constant,
-  max,
-  min,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
+import { max, min, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
 import dm from '@zenless-companion/zzz/stats/wengine/BloodmarrowCoffer'
 import { own, ownBuff, percent } from '../../util'
@@ -26,7 +19,7 @@ const sheet = registerWengine(
           percent(subscript(phase, dm.max_dmg_)),
           prod(
             max(0, sum(own.final.crit_, percent(-dm.crit_threshold))),
-            constant(100),
+            100,
             percent(subscript(phase, dm.dmg_))
           )
         )

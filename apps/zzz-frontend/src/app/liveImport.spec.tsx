@@ -59,8 +59,9 @@ import {
   login,
   serverMessages,
   stubFetcher,
+  unverifiable,
 } from './liveImportFetcher'
-import { slotRow } from './settingsTestUtils'
+import { rejectWrites, slotRow } from './settingsTestUtils'
 
 beforeEach(stubFetcher)
 
@@ -417,29 +418,14 @@ it('allows planning and saving on the linked slot and restores offline equipment
 
 it('applies known flags at approval and on new rows, never from an unrelated Agent delta', () => {
   const db = settingsWithDatabase()
-  const source = login.at(-1) as LiveSnapshot
-  const disc = { ...source.discs[0], lock: true, trash: false }
-  const engine = { ...source.wengines[0], lock: true }
-  const initial = { ...source, discs: [disc], wengines: [engine] }
-  const delta = {
-    protocolVersion: 1,
-    type: 'delta',
-    runId: source.runId,
-    captureSession: source.captureSession,
-    account: source.account,
-  }
+  const disc = { ...inventory.discs[0], lock: true, trash: false }
+  const engine = { ...inventory.wengines[0], lock: true }
+  const initial = { ...inventory, discs: [disc], wengines: [engine] }
   const agentChange = {
-    agents: { upsert: [{ ...source.agents[1], potential: 3 }] },
+    agents: { upsert: [{ ...inventory.agents[1], potential: 3 }] },
   }
-  const socket = Fetcher.sockets[0]
-  act(() =>
-    socket.emit(...login.slice(0, -1), initial, {
-      ...delta,
-      ...agentChange,
-      baseSeq: 1,
-      seq: 2,
-    })
-  )
+  act(() => Fetcher.sockets[0].emit(...login.slice(0, -1), initial))
+  update(agentChange)
   click('Review inventory')
   click('Link and import')
   expect(db.chars.get('Anby')?.potential).toBe(3)
@@ -448,19 +434,11 @@ it('applies known flags at approval and on new rows, never from an unrelated Age
   act(() => {
     db.discs.set(db.discs.keys[0], { lock: false, trash: true })
     db.wengines.set(db.wengines.keys[0], { lock: false })
-    socket.emit({ ...delta, ...agentChange, baseSeq: 2, seq: 3 })
   })
+  update(agentChange, 3)
   expect(db.discs.values[0]).toMatchObject({ lock: false, trash: true })
   expect(db.wengines.values[0].lock).toBe(false)
-  act(() =>
-    socket.emit({
-      ...delta,
-      baseSeq: 3,
-      seq: 4,
-      discs: { upsert: [disc] },
-      wengines: { upsert: [engine] },
-    })
-  )
+  update({ discs: { upsert: [disc] }, wengines: { upsert: [engine] } }, 4)
   expect(db.discs.values[0]).toMatchObject({ lock: true, trash: false })
   expect(db.wengines.values[0].lock).toBe(true)
 })
@@ -538,14 +516,13 @@ function doesNotKnow(names: string) {
 
 it('previews equipment-only changes, including displaced gear and unequips, before approval', () => {
   const db = activeDatabase()
-  const source = login.at(-1) as LiveSnapshot
-  for (const agent of source.agents) {
+  for (const agent of inventory.agents) {
     const local = db.chars.validate(agent)!
     db.chars.set(local.key, local)
   }
   const disc = db.discs.new(
     db.discs.validate({
-      ...source.discs[2],
+      ...inventory.discs[2],
       location: 'Nekomata',
       lock: false,
       trash: false,
@@ -553,7 +530,7 @@ it('previews equipment-only changes, including displaced gear and unequips, befo
   )
   const displaced = db.wengines.new(
     db.wengines.validate({
-      ...source.wengines[0],
+      ...inventory.wengines[0],
       location: 'Anby',
       lock: false,
     })!
@@ -647,13 +624,7 @@ it('keeps the previous account link when an inactive unlink fails to save', asyn
   approveInventory(saved)
   await saved.toExtraLocalDB()
   saved.liveImport.unlink()
-  const write = Storage.prototype.setItem
-  const writes = vi
-    .spyOn(Storage.prototype, 'setItem')
-    .mockImplementation(function (this: Storage, key, value) {
-      if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
-      write.call(this, key, value)
-    })
+  const writes = rejectWrites('zzz_extraDatabase_2', Error('Storage full'))
   await expect(saved.toExtraLocalDB()).rejects.toThrow('Storage full')
   writes.mockRestore()
   const { result } = renderHook(useDatabaseContext, {
@@ -823,12 +794,11 @@ it('can unlink an inactive slot, move the account and clear its new slot without
 
 it('can link automatically while keeping local-only gear', () => {
   const local = activeDatabase()
-  const source = login.at(-1) as LiveSnapshot
-  for (const wengine of source.wengines)
+  for (const wengine of inventory.wengines)
     local.wengines.new(local.wengines.validate({ ...wengine, lock: true })!)
   local.wengines.new(
     local.wengines.validate({
-      ...source.wengines[1],
+      ...inventory.wengines[1],
       location: '',
       lock: true,
     })!
@@ -837,7 +807,7 @@ it('can link automatically while keeping local-only gear', () => {
   click('Mirror game gear')
   click('Link and sync')
   expect(screen.getByRole('status').textContent).toContain('Live.')
-  expect(activeDatabase().wengines.size).toBe(source.wengines.length + 1)
+  expect(activeDatabase().wengines.size).toBe(inventory.wengines.length + 1)
   expect(activeDatabase().liveImport.hasBackup).toBe(false)
   act(() =>
     Fetcher.sockets[0].emit(...serverMessages(swap), ...serverMessages(upgrade))
@@ -903,11 +873,10 @@ it('lets the player retry with a newer inventory while an obsolete backup finish
 
 it('offers a pre-sync backup when mirroring a slot with extra gear', async () => {
   const local = activeDatabase()
-  const source = login.at(-1) as LiveSnapshot
   for (let i = 0; i < 8; i++)
     local.wengines.new(
       local.wengines.validate({
-        ...source.wengines[1],
+        ...inventory.wengines[1],
         location: '',
         lock: false,
       })!
@@ -921,9 +890,8 @@ it('offers a pre-sync backup when mirroring a slot with extra gear', async () =>
 
 it('distinguishes lookalikes by gear details, local ID and flags and requires one choice per copy', () => {
   const local = activeDatabase()
-  const source = login.at(-1) as LiveSnapshot
   const disc = local.discs.validate({
-    ...source.discs[0],
+    ...inventory.discs[0],
     location: '',
     lock: true,
     trash: false,
@@ -932,7 +900,7 @@ it('distinguishes lookalikes by gear details, local ID and flags and requires on
   const trash = local.discs.new({ ...disc, lock: false, trash: true })
   const engine = local.wengines.new(
     local.wengines.validate({
-      ...source.wengines[1],
+      ...inventory.wengines[1],
       location: '',
       lock: true,
     })!
@@ -1007,12 +975,7 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
     Fetcher.sockets[0].emit(
       {
         ...change.steps[0].message,
-        state: 'unverifiable_account',
-        account: {
-          status: 'unverifiable',
-          reason: 'missing_account_uid',
-          message: 'Missing UID',
-        },
+        ...unverifiable,
       },
       ...changed
     )
@@ -1032,25 +995,24 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
 it('does not resume deltas on top of a rejected snapshot with the same saved cursor', () => {
   const view = linkInventory()
   view.unmount()
-  const original = login.at(-1) as LiveSnapshot
   const before = activeDatabase().exportZOOD()
   render(page())
   act(() =>
     Fetcher.sockets[1].emit(
       ...login.slice(0, -1),
       {
-        ...original,
+        ...inventory,
         discs: [
-          { ...original.discs[0], setKey: 'UnknownSet' },
-          ...original.discs.slice(1),
+          { ...inventory.discs[0], setKey: 'UnknownSet' },
+          ...inventory.discs.slice(1),
         ],
       },
       {
         protocolVersion: 1,
         type: 'delta',
-        runId: original.runId,
-        captureSession: original.captureSession,
-        account: original.account,
+        runId: inventory.runId,
+        captureSession: inventory.captureSession,
+        account: inventory.account,
         baseSeq: 1,
         seq: 2,
         wengines: { remove: ['wengine:57'] },
@@ -1600,13 +1562,7 @@ describe('account data', () => {
 
   it('keeps syncing gear if the browser has no room for it', () => {
     linkInventory()
-    const setItem = Storage.prototype.setItem
-    const write = vi
-      .spyOn(Storage.prototype, 'setItem')
-      .mockImplementation(function (this: Storage, key, value) {
-        if (key === 'zzz_pullHistory') throw new DOMException('full')
-        setItem.call(this, key, value)
-      })
+    const write = rejectWrites('zzz_pullHistory')
     receive(full)
     act(() => Fetcher.sockets[0].emit(...serverMessages(swap)))
     expect(screen.getByRole('status').textContent).toContain('Live.')

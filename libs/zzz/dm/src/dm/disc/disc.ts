@@ -2,17 +2,14 @@ import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
 
 type DiscRawData = {
-  id: number
   Name: string
   Desc2: string
   Desc4: string
-  Icon: string
 }
 export type DiscData = {
   name: string
   desc2: string
   desc4: string
-  icon: string
 }
 
 export const getDiscIds = cached(() =>
@@ -32,7 +29,6 @@ export const getDiscsDetailedJSONData = cached(
           name: raw.Name,
           desc2: raw.Desc2,
           desc4: raw.Desc4,
-          icon: raw.Icon,
         }
         return [name, data] as const
       })

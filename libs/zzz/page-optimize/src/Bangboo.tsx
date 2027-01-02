@@ -38,7 +38,7 @@ export function BangbooSlot() {
   return (
     <div className="min-w-0 space-y-4">
       <MemberButton
-        image={bangboo && bangbooAsset(bangboo.key, 'icon')}
+        image={bangboo && bangbooAsset(bangboo.key)}
         onClick={() => setPicking(true)}
       >
         {bangboo ? <BangbooName bangbooKey={bangboo.key} /> : t('bangboo.add')}

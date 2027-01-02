@@ -170,7 +170,7 @@ async function search(
   signal?.throwIfAborted()
   const { calc, target } = calculateSetup(setup)
   const frames = targetFrames(target, [], agent) ?? []
-  if (!frames?.length || target.hits.some((h) => !h.available))
+  if (!frames.length || target.hits.some((h) => !h.available))
     throw new Error(
       'Choose an available Optimize target in Companion before searching.'
     )
@@ -440,7 +440,7 @@ async function search(
           agent: row.agent,
           target: row.before.hits,
           percent: comparableGain(row.before, row.after),
-          empty: plan.empty?.[row.agent] ?? [],
+          empty: plan.empty[row.agent] ?? [],
           lostBonuses,
         }
       }),
@@ -451,11 +451,7 @@ async function search(
   const tiers = new Map<number, number>()
   verified.forEach(({ donors, value }, index) => {
     const current = tiers.get(donors.length)
-    if (
-      current === undefined ||
-      (value ?? Number.NEGATIVE_INFINITY) >
-        (verified[current].value ?? Number.NEGATIVE_INFINITY)
-    )
+    if (current === undefined || value > verified[current].value)
       tiers.set(donors.length, index)
   })
   const ranked = [...tiers.values()].sort(

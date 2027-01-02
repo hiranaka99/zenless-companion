@@ -18,6 +18,7 @@ import type { squadReplayer } from './formulas'
 import { kitResources } from './kitResources'
 import { type NotSimulated, notSimulated } from './notSimulated'
 import {
+  defaultReserve,
   type HitTable,
   type Plan,
   type PlannedVisit,
@@ -45,8 +46,6 @@ export type GenerateOptions = {
   tries?: number
   /** Another number searches in another order */
   seed?: number
-  /** Return true to stop with the best rotation so far */
-  onProgress?: (done: number, best: number) => boolean | undefined
 }
 
 export type GeneratedRotation = {
@@ -115,8 +114,7 @@ function hitTable(): HitTable & {
       const plain = base.get(idOf(owner, formula))
       if (!plain) return undefined
       const factor = boost.get(`${owner}.${name}`) ?? 1
-      const result = { ...plain, damage: plain.damage * factor }
-      return result
+      return { ...plain, damage: plain.damage * factor }
     },
     learn(ledger, isBase) {
       const sums = new Map<
@@ -233,12 +231,11 @@ const finalists = 4
  */
 export function generateRotation(
   replayer: ReturnType<typeof squadReplayer>,
-  { onProgress, ...options }: GenerateOptions
+  options: GenerateOptions
 ): GeneratedRotation {
   const search = searchRotation(replayer, options)
   let step = search.next()
-  while (!step.done)
-    step = search.next(!!onProgress?.(step.value.done, step.value.best))
+  while (!step.done) step = search.next()
   return step.value
 }
 
@@ -260,7 +257,7 @@ export function* searchRotation(
     enemy = recordedEnemy,
     tries = 45,
     seed = 1,
-  }: Omit<GenerateOptions, 'onProgress'>
+  }: GenerateOptions
 ): Generator<SearchProgress, GeneratedRotation, boolean | undefined> {
   const random = randomizer(seed)
   const pick = <T>(list: readonly T[]) =>
@@ -703,7 +700,7 @@ export function* searchRotation(
   function settle({ plan, walk }: Tried) {
     let exact: ReturnType<typeof play> | undefined
     let steps = walk
-    let reserve = rules.reserve ?? 0.02
+    let reserve = defaultReserve
     let failedAt = -1
     for (let pass = 0; pass < 12; pass++) {
       const next = play(steps)

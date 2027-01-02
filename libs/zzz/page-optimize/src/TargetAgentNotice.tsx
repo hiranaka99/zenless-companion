@@ -82,9 +82,7 @@ function TargetIssue({
         </p>
         <p>
           {t(`targetAgent.issue.${issue}`, names)}{' '}
-          {issue === 'leftSquad'
-            ? t('targetAgent.addBack', names)
-            : t(`targetAgent.fix.${issue}`, names)}
+          {t(`targetAgent.fix.${issue}`, names)}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button

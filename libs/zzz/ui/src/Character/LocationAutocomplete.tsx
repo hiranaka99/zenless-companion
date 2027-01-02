@@ -5,7 +5,6 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { cn } from 'cn'
 import {
   type ComponentPropsWithoutRef,
-  type CSSProperties,
   createContext,
   useContext,
   useMemo,
@@ -71,7 +70,6 @@ type LocationProps = {
   wengineId?: string
   disabled?: boolean
   className?: string
-  sx?: CSSProperties
   'aria-label'?: string
 }
 
@@ -99,7 +97,6 @@ function LocationInput({
   discSlotKey,
   discId,
   wengineId,
-  sx,
   ...props
 }: InputProps & {
   autoFocus?: boolean
@@ -138,7 +135,6 @@ function LocationInput({
   return (
     <AgentCombobox
       {...props}
-      style={sx}
       getOptions={getOptions}
       pickedLabel={getOption(locKey).label}
       picked={[locKey]}

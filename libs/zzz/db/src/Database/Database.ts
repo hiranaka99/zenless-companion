@@ -119,7 +119,6 @@ export class ZzzDatabase extends Database {
   discFarming: DiscFarmingEntry
   optimizationGoals: OptimizationGoalsEntry
   dbIndex: 1 | 2 | 3 | 4
-  dbVer: number
 
   keyPrefix = 'zzz'
   private orderedKeys = new Set<string>()
@@ -138,7 +137,6 @@ export class ZzzDatabase extends Database {
     if (empty) storage.setDBVersion(currentDBVersion)
     else migrateStorage(storage)
     this.dbIndex = dbIndex
-    this.dbVer = storage.getDBVersion()
     if (storage.getString(dbIndexKey) !== String(dbIndex))
       storage.setDBIndex(dbIndex)
 
@@ -366,7 +364,7 @@ export class ZzzDatabase extends Database {
     this.liveImport.saveStorage()
     this.dataManagers.forEach((dm) => dm.saveStorage())
     this.dataEntries.forEach((de) => de.saveStorage())
-    this.storage.setDBVersion(this.dbVer)
+    this.storage.setDBVersion(currentDBVersion)
     this.storage.setDBIndex(this.dbIndex)
   }
   snapshot() {

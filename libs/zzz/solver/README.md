@@ -242,21 +242,7 @@ W-Engine, no set preferences and no stat limits. `benchmarkInventory.ts` uses
 seed 42 for each inventory size. The targets are one direct hit, three direct
 hits, and those three with an Attribute Anomaly and a Disorder, each with
 its own count. In the mixed case, the enemy is not Stunned for one of the
-three. Each time is
-that of the fastest run after a warm-up. Run on an idle computer to limit
-interference from other work.
-
-Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.1, in seconds:
-
-| Discs | 1 hit | 3 hits | 3 hits, mixed | 5 hits |
-| ----: | ----: | -----: | ------------: | -----: |
-|   500 |  0.07 |   0.25 |          0.21 |   0.43 |
-| 1,000 |  0.38 |   1.63 |          1.38 |   3.55 |
-| 2,000 |  0.94 |   4.13 |          4.54 |  12.71 |
-
-Several hits take longer because their sum has looser bounds, so more builds
-have to be computed: at 2,000 discs about 0.5, 2.1 and 5.6 million of 18.9
-billion.
+three. Compare the fastest run of each case, measured on an idle computer.
 
 ### Gear for a teammate's target (#755)
 
@@ -267,16 +253,3 @@ Soukaku's buffs are on.
 ```sh
 node tmp/solver-search.mjs 2 500,1000,2000 support
 ```
-
-Same computer and Node version, in seconds. Each is the fastest of four runs, in
-two processes. Other work kept the CPU 60 to 90% busy, so compare the columns
-rather than the times:
-
-| Discs | 1 hit | With second stat | 3 hits | With second stat |
-| ----: | ----: | ---------------: | -----: | ---------------: |
-|   500 |  0.03 |             0.05 |   0.04 |             0.06 |
-| 1,000 |  0.14 |             0.32 |   0.20 |             0.31 |
-| 2,000 |  1.43 |             2.02 |   1.88 |             2.80 |
-
-The second search computes few builds of its own, at 2,000 discs 0.4 of 43.9
-million. The best hit was the same with and without it.

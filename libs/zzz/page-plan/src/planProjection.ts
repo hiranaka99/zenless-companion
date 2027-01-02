@@ -108,8 +108,6 @@ export function projectPlan(goal: OptimizationGoal, inputs: CalculatorInputs) {
     }
   )
   return {
-    inputs,
-    target,
     value,
     violations,
     gap: Math.max(0, minimum - value),

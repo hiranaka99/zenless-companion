@@ -10,7 +10,7 @@ const targets = {
   lint: {
     command: 'biome lint --diagnostic-level=warn {projectRoot}',
     cache: true,
-    inputs: [...inputs, '{workspaceRoot}/plugin/biome/*.grit'],
+    inputs,
   },
   format: {
     command: 'biome format {projectRoot}',

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  abilityBaseName,
   formulaMetaKey,
   isAbilityDim,
   parseAbilityHitFromName,
@@ -27,12 +26,6 @@ describe('formulaMetaKey', () => {
     expect(formulaMetaKey('anomalyDmgInst', 'anomalyDmg')).toBe(
       'anomalyDmgInst'
     )
-  })
-})
-
-describe('abilityBaseName', () => {
-  it('strips colon suffix from meta keys', () => {
-    expect(abilityBaseName('BasicAttack_0:standardDmg')).toBe('BasicAttack_0')
   })
 })
 

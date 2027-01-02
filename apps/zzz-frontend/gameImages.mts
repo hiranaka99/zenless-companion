@@ -25,7 +25,6 @@ function displayHeight(id: string) {
     return 80
   if (id.includes('/common/item/') || id.includes('/common/bangboo/')) return 64
   if (id.includes('/common/material/')) return 48
-  if (id.endsWith('/common/drive.png')) return 129 * 1.96
   if (id.endsWith('/full-sc.png')) return 300
   if (id.endsWith('/card-sc.png')) return 400
   if (id.includes('/teamIcons/')) return 40

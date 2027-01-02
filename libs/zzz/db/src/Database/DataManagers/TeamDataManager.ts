@@ -1,7 +1,6 @@
 import {
   zodBoolean,
   zodClampedNumber,
-  zodEnum,
   zodEnumWithDefault,
   zodReadableRows,
 } from '@zenless-companion/common/database'
@@ -44,8 +43,8 @@ import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 import type { OptConfig } from './OptConfigDataManager'
 
-export type critModeKey = 'avg' | 'crit' | 'nonCrit' | 'doubleCrit'
 export const critModeKeys = ['avg', 'crit', 'nonCrit', 'doubleCrit'] as const
+export type critModeKey = (typeof critModeKeys)[number]
 
 export type { FormulaRef, SpecificDmgTypeKey }
 
@@ -107,8 +106,6 @@ export const enemyStatKeys: Array<keyof typeof enemy.common> = [
   'dazeRed_',
 ] as const
 
-export type EnemyStatKey = (typeof enemyStatKeys)[number]
-
 type BonusStatDamageType = Exclude<DamageType, 'elemental' | 'aftershock'>
 export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'basic',
@@ -165,8 +162,8 @@ const statAttribute = optionalStatKey(allAttributeKeys)
 
 const bonusStatTagSchema = z
   .object({
-    q: zodEnum(bonusStatKeys),
-    qt: zodEnum(bonusStatQtKeys),
+    q: z.enum(bonusStatKeys),
+    qt: z.enum(bonusStatQtKeys),
     attribute: statAttribute,
     damageType1: optionalStatKey(bonusStatDamageTypes),
     damageType2: optionalStatKey(['aftershock', 'abloom']),
@@ -193,7 +190,7 @@ const bonusStatSchema = z.object({
 const enemyStatSchema = z.object({
   tag: z
     .object({
-      q: zodEnum(enemyStatKeys),
+      q: z.enum(enemyStatKeys),
       attribute: statAttribute,
     })
     .transform(({ q, attribute }) => ({ q, ...(attribute && { attribute }) })),
@@ -298,7 +295,7 @@ const bangbooLevel = (key: BangbooLevelKey) => {
 }
 
 const bangbooSchema = z.object({
-  key: zodEnum(allBangbooKeys),
+  key: z.enum(allBangbooKeys),
   level: bangbooLevel('level'),
   activeSkill: bangbooLevel('activeSkill'),
   additionalAbility: bangbooLevel('additionalAbility'),

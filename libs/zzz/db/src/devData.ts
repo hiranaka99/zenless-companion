@@ -32,21 +32,19 @@ function shuffle<T>(items: readonly T[]): T[] {
 }
 
 function randomSubstats(
-  mainStatKey: string,
-  rarity: DiscRarityKey,
-  level: number
+  mainStatKey: string
 ): { key: DiscSubStatKey; upgrades: number }[] {
-  const { low, high } = discSubstatRollData[rarity]
-  const totalUpgrades =
-    low + Math.floor(level / 3) + (Math.random() < 0.5 ? 0 : 1)
-  const cappedTotal = Math.min(totalUpgrades, high + Math.floor(level / 3))
+  // An S-rank disc starts with three or four substats.
+  const { low } = discSubstatRollData[DEV_DISC_RARITY]
+  const total =
+    low + Math.floor(DEV_DISC_LEVEL / 3) + (Math.random() < 0.5 ? 0 : 1)
 
   const substatKeys = shuffle(
     allDiscSubStatKeys.filter((key) => key !== mainStatKey)
   ).slice(0, 4)
 
   const upgrades = [1, 1, 1, 1]
-  let remaining = cappedTotal - 4
+  let remaining = total - 4
   while (remaining > 0) {
     const i = Math.floor(Math.random() * upgrades.length)
     if (upgrades[i] < 6) {
@@ -71,7 +69,7 @@ export function randomDevDisc(slotKey?: DiscSlotKey): IDisc {
     level: DEV_DISC_LEVEL,
     rarity: DEV_DISC_RARITY,
     mainStatKey,
-    substats: randomSubstats(mainStatKey, DEV_DISC_RARITY, DEV_DISC_LEVEL),
+    substats: randomSubstats(mainStatKey),
     location: '',
     lock: false,
     trash: false,
@@ -99,8 +97,8 @@ export function addDevData(database: ZzzDatabase): {
   let wenginesAdded = 0
   database.dbMeta.batchEdits(() => {
     for (let i = 0; i < DEV_DISC_COUNT; i++) {
-      const id = database.discs.new(randomDevDisc())
-      if (database.discs.get(id)) discsAdded++
+      database.discs.new(randomDevDisc())
+      discsAdded++
     }
 
     // Keep the stats lookup out of database module initialization.

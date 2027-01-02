@@ -8,7 +8,7 @@ import type {
   StatKey,
 } from '@zenless-companion/zzz/consts'
 
-export const attributeMap: Record<number, AttributeKey> = {
+export const attributeMap: Record<string, AttributeKey> = {
   200: 'physical',
   201: 'fire',
   202: 'ice',
@@ -16,8 +16,8 @@ export const attributeMap: Record<number, AttributeKey> = {
   205: 'ether',
   204: 'wind',
   300: 'lumiflux',
-} as const
-export const specialtyMap: Record<number, SpecialtyKey> = {
+}
+export const specialtyMap: Record<string, SpecialtyKey> = {
   1: 'attack',
   2: 'stun',
   3: 'anomaly',
@@ -25,8 +25,8 @@ export const specialtyMap: Record<number, SpecialtyKey> = {
   5: 'defense',
   6: 'rupture',
   7: 'armorer',
-} as const
-export const factionMap: Record<number, FactionKey> = {
+}
+export const factionMap: Record<string, FactionKey> = {
   0: 'RandomPlay',
   1: 'CunningHares',
   2: 'VictoriaHousekeepingCo',
@@ -50,7 +50,7 @@ export const factionMap: Record<number, FactionKey> = {
 export const characterRarityMap: Record<number, CharacterRarityKey> = {
   3: 'A',
   4: 'S',
-} as const
+}
 
 export const coreStatMap: Record<string, StatKey> = {
   'Base ATK': 'atk',
@@ -63,7 +63,7 @@ export const coreStatMap: Record<string, StatKey> = {
   'Anomaly Mastery': 'anomMas',
   'PEN Ratio': 'pen_',
   HP: 'hp',
-} as const
+}
 
 /** The game's property IDs of the main stats in disc slots 4 to 6. */
 export const discMainStatIdMap: Record<number, DiscMainStatKey> = {
@@ -83,7 +83,7 @@ export const discMainStatIdMap: Record<number, DiscMainStatKey> = {
   31803: 'electric_dmg_',
   31903: 'ether_dmg_',
   32303: 'wind_dmg_',
-} as const
+}
 
 export type HakushinSkillKey =
   | 'Basic'

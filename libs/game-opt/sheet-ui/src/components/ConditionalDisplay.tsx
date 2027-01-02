@@ -151,8 +151,6 @@ function ConditionalSelector(props: ConditionalProps) {
       return <ListConditional {...props} />
     case 'num':
       return <NumConditional {...props} />
-    default:
-      return null
   }
 }
 function Badge({ children }: { children: ReactNode }) {

@@ -52,7 +52,6 @@ export function LevelSelect({
   milestone: MilestoneKey
   setBoth: (action: { level?: number; milestone?: MilestoneKey }) => void
   draft?: LevelDraft
-  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
   const id = useId()

@@ -78,8 +78,7 @@ import {
 import { remielleDirectDmg } from './remielleFlux'
 import { catsGaze } from './sunnaCatsGaze'
 
-type AbilityScalingType = SkillKey
-type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
+type MappedStats = Record<SkillKey, Record<string, SkillParam[]>>
 type HitRow = {
   row: SkillParam
   name: string
@@ -190,7 +189,7 @@ export function atSkillLevel(
 function skillDmgMult(
   base: NumNode,
   growth: NumNode,
-  abilityScalingType: AbilityScalingType
+  abilityScalingType: SkillKey
 ): NumNode {
   return hitDmgMult(
     sum(
@@ -219,7 +218,7 @@ export function partShare(
   row: SkillParam,
   part: number,
   stat: keyof typeof partFields,
-  abilityScalingType: AbilityScalingType
+  abilityScalingType: SkillKey
 ): NumNode {
   // `parts` only splits the Lv. 1+ version
   if (row.potential0)
@@ -244,7 +243,7 @@ export function partShare(
 export function skillHitBases(
   skillParam: SkillParam,
   stat: Stat | Read,
-  abilityScalingType: AbilityScalingType
+  abilityScalingType: SkillKey
 ) {
   const { potential0 } = skillParam
   const value = (
@@ -291,7 +290,7 @@ export function dmgDazeAndAnom(
   name: string,
   dmgTag: DmgTag,
   stat: Stat | Read,
-  abilityScalingType: AbilityScalingType,
+  abilityScalingType: SkillKey,
   arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries[] {
@@ -758,7 +757,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
   const { char } = own
   const { promotion, lvl, core } = char
   // The "add" only applies to currLvl - 1, since "base" is stat at lvl 1
-  const readLvl = sum(constant(-1), lvl)
+  const readLvl = sum(-1, lvl)
   // Convert {stat: value}[] to {stat: value[]}
   type CoreStatKey = keyof (typeof data_gen.coreStats)[number]
   const coreStats = data_gen.coreStats.reduce(

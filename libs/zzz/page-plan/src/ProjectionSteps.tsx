@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { coreLetter } from './Goals'
-import { useNumberFormat } from './names'
+import { useRange } from './names'
 import { ProjectionContext } from './ProjectionContext'
 import { planFarming, planSteps, type StepKey } from './planSteps'
 import type { PlanView } from './usePlans'
@@ -17,7 +17,7 @@ export function ProjectionSteps({
 }) {
   const { stock, openStep, claims } = useContext(ProjectionContext)!
   const { t } = useTranslation('page_plan')
-  const number = useNumberFormat()
+  const range = useRange()
   const { plan, character, wengine } = view
   const [params] = useSearchParams()
   const linked = params.get('goal') === plan.agent && params.get('step')
@@ -73,17 +73,7 @@ export function ProjectionSteps({
       {stock && !blocked && (
         <div className="flex flex-wrap gap-x-3 text-muted-foreground">
           {battery.max > 0 && (
-            <span>
-              {t('projection.estimate', {
-                amount:
-                  battery.min === battery.max
-                    ? number(battery.max)
-                    : t('farming.range', {
-                        min: number(battery.min),
-                        max: number(battery.max),
-                      }),
-              })}
-            </span>
+            <span>{t('projection.estimate', { amount: range(battery) })}</span>
           )}
           {fights > 0 && (
             <span>

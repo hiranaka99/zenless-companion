@@ -80,7 +80,7 @@ describe('channelHistories', () => {
     ])
     expect(history.sRanks.at(-1)?.pull.itemId).toBe(LYCAON)
     expect(history.sinceS).toBe(12)
-    expect(history.average).toEqual({ pulls: 75, sRanks: 2 })
+    expect(history.average).toBe(75)
   })
 
   test('has no average without an exact count', () => {
@@ -130,7 +130,7 @@ describe('channelHistories', () => {
       { type: 'unknown' },
       { type: 'atLeast', count: 1 },
     ])
-    expect(history.average).toEqual({ pulls: 60, sRanks: 1 })
+    expect(history.average).toBe(60)
   })
 
   test('allows as many pulls as the guarantee of the channel', () => {

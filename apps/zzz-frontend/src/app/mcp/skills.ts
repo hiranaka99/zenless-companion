@@ -7,7 +7,6 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
-  abilityBaseName,
   effectiveConditionals,
   type FormulaRef,
   getConditional,
@@ -96,9 +95,7 @@ export function hitName(ref: FormulaRef) {
   const bundle = i18n.getResourceBundle('en', `char_${ref.sheet}_gen`) as
     | SkillText
     | undefined
-  const { abilityKey, hitIndex } = parseAbilityHitFromName(
-    abilityBaseName(ref.name)
-  )
+  const { abilityKey, hitIndex } = parseAbilityHitFromName(ref.name)
   for (const key of allSkillKeys) {
     const row = bundle?.[key]?.[abilityKey]
     if (row?.name) {

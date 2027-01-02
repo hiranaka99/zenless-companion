@@ -69,11 +69,11 @@ export function readSquadSetup(
           ),
         },
         // The squad decides on the Bangboo, and Optimize on its settings.
-        bangboo: bangboo && {
-          ...(squad.bangboo?.key === bangboo
+        bangboo:
+          bangboo &&
+          (squad.bangboo?.key === bangboo
             ? squad.bangboo
             : { key: bangboo, ...bangbooMaxLevels, conditionals: [] }),
-        },
       },
     },
   }

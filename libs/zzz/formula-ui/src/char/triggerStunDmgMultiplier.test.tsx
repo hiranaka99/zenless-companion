@@ -15,11 +15,9 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { Read } from '@zenless-companion/zzz/formula'
 import * as validation from '@zenless-companion/zzz/formula/validation'
-import { i18n } from '@zenless-companion/zzz/i18n'
 import type { ReactNode } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
-import labels from '../../../localization/assets/locales/en/char_Trigger.json'
 import { addSourceNames, hitTag } from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
@@ -37,7 +35,6 @@ const key = 'Trigger'
 
 beforeAll(async () => {
   addSourceNames()
-  i18n.addResourceBundle('en', 'char_Trigger', labels)
   await loadTeamSheets([key, 'Yanagi'], [])
 })
 

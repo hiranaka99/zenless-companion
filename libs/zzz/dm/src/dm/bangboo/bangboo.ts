@@ -12,7 +12,6 @@ type SkillRaw = {
 type BangbooRawData = {
   Name: string
   Rarity: number
-  Icon: string
   /** A: Active Skill, B: Additional Ability, C: Chain Attack */
   Skill: Record<'A' | 'B' | 'C', SkillRaw>
 }
@@ -21,7 +20,6 @@ type SkillData = { name: string; desc: string; param: string }[]
 export type BangbooData = {
   name: string
   rarity: BangbooRarityKey
-  icon: string
 } & Record<BangbooSkillKey, SkillData>
 
 const skillLevels = ({ Level }: SkillRaw): SkillData =>
@@ -50,7 +48,6 @@ export const getBangbooDetailedJSONData = cached(
         const data: BangbooData = {
           name: raw.Name,
           rarity: bangbooRarityMap[raw.Rarity],
-          icon: raw.Icon,
           activeSkill: skillLevels(raw.Skill.A),
           additionalAbility: skillLevels(raw.Skill.B),
         }

@@ -1,3 +1,4 @@
+import { toggleArr } from '@zenless-companion/common/util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allDiscSetKeys,
@@ -8,12 +9,6 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-
-export function toggle<T>(values: T[], key: T) {
-  return values.includes(key)
-    ? values.filter((value) => value !== key)
-    : [...values, key]
-}
 
 export function SetPicker({
   sets,
@@ -58,7 +53,7 @@ export function SetPicker({
               variant="outline"
               className="h-auto min-h-9 max-w-full whitespace-normal py-1 max-md:min-h-11 pointer-coarse:min-h-11"
               aria-label={t('rules.removeSet', { set })}
-              onClick={() => onChange(toggle(sets, key))}
+              onClick={() => onChange(toggleArr(sets, key))}
             >
               <img src={discDefIcon(key)} alt="" className="size-6 shrink-0" />
               <span className="wrap-anywhere">{set}</span>

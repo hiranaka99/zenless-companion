@@ -152,7 +152,6 @@ describe('cold hydration', () => {
     const storage = createTestSandboxStorage()
     const versions = vi.spyOn(storage, 'setDBVersion')
     const db = new ZzzDatabase(2, storage)
-    expect(db.dbVer).toBe(currentDBVersion)
     expect(versions.mock.calls).toEqual([[currentDBVersion]])
     expect(new ZzzDatabase(2, storage).exportZOOD()).toEqual(db.exportZOOD())
   })

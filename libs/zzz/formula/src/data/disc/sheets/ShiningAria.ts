@@ -1,4 +1,4 @@
-import { cmpGE, constant } from '@zenless-companion/pando/engine'
+import { cmpGE } from '@zenless-companion/pando/engine'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { isStunned } from '../../common/enemy'
 import {
@@ -23,9 +23,7 @@ const sheet = registerDisc(
 
   registerBuff(
     'set4_anomProf',
-    ownBuff.combat.anomProf.add(
-      cmpGE(discCount, 4, enemyHit.ifOn(constant(36)))
-    ),
+    ownBuff.combat.anomProf.add(cmpGE(discCount, 4, enemyHit.ifOn(36))),
     showCond4Set
   ),
   registerBuff(

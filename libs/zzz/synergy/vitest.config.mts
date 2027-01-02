@@ -8,7 +8,6 @@ export default defineConfig({
     name: 'zzz-synergy',
     watch: false,
     globals: true,
-    environment: 'jsdom',
     coverage: {
       reportsDirectory: '../../../coverage/libs/zzz/synergy',
     },

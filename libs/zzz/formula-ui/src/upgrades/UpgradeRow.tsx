@@ -110,7 +110,6 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
             t={t}
             i18nKey="row.level"
             values={{ level, max: discMaxLevel[rarity] }}
-            components={{ strong: <strong /> }}
           />
         </span>
         {' · '}
@@ -159,7 +158,6 @@ function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
             max: discMaxLevel[equipped.rarity],
           }
         }
-        components={{ strong: <strong /> }}
       />
     </p>
   )

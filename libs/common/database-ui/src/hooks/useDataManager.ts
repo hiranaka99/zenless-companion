@@ -31,12 +31,6 @@ function useStore<T>(manager: Store, read: () => T) {
   )
 }
 
-export function useDataManagerEntries<T>(
-  manager: Store & { readonly entries: T }
-) {
-  return useStore(manager, () => manager.entries)
-}
-
 export function useDataManagerKeys<T>(manager: Store & { readonly keys: T }) {
   return useStore(manager, () => manager.keys)
 }

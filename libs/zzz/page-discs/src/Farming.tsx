@@ -1,5 +1,4 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { useMedia } from '@zenless-companion/common/react-util'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   allCharacterKeys,
@@ -23,7 +22,10 @@ import { recommendedMainStats } from '@zenless-companion/zzz/stats/recommended-d
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 import { DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
-import { inventoryState } from '@zenless-companion/zzz/ui/inventory-grid'
+import {
+  inventoryState,
+  useBelow,
+} from '@zenless-companion/zzz/ui/inventory-grid'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -59,7 +61,7 @@ export function Farming() {
   const { agents: watched, goals: active } = useDiscWatches()
   const { agents, hunt, requested, preview, params, partners, slot, matches } =
     useGuide(rules)
-  const phone = useMedia('(max-width: 639.95px)')
+  const phone = useBelow('sm')
   const [, setParams] = useSearchParams()
   const [drafts, setDrafts] = useRuleDrafts()
   const { key: locationKey } = useLocation()
@@ -355,7 +357,7 @@ export function Farming() {
         characterFilter={(key) => !manual.includes(key)}
         onSelect={(agent) => {
           setAdding(false)
-          if (agent) watch(agent)
+          watch(agent)
         }}
       />
       <HuntExample goals={goals} ref={hunt ? selected : undefined} />

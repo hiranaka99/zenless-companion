@@ -193,20 +193,11 @@ function FieldDisplay({ field }: { field: Field }) {
 }
 
 function TextFieldDisplay({ field }: { field: TextField }) {
-  const { title, subtitle, toFixed, fieldValue, unit } = field
+  const { title, fieldValue, unit } = field
   return (
-    <FieldRow
-      title={
-        <div>
-          <span>{title}</span>
-          {subtitle && <span> {subtitle}</span>}
-        </div>
-      }
-    >
+    <FieldRow title={<div>{title}</div>}>
       <div className="text-heading">
-        {typeof fieldValue === 'number' && toFixed !== undefined
-          ? fieldValue.toFixed(toFixed)
-          : fieldValue}
+        {fieldValue}
         {unit}
       </div>
     </FieldRow>
@@ -274,7 +265,7 @@ export function MultiTagFieldDisplay({
   const compareCalc = useContext(CompareCalcContext)?.calc
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
-  const { icon, title, subtitle, fieldRefs } = field
+  const { title, fieldRefs } = field
   const titleId = useId()
 
   const taggedCalc = useMemo(
@@ -344,13 +335,7 @@ export function MultiTagFieldDisplay({
       titleClassName={
         columns && 'basis-full @xl:flex-1 @xl:basis-0 pointer-coarse:min-h-6'
       }
-      title={
-        <>
-          {icon}
-          {title}
-          {subtitle}
-        </>
-      }
+      title={title}
     >
       <div
         className={
@@ -450,7 +435,7 @@ export function TagFieldDisplay({
 
   if (!calc || !valueCalcRes) return null
 
-  const { icon, title, subtitle, unit: unitOverride } = field
+  const { title, subtitle, unit: unitOverride } = field
 
   const calcValue = valueCalcRes.val
   if (!calcValue && !compareCalcValue) {
@@ -487,7 +472,6 @@ export function TagFieldDisplay({
       titleId={titleId}
       title={
         <>
-          {icon}
           {source?.title ?? title}
           {subtitle}
         </>

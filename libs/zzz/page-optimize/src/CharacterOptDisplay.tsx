@@ -21,7 +21,6 @@ import {
   type ReactNode,
   type RefObject,
   Suspense,
-  useCallback,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -71,7 +70,6 @@ export function CharacterOptDisplay({
 }) {
   const { key } = useCharacterContext()!
   const [edited, setEdited] = useState<CharacterKey>()
-  const editAgent = useCallback(() => setEdited(key), [key])
   const setupShown = wide || tab === 'setup'
   const resultsShown = wide || tab === 'optimize'
   const content = (
@@ -91,7 +89,7 @@ export function CharacterOptDisplay({
             data-opt-settings=""
             className="contents lg:-mr-[1.125rem] lg:-ml-2 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pl-2 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]"
           >
-            <AgentHead onEdit={editAgent} />
+            <AgentHead onEdit={() => setEdited(key)} />
             <div className="border-t">
               <OptTargetRow targetRef={targetRef} />
               <TrackGoal />
@@ -179,7 +177,7 @@ function VisitedPanel({
               )
                 return
               // Native focus scrolling does not account for the sticky tabs or search bar.
-              node.scrollIntoView?.({ block: 'nearest' })
+              node.scrollIntoView({ block: 'nearest' })
             }
           : undefined
       }

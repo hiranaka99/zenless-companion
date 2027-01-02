@@ -77,12 +77,7 @@ export function UpgradeBasis({
             {' · '}
           </>
         )}
-        <Trans
-          t={t}
-          i18nKey="basis.def"
-          values={{ value: team.enemyDef }}
-          components={{ strong: <strong /> }}
-        />
+        <Trans t={t} i18nKey="basis.def" values={{ value: team.enemyDef }} />
         {' · '}
         {stunned ? (
           <Trans
@@ -95,7 +90,6 @@ export function UpgradeBasis({
               stunned,
               total: hits.length,
             }}
-            components={{ strong: <strong /> }}
           />
         ) : (
           t('basis.notStunned')

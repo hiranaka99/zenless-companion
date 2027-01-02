@@ -29,7 +29,11 @@ import {
   registerBuff,
   registerBuffFormula,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  entriesForChar,
+  listHitBonus,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 import { velinaAbloom } from '../velinaAbloom'
 import { condensedHits, convertedHit, sweepingBuffs } from '../velinaCyclone'
 import {
@@ -58,7 +62,6 @@ const steps = prod(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_Talent_03.json#L16-L39
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1720-L1723
 const m4Atk = cmpGE(own.char.mindscape, 4, percent(dm.m4.atk_))
-const m4Unlocked = cmpGE(own.char.mindscape, 4, 'infer', '')
 const currentAtk = active['exSpecialAtk'].ifOn(m4Atk)
 
 // 3.4 runs A/B: Hormone Punk expired before Windswept, but its share of
@@ -119,20 +122,8 @@ const sheet = register(
     )
   ),
   // Display the two windows independently without applying either twice.
-  registerBuff(
-    'm4_atk_',
-    ownBuff.combat.atk_.add(currentAtk),
-    m4Unlocked,
-    false,
-    false
-  ),
-  registerBuff(
-    'm4_buildup_atk_',
-    ownBuff.combat.atk_.add(buildupAtk),
-    m4Unlocked,
-    false,
-    false
-  ),
+  listHitBonus('m4_atk_', ownBuff.combat.atk_.add(currentAtk), 4),
+  listHitBonus('m4_buildup_atk_', ownBuff.combat.atk_.add(buildupAtk), 4),
 
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_Talent_04.json
   registerBuff(

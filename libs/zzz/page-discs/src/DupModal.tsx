@@ -4,7 +4,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
-import { joinLabels } from '@zenless-companion/zzz/ui/components'
+import { GearDialog, joinLabels } from '@zenless-companion/zzz/ui/components'
 import {
   DiscRowActions,
   DiscRowFace,
@@ -22,7 +22,6 @@ import {
 import { cn } from 'cn'
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DiscListModal } from './DiscListModal'
 
 export function DupModal({
   setDiscToEdit,
@@ -33,13 +32,9 @@ export function DupModal({
 }) {
   const { t } = useTranslation('disc')
   return (
-    <DiscListModal
-      title={t('showDupes')}
-      onClose={onHide}
-      className="sm:max-w-3xl"
-    >
+    <GearDialog title={t('showDupes')} onClose={onHide}>
       <DupContent setDiscToEdit={setDiscToEdit} />
-    </DiscListModal>
+    </GearDialog>
   )
 }
 

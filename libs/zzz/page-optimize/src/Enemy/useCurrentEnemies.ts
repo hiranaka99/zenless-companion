@@ -1,13 +1,12 @@
-import { useEnemies } from '@zenless-companion/zzz/db-ui'
-import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
 import {
-  type EndgameMode,
-  endgameModes,
   type FightBuff,
   type Period,
   useCurrentPeriods,
-} from './currentPeriods'
+  useEnemies,
+} from '@zenless-companion/zzz/db-ui'
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { EnemyOption, EnemySection, UnknownEnemy } from './EnemyOption'
 
 type Enemies = NonNullable<ReturnType<typeof useEnemies>['enemies']>

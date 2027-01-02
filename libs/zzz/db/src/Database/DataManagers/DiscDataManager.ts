@@ -295,13 +295,6 @@ export class DiscDataManager extends EquipmentDataManager<
     duplicated: ICachedDisc[]
     upgraded: ICachedDisc[]
   } {
-    // The editor can start matching before a level or substats are entered.
-    if (editorDisc.level === undefined || editorDisc.substats === undefined)
-      editorDisc = {
-        ...editorDisc,
-        level: editorDisc.level ?? 0,
-        substats: editorDisc.substats ?? [],
-      }
     const bucket = this.buckets.get(discGroup(editorDisc))
     return bucket
       ? this.groupMatches(editorDisc, bucket)

@@ -6,6 +6,6 @@ export function focusSquad(id: string) {
   heading.focus({ preventScroll: true })
   const { top, bottom } = heading.getBoundingClientRect()
   if (top < 80 || bottom > window.innerHeight * 0.6)
-    heading.scrollIntoView?.({ block: 'start' })
+    heading.scrollIntoView({ block: 'start' })
   return true
 }

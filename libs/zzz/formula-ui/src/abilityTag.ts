@@ -1,6 +1,5 @@
 import type { SkillKey } from '@zenless-companion/zzz/consts'
 import {
-  abilityBaseName,
   parseAbilityHitFromName,
   skillFromSkillType,
   type Tag,
@@ -18,9 +17,7 @@ export function parseAbilityFromTag(
   const skill = skillFromSkillType(tag.skillType1)
   if (!skill || !tag.name) return undefined
 
-  const { abilityKey, hitIndex } = parseAbilityHitFromName(
-    abilityBaseName(tag.name)
-  )
+  const { abilityKey, hitIndex } = parseAbilityHitFromName(tag.name)
   if (!/^[A-Z]/.test(abilityKey)) return undefined
   return { skill, abilityKey, hitIndex }
 }

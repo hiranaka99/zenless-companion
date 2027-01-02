@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   useDataEntryBase,
-  useDataManagerEntries,
   useDataManagerKeys,
   useDataManagerSize,
   useDataManagerValues,
@@ -20,7 +19,6 @@ it('observes complete collection snapshots after a bulk load and clear', () => {
   const { result } = renderHook(() => ({
     keys: useDataManagerKeys(wengines),
     values: useDataManagerValues(wengines),
-    entries: useDataManagerEntries(wengines),
   }))
   const snapshots: number[] = []
   wengines.followStore(() => snapshots.push(wengines.values.length))
@@ -43,8 +41,7 @@ it('observes complete collection snapshots after a bulk load and clear', () => {
   expect(loaded.keys).toEqual(['zzz_wengine_1', 'zzz_wengine_2'])
   expect(loaded.values.map((v) => v.lock)).toEqual([false, true])
   act(() => wengines.clear())
-  expect(result.current).toEqual({ keys: [], values: [], entries: [] })
-  expect(loaded.entries).toHaveLength(2)
+  expect(result.current).toEqual({ keys: [], values: [] })
   expect(snapshots).toEqual([2, 0])
 })
 

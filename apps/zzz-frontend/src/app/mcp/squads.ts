@@ -53,7 +53,7 @@ export async function ability(
   progression: Progression
 ) {
   const ns = `char_${agent}_gen`
-  await i18n.loadNamespaces(ns).catch(() => undefined)
+  await i18n.loadNamespaces(ns)
   return {
     ...abilityGate(agent, members, progression),
     name: i18n.getResourceBundle('en', ns)?.ability?.name as string | undefined,

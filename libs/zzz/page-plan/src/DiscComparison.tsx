@@ -1,7 +1,6 @@
 import { statValueString } from '@zenless-companion/common/util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
-  type DiscSubStatKey,
   discMaxLevel,
   getDiscSubStatBaseVal,
   statKeyTextMap,
@@ -13,9 +12,6 @@ import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import { ArrowRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-
-const substatName = (key: DiscSubStatKey) =>
-  key === 'pen' ? (statKeyTextMap[key] ?? key) : shortStat(key)
 
 export function discStats(disc: IDisc) {
   return disc.substats.flatMap(({ key, upgrades }) => {
@@ -150,7 +146,7 @@ function DiscInfo({
                 key && (
                   <StatLabel key={key} statKey={key}>
                     {t('replacement.rolls', {
-                      stat: substatName(key),
+                      stat: shortStat(key),
                       rolls: upgrades,
                     })}
                   </StatLabel>

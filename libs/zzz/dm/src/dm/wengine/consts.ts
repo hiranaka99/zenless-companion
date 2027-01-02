@@ -4,7 +4,7 @@ export const wengineRarityMap: Record<number, WengineRarityKey> = {
   2: 'B',
   3: 'A',
   4: 'S',
-} as const
+}
 
 export const subStatMap = {
   Impact: 'impact_',

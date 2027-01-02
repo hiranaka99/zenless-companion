@@ -22,12 +22,12 @@ import {
   compareUpgrades,
   type Upgrade,
 } from '@zenless-companion/zzz/solver'
+import { GearDialog } from '@zenless-companion/zzz/ui/components'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { Suspense, useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { DiscListModal } from './DiscListModal'
 
 /** What the selected discs would do for each Agent. Works only while open. */
 export function UpgradesModal({
@@ -39,13 +39,17 @@ export function UpgradesModal({
 }) {
   const { t } = useTranslation('upgrades')
   return (
-    <DiscListModal title={t('title')} onClose={onHide}>
+    <GearDialog
+      title={t('title')}
+      onClose={onHide}
+      className="sm:max-w-[min(80rem,calc(100%-4rem))]"
+    >
       <div className="flex flex-col gap-3">
         <ValidatedTeams>
           <Results discIds={discIds} />
         </ValidatedTeams>
       </div>
-    </DiscListModal>
+    </GearDialog>
   )
 }
 
@@ -125,7 +129,6 @@ function Results({ discIds }: { discIds: readonly string[] }) {
             t={t}
             i18nKey="agents.progress"
             values={{ done: finished.length, total: work.length }}
-            components={{ strong: <strong /> }}
           />
         }
       />
@@ -145,12 +148,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
       )}
       {done && hidden > 0 && (
         <p className="text-muted-foreground text-sm">
-          <Trans
-            t={t}
-            i18nKey="agents.notListed"
-            count={hidden}
-            components={{ strong: <strong /> }}
-          />
+          <Trans t={t} i18nKey="agents.notListed" count={hidden} />
         </p>
       )}
     </>

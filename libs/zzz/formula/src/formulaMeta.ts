@@ -42,12 +42,6 @@ export function skillFromSkillType(
   return isSkillKey(skill) ? skill : undefined
 }
 
-/** Base ability hit name without `:standardDmg` meta suffix. */
-export function abilityBaseName(name: string | null | undefined): string {
-  if (!name) return ''
-  return name.split(':')[0]
-}
-
 const AFTERSHOCK_HIT_SUFFIX = /_aftershock\d+$/
 
 /** Split `AbilityName_0` or `AbilityName_aftershock0` into ability key + hit index. */

@@ -1,5 +1,5 @@
 import type { Tag } from './data/util'
-import { abilityBaseName, parseAbilityHitFromName } from './formulaMeta'
+import { parseAbilityHitFromName } from './formulaMeta'
 import type {
   FormulaCatalog,
   FormulaCatalogEntry,
@@ -114,7 +114,7 @@ export function expandCatalog({
           }
           if (template.skill) {
             entry.skill = template.skill
-            Object.assign(entry, parseAbilityHitFromName(abilityBaseName(name)))
+            Object.assign(entry, parseAbilityHitFromName(name))
           }
           entries[name] = entry
         }

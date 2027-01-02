@@ -35,7 +35,6 @@ import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 import {
   memo,
   type RefObject,
-  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -62,7 +61,7 @@ import {
   useTargetId,
 } from '../targetChoice'
 import { useSearch, useSearchState } from '../useSearch'
-import { GearArt, GearNames, useWornPieces } from './BuildGear'
+import { GearArt, GearNames, useBuildPieces } from './BuildGear'
 import { BuildLists } from './BuildLists'
 import { CurrentKeyStats } from './BuildSummary'
 import { CurrentMetric } from './CurrentScore'
@@ -150,17 +149,13 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
     () => hitFrames(resolvedTarget, filteredWengines, characterKey),
     [resolvedTarget, filteredWengines, characterKey]
   )
-  const wengineConditionals = useMemo(
-    () => filteredWengines.some(({ key }) => hasConditionals(key)),
-    [filteredWengines]
+  const wengineConditionals = filteredWengines.some(({ key }) =>
+    hasConditionals(key)
   )
   const setConditionals = gear.conditionalSets.size > 0
   // A teammate's target leaves only those of the gear on this page.
-  const openSetConditionals = useCallback(
-    () =>
-      targetAgent ? openSetting('setConditionals') : openSetup('Conditionals'),
-    [targetAgent, openSetup]
-  )
+  const openSetConditionals = () =>
+    targetAgent ? openSetting('setConditionals') : openSetup('Conditionals')
   const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
@@ -227,7 +222,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
       ? 'results.yourGear'
       : !current
         ? 'results.previous'
-        : generatedBuildList?.partial
+        : generatedBuildList.partial
           ? 'results.partial'
           : equippedValue !== undefined &&
               generatedBuildList.builds[0].value < equippedValue
@@ -413,8 +408,8 @@ function WornGear({
   const targetAgent = useTargetAgent()
   const target = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
-  const pieces = useWornPieces()
   const worn = wornGear(useCharacterContext()!)
+  const pieces = useBuildPieces(worn)
   if (!worn.wengineId && !allDiscSlotKeys.some((slot) => worn.discIds[slot]))
     return <p className="text-muted-foreground">{t('results.noGear')}</p>
   return (

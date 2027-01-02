@@ -26,11 +26,11 @@ import {
   targetsAfter,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { getEligibleEquipment } from '@zenless-companion/zzz/solver'
-import { optimizeAddress } from '@zenless-companion/zzz/util'
 import {
   citationGuidance,
   gameVersion,
   gazeAssumptions,
+  optimizeLink,
   skillTextLink,
   supportObjectiveInfo,
 } from './skills'
@@ -175,6 +175,6 @@ export async function calculate(
           firstBuild: results.builds[0],
         }
       : null,
-    optimize: new URL(`#${optimizeAddress(key)}`, location.href).href,
+    optimize: optimizeLink(key),
   }
 }

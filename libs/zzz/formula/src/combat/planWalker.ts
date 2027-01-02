@@ -24,6 +24,9 @@ import {
   type Timing,
 } from './rotation'
 
+/** The walker's spare share of every estimated resource cost */
+export const defaultReserve = 0.02
+
 /** Something to do with one Agent before the next switch */
 export type PlannedVisit = {
   key: CharacterKey
@@ -204,7 +207,7 @@ export function walkPlan(
     hits,
     anomalies,
     regen,
-    reserve = 0.02,
+    reserve = defaultReserve,
     stuns,
     replayed,
   }: WalkRules

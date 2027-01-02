@@ -16,7 +16,7 @@ import { AgentPicker } from './AgentPicker'
 function nameStyle(name: string) {
   const longest = Math.max(...name.split(' ').map((word) => word.length))
   return {
-    '--name-size': `${Math.min(5.75, 32 / Math.max(longest, 1)).toFixed(2)}rem`,
+    '--name-size': `${Math.min(5.75, 32 / longest).toFixed(2)}rem`,
   } as CSSProperties
 }
 

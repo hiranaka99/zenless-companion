@@ -239,7 +239,6 @@
     "inUse": "In use",
     "loading": "Loading…",
     "failed": "This target couldn’t load. Close this and open it again.",
-    "noTeammates": "Add teammates on the Setup tab to use one of their targets.",
     "issue": {
       "leftSquad": "{{member}} isn’t in {{geared}}’s squad.",
       "notInRoster": "{{member}} isn’t in your roster.",
@@ -248,7 +247,7 @@
     },
     "lost": "{{agent}}’s target can’t be used right now.",
     "fix": {
-      "leftSquad": "Add {{member}} to the squad again on the Setup tab, or choose another target.",
+      "leftSquad": "Add {{member}} under Squad again, or choose another target.",
       "notInRoster": "Add {{member}} to your roster, or choose another target.",
       "notInSquad": "Add {{geared}} there, or choose another target."
     },
@@ -258,7 +257,6 @@
     "unusedSetup": "Active setup · {{agent}} · Gear and level · {{geared}}",
     "conditionals": "Setup · {{agent}}",
     "unavailable": "{{agent}}’s target is unavailable with their squad and its current settings. Change it on {{agent}}’s page or choose another target.",
-    "addBack": "Add {{member}} under Squad again, or choose another target.",
     "addTeammates": "Add teammates under Squad to use one of their targets."
   },
   "sinceLastEdit": "since the last change",
@@ -319,7 +317,6 @@
   "disableLimit": "Disable this limit",
   "disableNamedLimit": "Disable the {{stat}} limit",
   "statLimits": {
-    "title": "Stat limits",
     "add": "Add stat limit",
     "enable": "Enable {{stat}} limit",
     "attribute": "{{stat}} attribute: {{attribute}}",
@@ -382,7 +379,6 @@
   "takesPieces": "Takes <pieces/>",
   "takesFrom_one": "<strong>{{count}}</strong> from {{agent}}",
   "takesFrom_other": "<strong>{{count}}</strong> from {{agent}}",
-  "builds": "Builds",
   "savedBuilds": "Saved builds",
   "savedCopy": "Before ({{date}})",
   "unnamedBuild": "Unnamed build",
@@ -417,7 +413,6 @@
   "fullCalculationSheet": "Full calculation sheet",
   "buildCalculationSheet": "Full calculation sheet for {{name}}",
   "setup": "Setup",
-  "sections": "Sections",
   "agentChoice": {
     "title": "Choose an Agent to optimize",
     "open": "Choose Agent",
@@ -426,20 +421,16 @@
     "add": "Add {{agent}}",
     "other": "Choose another Agent"
   },
-  "showStats": "Show stats",
-  "hideStats": "Hide stats",
   "enable": "Enable",
   "optTab": "Optimize & Builds",
   "Conditionals": "Conditionals",
   "eq": "Equip",
-  "equipBuild": "Equip {{name}}",
   "review": "Review",
   "reviewBuild": "Review {{name}}",
   "equippedBuild": "Equipped {{name}}",
   "equipped": "Equipped",
   "currentlyEquippedBuild": "Equipped build",
   "equipTitle": "Equip {{name}} on {{agent}}?",
-  "confirmEquip": "Confirm equip",
   "equipSlot": "Slot {{slot}}",
   "equipEngineSlot": "W-Engine",
   "equipWornBy": "Worn by {{agent}}",
@@ -493,10 +484,7 @@
   "undoConflict": "Cannot undo because equipment changed or is missing. Nothing was moved.",
   "undoFailed": "Could not save Undo. Your equipment is unchanged. Check your browser storage and try again.",
   "undoSuccess": "Restored equipment for {{agent}} and all affected agents.",
-  "charSheet": "Character Mechanics",
-  "wengineFilters": "W-Engine filters and conditionals",
   "wengineCond": "W-Engine conditionals",
-  "discFilters": "Disc filters",
   "setConditionals": "Set conditionals",
   "noSetConditionals": "Your eligible discs don’t complete a 4p set with conditional effects.",
   "turnAllOff": "Turn all off",
@@ -515,30 +503,14 @@
     "empty": "No agent wears gear."
   },
   "restrictions": {
-    "custom": "Active filters",
-    "defaults": "Defaults",
-    "discDefaults": "Disc defaults",
-    "wengineDefaults": "W-Engine defaults",
     "layout": "4p + 2p only",
-    "discOwners": "Other agents’ discs excluded",
     "wengineOwners": "Other agents’ W-Engines excluded",
-    "protectedAgents_one": "{{count}} protected agent · {{names}}",
-    "protectedAgents_other": "{{count}} protected agents · {{names}}",
-    "wengineLevel": "W-Engine levels · {{range}}",
-    "specialty": "Specialty · {{names}}",
-    "none": "None",
-    "remove": "Remove {{label}}",
     "set": "{{pieces}}p set · {{name}}",
-    "setCount_other": "{{count}} allowed",
-    "discLevel": "Disc levels · {{range}}",
-    "slot": "Slot {{slot}} · <stats/>",
-    "statCount_other": "{{count}} main stats"
+    "slot": "Slot {{slot}} · <stats/>"
   },
   "restoreDefaults": "Restore defaults",
   "conditionalsOn_one": "{{count}} conditional on",
   "conditionalsOn_other": "{{count}} conditionals on",
-  "bonusStats": "Bonus Stats",
-  "teammates": "Teammates",
   "teammateOutsideRoster": "{{agent}} isn’t in your roster. Add them to include their stats and bonuses.",
   "bangboo": {
     "add": "Add Bangboo",
@@ -559,7 +531,6 @@
       "additionalAbility": "Additional Ability level"
     }
   },
-  "enemyStats": "Enemy Editor",
   "enemyPicker": {
     "choose": "Choose enemy",
     "change": "Change enemy",
@@ -607,8 +578,6 @@
     "cellLabel": "{{attribute}} {{stat}}%",
     "removeRow": "Remove {{attribute}} RES"
   },
-  "anomaly": "Anomaly Conditionals",
-  "emberburst": "Emberburst",
   "bonusStatsNotesLabel": "Notes",
   "buildLimit": "Build limit",
   "build_one": "Up to {{count}} build",
@@ -621,7 +590,6 @@
   "allowRainbow": "Allow rainbow builds",
   "recommended": "Recommended",
   "recommendedNote": "In-game recommendation",
-  "discSets": "Disc sets",
   "findSet": "Find a set",
   "noSetFound": "No set matches this name.",
   "eligibleDiscs_one": "{{count}} disc",

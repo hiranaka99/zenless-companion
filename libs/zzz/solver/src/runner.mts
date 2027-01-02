@@ -44,11 +44,7 @@ export class OptimizeRunner {
   /** Makes the run in progress resolve with its best builds so far. */
   stop() {
     if (!this.reject) return
-    try {
-      this.worker?.postMessage({ ty: 'stop' } satisfies StopRequest)
-    } catch (error) {
-      this.terminate(error)
-    }
+    this.worker?.postMessage({ ty: 'stop' } satisfies StopRequest)
   }
 
   run(request: OptimizeRequest, onProgress: (progress: Progress) => void) {

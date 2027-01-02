@@ -257,7 +257,7 @@ function Outcomes({
   const showImprovement =
     improveRange &&
     (improveRange.text !== goalRange?.text ||
-      improveRange.bestFourth?.join() !== goalRange?.bestFourth?.join())
+      improveRange.bestFourth?.join() !== goalRange.bestFourth?.join())
   const best = upgrade.kind === 'exact' ? upgrade.value : upgrade.best
   const worst = upgrade.kind === 'exact' ? upgrade.value : upgrade.worst
   return (

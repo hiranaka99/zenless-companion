@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  constant,
   min,
   prod,
   subscript,
@@ -57,10 +56,10 @@ const { crushingStrikeCharge } = allNumConditionals(key, true, 0, 100)
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yidhari_ChargeAttack.json#L473-L504
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L266
 const crushingStrike_common_dmg_ = ownBuff.combat.common_dmg_.add(
-  prod(crushingStrikeCharge, constant(1 / 100), percent(0.3))
+  prod(crushingStrikeCharge, 1 / 100, percent(0.3))
 )
 
-const missingHpAmount = prod(own.final.hp, missingHp, constant(1 / 100))
+const missingHpAmount = prod(own.final.hp, missingHp, 1 / 100)
 // Frost Coil and Glacial Crush heal `(MaxHP - CurHP) * AS_ExspRecoverHPRatio`,
 // which is 33% for both:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yidhari_Space.json#L952-L989
@@ -120,7 +119,7 @@ const sheet = register(
       prod(
         min(missingHp, coreMaxMissingHp),
         subscript(char.core, dm.core.common_dmg_),
-        constant(1 / coreMaxMissingHp)
+        1 / coreMaxMissingHp
       )
     )
   ),

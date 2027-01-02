@@ -1,4 +1,3 @@
-import { iconInlineProps } from '@zenless-companion/common/svgicons'
 import {
   getUnitStr,
   shouldShowDevComponents,
@@ -33,12 +32,8 @@ function gearBuffScopeLabel(tag: Tag, label: string): string {
   )
     return label
   const et = registeredBuffEntryType(tag)
-  if (et === 'teamBuff')
-    return /^Squad\b/i.test(label) ? label : `Squad ${label}`
-  if (et === 'notOwnBuff')
-    return /^Other squad members/i.test(label)
-      ? label
-      : `Other squad members’ ${label}`
+  if (et === 'teamBuff') return `Squad ${label}`
+  if (et === 'notOwnBuff') return `Other squad members’ ${label}`
   return label
 }
 
@@ -83,7 +78,7 @@ export function TagLabel({
   const iconKey = (tag.attribute ?? key) as StatKey
   return (
     <span>
-      <StatIcon statKey={iconKey} iconProps={iconInlineProps} />{' '}
+      <StatIcon statKey={iconKey} />{' '}
       <span>
         {text}
         {showPercent && getUnitStr((tag.q ?? key) as StatKey)}

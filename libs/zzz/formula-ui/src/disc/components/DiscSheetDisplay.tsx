@@ -25,7 +25,6 @@ export function DiscSheetDisplay({
       {Object.entries(discUiSheets[setKey]).map(([key, section]) => (
         <div
           key={key}
-          data-set-pieces={key}
           className={(key === '2' ? fade2 : fade4) ? 'opacity-70' : undefined}
         >
           <GearSheetSection

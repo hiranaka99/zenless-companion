@@ -148,7 +148,6 @@ export function DiscScanPanel({
               t={t}
               i18nKey="editor.scan.queue"
               values={{ total: queueTotal }}
-              components={{ strong: <strong /> }}
             />
           </span>
           <Button

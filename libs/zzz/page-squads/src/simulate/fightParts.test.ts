@@ -5,7 +5,6 @@ const visit = (atMs: number): Visit => ({
   key: 'Lucy',
   atMs,
   endMs: atMs + 1000,
-  stunned: false,
   moves: [],
 })
 

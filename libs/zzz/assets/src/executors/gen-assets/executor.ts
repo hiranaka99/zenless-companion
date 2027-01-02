@@ -12,7 +12,6 @@ import {
   getDiscIds,
   getWengineIds,
 } from '@zenless-companion/zzz/dm'
-import type { GenAssetsExecutorSchema } from './schema'
 
 const destination = `${workspaceRoot}/libs/zzz/assets/src/gen`
 type ImageGroup = Record<string, Record<string, string>>
@@ -68,10 +67,8 @@ const imageFiles = (): Record<string, ImageGroup> => ({
   }),
 })
 
-export default async function runExecutor({
-  fetchAssets,
-}: GenAssetsExecutorSchema) {
-  const copy = fetchAssets === 'local' && fs.existsSync(DM2D_PATH)
+export default async function runExecutor() {
+  const copy = fs.existsSync(DM2D_PATH)
   if (!copy) console.log('No assets will be copied.')
 
   const indexes = objMap(imageFiles(), (items, group) => {

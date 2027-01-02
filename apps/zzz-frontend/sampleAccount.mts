@@ -287,16 +287,14 @@ export function sampleAccount(
     ],
     channels: [
       channel(1, 1001, [], 52, 6),
-      channel(2, 2001, [agentIds.Phoenix].filter(Boolean), 47, 3),
+      channel(2, 2001, [agentIds.Phoenix], 47, 3),
       channel(3, 3001, [], 61, 8),
       channel(5, 5001, [], 33, 2),
     ],
-    agents: agents
-      .filter((key) => agentIds[key])
-      .map((key, i) => ({
-        id: agentIds[key],
-        obtainedAt: now - (400 - i * 12) * day,
-      })),
+    agents: agents.map((key, i) => ({
+      id: agentIds[key],
+      obtainedAt: now - (400 - i * 12) * day,
+    })),
   }
   // Fictional pull history, with IDs in chronological order.
   const pulls = []

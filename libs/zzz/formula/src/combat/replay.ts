@@ -284,10 +284,7 @@ export function replayCombat(
     amount(initial, true)
     if (perSecond === 'enerRegen')
       check(!!model.enerRegen, 'This replay cannot read Energy Regen')
-    else {
-      amount(perSecond, true)
-      amount(perSecond * (durationMs / 1000), true)
-    }
+    else amount(perSecond, true)
     check(initial <= cap, 'Initial balance exceeds cap')
     const name = id(owner, key)
     check(!balances.has(name), `Duplicate resource: ${name}`)
@@ -306,7 +303,6 @@ export function replayCombat(
     return b
   }
   function grant(b: Balance, value: number) {
-    check(Number.isFinite(b.generated + value), 'Resource overflow')
     const accepted = Math.min(b.cap - b.current, value)
     b.generated += value
     b.wasted += value - accepted
@@ -477,7 +473,6 @@ export function replayCombat(
               }
         for (const value of [hit.damage, hit.daze ?? 0, hit.buildup ?? 0])
           check(Number.isFinite(value) && value >= 0, 'Invalid hit result')
-        check(Number.isFinite(damage + hit.damage), 'Invalid total damage')
         credit(event, hit)
         damage += hit.damage
         agent(event.creditTo ?? event.owner).damage += hit.damage

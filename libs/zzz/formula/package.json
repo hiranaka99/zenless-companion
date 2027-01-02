@@ -1,6 +1,5 @@
 {
   "name": "@zenless-companion/zzz/formula",
-  "version": "0.0.1",
   "sideEffects": [
     "./src/data/util/read.ts",
     "./src/data/util/tag.ts",

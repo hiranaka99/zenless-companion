@@ -18,8 +18,6 @@ export function OptimizeLink({
   named?: boolean
   variant?: ComponentProps<typeof Button>['variant']
   className?: string
-  /** No longer used. The link is high enough to tap by itself. */
-  sx?: unknown
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const name = t('optimizeLink.name', {

@@ -4,7 +4,7 @@ import type {
   ReRead,
   TagMapEntries,
 } from '@zenless-companion/pando/engine'
-import { constant, TagMapSubset } from '@zenless-companion/pando/engine'
+import { TagMapSubset } from '@zenless-companion/pando/engine'
 import {
   type BangbooKey,
   type CharacterKey,
@@ -212,7 +212,7 @@ export function generateSquadRotation(
 /** The same search, which pauses after every try. See `searchRotation` */
 export function searchSquadRotation(
   calc: Calculator,
-  options: Omit<GenerateOptions, 'onProgress'>
+  options: GenerateOptions
 ) {
   return searchRotation(replayer(calc), options)
 }
@@ -277,11 +277,6 @@ export function calculatorForCandidates(
   return zzzCalculatorWithEntries(extras).withTag(calc.cache.tag)
 }
 
-export function zzzCalculatorWithValues(extras: TagMapEntries<number>) {
-  return zzzCalculatorWithEntries(
-    extras.map(({ tag, value }) => ({ tag, value: constant(value) }))
-  )
-}
 export function zzzCalculatorWithEntries(
   extras: TagMapEntries<AnyNode | ReRead>
 ) {

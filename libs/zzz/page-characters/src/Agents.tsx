@@ -147,8 +147,7 @@ export function Agents({
     [database]
   )
   const openAgent = useCallback(
-    (key: CharacterKey | null) => {
-      if (key === null) return
+    (key: CharacterKey) => {
       if (!database.chars.get(key)) {
         if (!database.canEditInventory()) return
         database.chars.getOrCreate(key)
@@ -174,10 +173,9 @@ export function Agents({
         onSelect={
           picker === 'farm'
             ? (agent) => {
-                if (agent)
-                  navigate(`/discs?view=farming&agent=${agent}`, {
-                    replace: true,
-                  })
+                navigate(`/discs?view=farming&agent=${agent}`, {
+                  replace: true,
+                })
               }
             : openAgent
         }

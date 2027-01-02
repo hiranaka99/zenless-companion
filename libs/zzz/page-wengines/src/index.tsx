@@ -85,7 +85,6 @@ export default function PageWengine() {
     'page_wengine',
     'disc',
     'ui',
-    'common',
     'charNames_gen',
     'wengineNames_gen',
   ])

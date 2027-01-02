@@ -1,10 +1,4 @@
-import {
-  cmpGE,
-  constant,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
 import dm from '@zenless-companion/zzz/stats/wengine/SpectralGaze'
 import {
@@ -39,11 +33,7 @@ const sheet = registerWengine(
       gate(
         sum(
           prod(spiritLock, subscript(phase, dm.impact_)),
-          cmpGE(
-            spiritLock,
-            constant(dm.max_stack),
-            subscript(phase, dm.add_impact_)
-          )
+          cmpGE(spiritLock, dm.max_stack, subscript(phase, dm.add_impact_))
         )
       )
     )

@@ -194,24 +194,6 @@ export function mapBottomUp<I extends OP, O extends OP>(
   return dedupMapArray(n, internal)
 }
 
-export function map<I extends TaggedOP, O>(
-  n: AnyNode<I>[],
-  map: (n: AnyNode<I>, map: (n: AnyNode<I>) => O) => O
-): O[] {
-  const cache = new Map<AnyNode<I>, O>()
-
-  function internal(n: AnyNode<I>): O {
-    const old = cache.get(n)
-    if (old) return old
-
-    const result = map(n, internal)
-    cache.set(n, result)
-    return result
-  }
-
-  return dedupMapArray(n, internal)
-}
-
 export function traverse<P extends TaggedOP>(
   n: AnyNode<P>[],
   visit: (n: AnyNode<P>, visit: (n: AnyNode<P>) => void) => void

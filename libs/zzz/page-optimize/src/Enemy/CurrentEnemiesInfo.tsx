@@ -1,9 +1,9 @@
+import type { FightBuff } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FightBuff } from './currentPeriods'
 import type { CurrentEnemies } from './useCurrentEnemies'
 
 /** The buffs that the same fights have, those of every fight first. */

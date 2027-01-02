@@ -1,6 +1,5 @@
 {
   "name": "@zenless-companion/zzz/formula-ui",
-  "version": "0.0.1",
   "generators": "./generators.json",
   "type": "commonjs",
   "sideEffects": [

@@ -221,7 +221,7 @@ function Simulation({
             {t(`failed.${failure}`)}
           </Notice>
         )}
-        {isChanged && outcome && !running && (
+        {isChanged && !running && (
           <Notice
             action={
               failure !== 'unplayable' && (

@@ -4,6 +4,6 @@
     "outDir": "../../../dist/out-tsc",
     "types": ["node", "object-overrides"]
   },
-  "include": ["src/**/*.ts", "scripts/**/*.ts"],
+  "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
 }

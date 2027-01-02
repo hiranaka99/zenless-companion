@@ -343,10 +343,9 @@ it('opens a localized hunt directly and checks a different set and slot against 
     'farming.example',
     'Plan example for {{name}} · {{set}}'
   )
-  // Older Plan links used the quest ID from db-ui/src/discLocations.ts.
   const { router } = renderPage(db, {
     route:
-      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&agent=Anby',
+      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&set=AstralVoice&paired=BranchBladeSong&agent=Anby',
     element: <PageDiscs />,
     translations,
     width: 320,

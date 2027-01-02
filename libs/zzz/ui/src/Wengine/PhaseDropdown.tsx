@@ -8,8 +8,6 @@ export function PhaseDropdown({
 }: {
   phase: PhaseKey
   setPhase: (r: PhaseKey) => void
-  /** Has no effect. The menu always takes the focus. */
-  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
   const label = (value: PhaseKey) => t('phase', { value })

@@ -10,7 +10,6 @@
     "desktop:bundle": "vite build apps/zzz-frontend --mode desktop && cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked",
     "desktop:synthetic": "cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked --features synthetic --target-dir apps/zzz-desktop/target/synthetic",
     "desktop:test": "nx run zzz-frontend:build:production && playwright test -c apps/zzz-frontend/e2e/windows.config.mts",
-    "mini-ci": "nx affected -t format && nx affected -t typecheck && nx affected -t lint && CI=true nx affected -t test",
     "update-dm": "git submodule update --remote",
     "gen-file": "nx run-many -t gen-file",
     "test": "nx run-many -t test"

@@ -6,13 +6,13 @@ import { useTranslation } from 'react-i18next'
 
 /** What Agents, Bangboo and squads are called. */
 export function useNames() {
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'page_squads',
     'charNames_gen',
     'bangbooNames_gen',
   ])
   return useMemo(() => {
-    const and = getListFormat(i18n.language, { type: 'conjunction' })
+    const and = getListFormat({ type: 'conjunction' })
     const agent = (key: CharacterKey) => t(`charNames_gen:${key}`)
     const bangboo = (key: BangbooKey) => t(`bangbooNames_gen:${key}`)
     const list = (names: string[]) => and.format(names)
@@ -24,5 +24,5 @@ export function useNames() {
       squad: ({ name, agents }: Pick<NamedSquad, 'name' | 'agents'>) =>
         name || list(agents.map(agent)) || t('squad.unnamed'),
     }
-  }, [t, i18n.language])
+  }, [t])
 }

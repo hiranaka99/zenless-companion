@@ -17,6 +17,13 @@ function cached<Options, Formatter>(
 
 export const getCollator = cached(Intl.Collator)
 export const getDateTimeFormat = cached(Intl.DateTimeFormat)
-export const getListFormat = cached(Intl.ListFormat)
 export const getNumberFormat = cached(Intl.NumberFormat)
-export const getRelativeTimeFormat = cached(Intl.RelativeTimeFormat)
+
+// These two write words into the texts, which are only in English.
+const listFormat = cached(Intl.ListFormat)
+export const getListFormat = (options?: Intl.ListFormatOptions) =>
+  listFormat('en', options)
+const relativeTimeFormat = cached(Intl.RelativeTimeFormat)
+export const getRelativeTimeFormat = (
+  options?: Intl.RelativeTimeFormatOptions
+) => relativeTimeFormat('en', options)

@@ -541,7 +541,11 @@ it('says that Ellen’s target is gone once she leaves the squad, and has it bac
   expect(
     screen.getByText('Ellen’s target can’t be used right now.')
   ).toBeTruthy()
-  expect(screen.getByText(/^Ellen isn’t in Soukaku’s squad\./)).toBeTruthy()
+  expect(
+    screen.getByText(
+      'Ellen isn’t in Soukaku’s squad. Add Ellen under Squad again, or choose another target.'
+    )
+  ).toBeTruthy()
   // It doesn't turn into a search for the own target.
   expect(targetButton().textContent).toMatch(/^Ellen’s target.*Unavailable$/)
   expect(button('Optimize').disabled).toBe(true)

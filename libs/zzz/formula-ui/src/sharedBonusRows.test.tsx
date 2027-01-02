@@ -226,6 +226,19 @@ it.each(wengineCases)(
   }
 )
 
+// "stacking up to 2 times and lasting 15s", from phaseDescs[0] of
+// dm-localization/assets/locales/en/wengine_QingmingBirdcage_gen.json
+it('Qingming Birdcage shows how long its stacks last', async () => {
+  const { container } = renderWengine('QingmingBirdcage', 'Yixuan', {
+    qingmingCompanionStacks: 2,
+  })
+  await waitFor(() =>
+    expect([...container.querySelectorAll('li')].map(rowText)).toContain(
+      'Duration 15'
+    )
+  )
+})
+
 // The equipper gains one buff, and only its DMG Bonus needs an afflicted enemy
 // (3.4, https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14150.json#L98)
 describe('Angel in the Shell lists each bonus under the setting that turns it on', () => {

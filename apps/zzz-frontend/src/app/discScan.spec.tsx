@@ -69,7 +69,8 @@ let ocrMode:
   | 'loadError'
   | 'coreLoadReject'
   | 'recognizeError'
-  | 'messageError' = 'ok'
+  | 'messageError'
+  | 'decodeError' = 'ok'
 let ocrCreated = 0
 let ocrTerminated = 0
 let playedSounds: string[] = []
@@ -135,6 +136,7 @@ class ScanWorker {
       return
     }
     const { id } = message
+    if (ocrMode === 'decodeError') return reply({ id })
     reply({ id, ocr: new ArrayBuffer(1) })
     reply({
       id,
@@ -651,6 +653,18 @@ it('plays the error sound on a manual upload that cannot be read as a disc', asy
   await screen.findByText('Could not detect main stat, substats or set effect.')
   // An effect plays it right after the message appears
   await waitFor(() => expect(errorSounds()).toHaveLength(1))
+})
+
+it('says so when an uploaded file cannot be opened as an image', async () => {
+  ocrMode = 'decodeError'
+  vi.stubGlobal('createImageBitmap', () =>
+    Promise.reject(new DOMException('Not an image', 'InvalidStateError'))
+  )
+  await openEditor()
+  upload()
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toContain(disc.editor.scanFailed)
+  expect(screen.queryByText(/Clear queue/)).toBeNull()
 })
 
 it.each(['recognizeError', 'messageError'] as const)(

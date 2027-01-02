@@ -10,6 +10,7 @@ import {
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n' // import to load translations
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
@@ -136,7 +137,7 @@ function PageScrollTop() {
 }
 
 function UnknownGearNotice() {
-  const { t, i18n } = useTranslation('ui')
+  const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const outdated = useOutdated()
   if (outdated) return null
@@ -147,7 +148,7 @@ function UnknownGearNotice() {
   if (discs) parts.push(t('unknownGear.discs', { count: discs }))
   if (wengines) parts.push(t('unknownGear.wengines', { count: wengines }))
   if (characters) parts.push(t('unknownGear.characters', { count: characters }))
-  const items = new Intl.ListFormat(i18n.resolvedLanguage).format(parts)
+  const items = getListFormat().format(parts)
   return (
     <Notice tone="warning" className="mb-6" action={<ReloadButton />}>
       {t('unknownGear.notice', { count: total, items })}

@@ -10,8 +10,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { FarmingSets } from './FarmingSets'
 
 export function RuleSummary({ rule }: { rule: DiscRule }) {
-  const { t, i18n } = useTranslation('disc')
-  const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
+  const { t } = useTranslation('disc')
+  const list = getListFormat({ type: 'unit' })
   const slots = rule.slots.map((slotKey) => {
     const mains = rule.mains[slotKey]
     const slot = t('slotName', { slotKey })

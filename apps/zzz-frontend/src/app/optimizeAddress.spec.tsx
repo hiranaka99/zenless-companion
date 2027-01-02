@@ -616,15 +616,18 @@ it('keeps asking for the Agent in the address while another tab edits the databa
   expect(address()).toBe('/optimize/Billy')
 })
 
-it('scrolls to the phone header and hides the button on Optimize', async () => {
+it('scrolls to the top of the page and hides the button on Optimize', async () => {
   stubPhone()
   save(['Anby'], 'Anby')
   await open('/characters')
   const scroll = () => screen.queryByLabelText('Back to top')
-  const anchor = document.getElementById('back-to-top-anchor')!
-  anchor.scrollIntoView = vi.fn()
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  onTestFinished(() => scrollTo.mockRestore())
   fireEvent.click(scroll()!)
-  expect(anchor.scrollIntoView).toHaveBeenCalledOnce()
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+    top: 0,
+    behavior: 'smooth',
+  })
   cleanup()
   await open('/optimize/Anby')
   await shows('Anby')

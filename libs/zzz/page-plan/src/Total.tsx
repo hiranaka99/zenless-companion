@@ -101,7 +101,7 @@ export const Total = memo(function Total({
 })
 
 function FarmingSection({ farm }: { farm: Farming }) {
-  const { t, i18n } = useTranslation('page_plan')
+  const { t } = useTranslation('page_plan')
   const range = useRange()
   const name = useMaterialName()
   const { battery, stages, fights, uncounted } = farm
@@ -147,7 +147,7 @@ function FarmingSection({ farm }: { farm: Farming }) {
       {uncounted.length > 0 && (
         <p className="pt-3 text-muted-foreground text-sm">
           {t('farming.uncounted', {
-            items: getListFormat(i18n.language).format(uncounted.map(name)),
+            items: getListFormat().format(uncounted.map(name)),
           })}
         </p>
       )}

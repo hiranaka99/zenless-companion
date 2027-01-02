@@ -339,7 +339,7 @@ export function GoalAssumptions({
   compare?: GoalSetup
 }) {
   const { team, filters, agent } = setup
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'page_plan',
     'page_optimize',
     'charNames_gen',
@@ -347,7 +347,7 @@ export function GoalAssumptions({
     'discNames_gen',
     'page_wengine',
   ])
-  const list = getListFormat(i18n.language)
+  const list = getListFormat()
   const { t: opt } = useTranslation('page_optimize')
   const {
     hits,

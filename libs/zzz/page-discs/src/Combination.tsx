@@ -32,7 +32,7 @@ export function Combination({
   agent: CharacterKey
   lostSet?: DiscUpgrade['swap']['lostSet']
 }) {
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'disc',
     'charNames_gen',
     'discNames_gen',
@@ -63,7 +63,7 @@ export function Combination({
   const goal = projection && goalOdds(projection)
   const rows = changes.map(({ incoming, displaced }) => ({
     incoming,
-    saved: getListFormat(i18n.language, { type: 'unit' }).format(
+    saved: getListFormat({ type: 'unit' }).format(
       new Set([
         ...(references.get(incoming.id) ?? []),
         ...((displaced && references.get(displaced.id)) || []),

@@ -1,5 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { publishHeight, scrollTopAnchorId } from '@zenless-companion/common/ui'
+import { publishHeight } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -81,11 +81,7 @@ export default function Header() {
 function HeaderContent() {
   const { t } = useTranslation(['ui', 'header'])
   return (
-    <header
-      ref={headerRef}
-      id={scrollTopAnchorId}
-      className="sticky top-0 z-40 bg-background"
-    >
+    <header ref={headerRef} className="sticky top-0 z-40 bg-background">
       {demoMode && (
         <div className="flex items-center justify-between gap-3 bg-accent px-4 text-sm md:px-8">
           <p className="flex flex-wrap gap-x-3">

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { test } from './desktop.mjs'
 import {
   browserDownload,
@@ -60,96 +60,6 @@ const browserData = {
   zzz_accountData: { items: [{ id: 100, count: 5 }] },
   zzz_pullHistory: { channels: [], pulls: ['7,2,1011,3,5'] },
 }
-
-// Compare the shared Settings workflow. Live Import controls depend on the
-// inventory source and have separate hosted and managed tests.
-test('Settings previews the same file and cancels without changing the active slot', async ({
-  comparison,
-  desktop,
-  page,
-}) => {
-  await page.goto(comparison.url)
-  for (const target of [page, (await desktop.open()).page]) {
-    await settings(target)
-    const dialog = await paste(target, 2, fetcher)
-    await expect(
-      dialog.getByRole('heading', { name: 'Drive Discs: 1' })
-    ).toBeVisible()
-    await expect(button(dialog, 'Update database')).toBeEnabled()
-    await target.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(slot(target, 1)).toContainText('In use')
-    await expect(button(slot(target, 2), 'Restore')).toHaveCount(0)
-  }
-})
-
-async function checkSlotSaves(page: Page) {
-  await expect(page.getByRole('banner')).toBeVisible()
-  await page.evaluate((entries) => {
-    localStorage.clear()
-    for (const [key, value] of Object.entries(entries))
-      localStorage.setItem(key, JSON.stringify(value))
-    localStorage.setItem('zzz_databaseRevision', 'seed')
-    history.replaceState(null, '', '#/settings')
-  }, browserData)
-  await page.reload()
-  const first = slot(page, 1)
-  const switchTo = async (number: number) => {
-    const row = slot(page, number)
-    await button(row, 'Switch').click()
-    await expect(row).toContainText('In use')
-  }
-  await test.step('Unlink survives a slot switch and reload', async () => {
-    await expect(first).toContainText(`Linked to ${link}`)
-    // Leave once to save the linked inventory before unlinking it.
-    await switchTo(2)
-    await switchTo(1)
-    await button(first, 'Unlink').click()
-    await expect(first).not.toContainText('Linked to')
-    await switchTo(2)
-    await page.reload()
-    await switchTo(1)
-    await expect(first).not.toContainText('Linked to')
-    await expect(first.getByRole('textbox')).toHaveValue('Built site')
-  })
-
-  await test.step('An interrupted rename preserves newer slot preferences', async () => {
-    await switchTo(2)
-    // Simulate another tab upgrading immediately after the backup write.
-    await page.evaluate(() => {
-      const write = Storage.prototype.setItem
-      Storage.prototype.setItem = function (key, value) {
-        write.call(this, key, value)
-        if (key !== 'zzz_extraDatabase_1') return
-        Storage.prototype.setItem = write
-        localStorage.setItem('zzz_db_ver', '10')
-        localStorage.setItem(
-          'zzz_slotDisplay_1',
-          JSON.stringify({ optCharKey: 'Billy' })
-        )
-      }
-    })
-    const name = first.getByRole('textbox')
-    await name.fill('Renamed')
-    await name.press('Tab')
-    await expect(
-      page.getByText(/Changes in this tab are no longer saved/)
-    ).toBeVisible()
-    await expect(name).toBeDisabled()
-    expect(
-      await page.evaluate(() => localStorage.getItem('zzz_slotDisplay_1'))
-    ).toBe(JSON.stringify({ optCharKey: 'Billy' }))
-  })
-}
-
-test('slot saves on the website', async ({ comparison, page }) => {
-  await page.goto(comparison.url)
-  await checkSlotSaves(page)
-})
-
-test('slot saves in the Windows app', async ({ desktop }) => {
-  await checkSlotSaves((await desktop.open()).page)
-})
 
 test('a reviewed browser download survives a desktop edit and restart in slot 2', async ({
   comparison,

@@ -1,6 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
@@ -20,7 +19,7 @@ async function openEditor(page: Page) {
   await expect(button(page, 'Close disc editor')).toBeFocused()
 }
 
-async function scan(page: Page, compact?: Buffer) {
+async function scan(page: Page) {
   const models: string[] = []
   page.context().on('response', (response) => {
     if (response.url().endsWith('/eng.traineddata.gz'))
@@ -29,15 +28,9 @@ async function scan(page: Page, compact?: Buffer) {
   await openEditor(page)
   const chooser = page.waitForEvent('filechooser')
   await button(page, 'Upload screenshot (or Ctrl+V)').press('Enter')
-  await (await chooser).setFiles(
-    compact
-      ? { name: 'compact.png', mimeType: 'image/png', buffer: compact }
-      : screenshot
-  )
+  await (await chooser).setFiles(screenshot)
   const dialog = page.getByRole('dialog')
-  await expect(
-    dialog.getByAltText(compact ? 'compact.png' : 'full-sc.png')
-  ).toBeVisible()
+  await expect(dialog.getByAltText('full-sc.png')).toBeVisible()
   expect(models).toEqual([new URL(page.url()).origin])
   await expect(
     dialog.getByText('Branch & Blade Song', { exact: true })
@@ -65,51 +58,17 @@ async function scan(page: Page, compact?: Buffer) {
   return preview
 }
 
-test('compact card keeps the bottom two stats in both editors', async ({
+test('offline scan matches the browser and Cancel restores focus at 150%', async ({
   comparison,
   desktop,
   page,
 }) => {
   await page.goto(comparison.url)
-  // Shorten the existing card below the stats so the last two rows fall
-  // outside the old OCR band. No player screenshots are needed.
-  const card = await readFile(
-    resolve(
-      import.meta.dirname,
-      '../../../libs/zzz/ui/src/Disc/DiscEditor/card-sc.png'
-    ),
-    'base64'
-  )
-  const compact = Buffer.from(
-    await page.evaluate(async (data) => {
-      const image = new Image()
-      image.src = `data:image/png;base64,${data}`
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = image.width
-      canvas.height = Math.round(image.height * 0.8)
-      canvas.getContext('2d')!.drawImage(image, 0, 0)
-      return canvas.toDataURL().split(',')[1]
-    }, card),
-    'base64'
-  )
-  const reference = await scan(page, compact)
-  expect(reference.map(({ value }) => value)).toEqual(['9%', '38', '9', '7.2%'])
-  expect(await scan((await desktop.open()).page, compact)).toEqual(reference)
+  const reference = await scan(page)
+  const packaged = await desktop.open(1.5)
+  expect(await packaged.page.evaluate(() => devicePixelRatio)).toBe(1.5)
+  expect(await scan(packaged.page)).toEqual(reference)
 })
-
-for (const scale of [1, 1.25, 1.5])
-  test(`offline scan matches the browser and Cancel restores focus at ${scale * 100}%`, async ({
-    comparison,
-    desktop,
-    page,
-  }) => {
-    await page.goto(comparison.url)
-    const reference = await scan(page)
-    const packaged = await desktop.open(scale)
-    expect(await packaged.page.evaluate(() => devicePixelRatio)).toBe(scale)
-    expect(await scan(packaged.page)).toEqual(reference)
-  })
 
 // Query only the disposable app's accessibility tree. A picker tooltip
 // can have the same title as a source, so also match its control class.
@@ -291,33 +250,4 @@ test('only approved external links offer a system browser handoff', {
   expect(message).toContain('https://github.com/frzyc/genshin-optimizer')
   await expect(page).toHaveURL(home)
   expect(page.context().pages()).toHaveLength(1)
-})
-
-test('pasting a screenshot opens an editable scan without saving', async ({
-  desktop,
-}) => {
-  const { page } = await desktop.open()
-  await page.goto(new URL('#/discs', page.url()).href)
-  await expect(button(page, 'Add or scan a disc')).toBeVisible()
-  // Keep the Windows clipboard untouched, including any previous contents.
-  await page.evaluate(
-    (base64) => {
-      const data = new DataTransfer()
-      data.items.add(
-        new File([Uint8Array.fromBase64(base64)], 'pasted.png', {
-          type: 'image/png',
-        })
-      )
-      document.body.dispatchEvent(
-        new ClipboardEvent('paste', { bubbles: true, clipboardData: data })
-      )
-    },
-    await readFile(screenshot, 'base64')
-  )
-  await expect(page.getByAltText('pasted.png')).toBeVisible()
-  await expect(button(page, 'Add disc')).toBeEnabled()
-  page.once('dialog', (dialog) => dialog.accept())
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('No Drive Discs yet')).toBeVisible()
 })

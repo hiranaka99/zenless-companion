@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './site.mjs'
@@ -67,6 +68,40 @@ test('Scans the example disc and presents the remaining files in order', async (
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
   )
   await expect.poll(() => page.workers().length).toBe(0)
+})
+
+test('A compact card keeps its bottom two stats', async ({ site, page }) => {
+  await site.open('Discs')
+  // Shorten the existing card below the stats so the last two rows fall
+  // outside the old OCR band. No player screenshots are needed.
+  const compact = await page.evaluate(
+    async (data) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = Math.round(image.height * 0.8)
+      canvas.getContext('2d')!.drawImage(image, 0, 0)
+      return canvas.toDataURL().split(',')[1]
+    },
+    await readFile(card, 'base64')
+  )
+  await button(page, 'Add disc').click()
+  await page.locator('#disc-scan-file-input').setInputFiles({
+    name: 'compact.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(compact, 'base64'),
+  })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByAltText('compact.png')).toBeVisible()
+  const sliders = dialog.getByRole('slider')
+  await expect(sliders).toHaveCount(4)
+  expect(
+    await sliders.evaluateAll((all) =>
+      all.map((slider) => slider.getAttribute('aria-valuetext'))
+    )
+  ).toEqual(['9%', '38', '9', '7.2%'])
 })
 
 test('Fallback scanning recovers from corrupt input and reuses OCR until idle', async ({

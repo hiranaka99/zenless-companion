@@ -1,13 +1,11 @@
 import { objKeyMap } from '@zenless-companion/common/util'
-import type {
-  BuildResult,
-  Candidate,
-  CandidateGroup,
-  SolverConfig,
-} from '@zenless-companion/game-opt/solver'
-import { traverse } from '@zenless-companion/pando/engine'
+import type { BuildResult } from '@zenless-companion/game-opt/solver'
 import {
-  allDiscSetKeys,
+  type Candidate,
+  type NumTagFree,
+  traverse,
+} from '@zenless-companion/pando/engine'
+import {
   allDiscSlotKeys,
   type DiscSlotKey,
   getDiscMainStatVal,
@@ -20,7 +18,6 @@ import {
 } from '@zenless-companion/zzz/stats/wengine'
 import type { OptimizeRequestArgs } from './config'
 import type { DiscStats } from './discRolls'
-import { rainbowFilter } from './filters'
 
 export type OptimizeRequest = Pick<
   OptimizeRequestArgs,
@@ -31,41 +28,12 @@ export type OptimizeRequest = Pick<
   | 'setFilter4'
   | 'numWorkers'
   | 'numOfBuilds'
-> &
-  Pick<SolverConfig<string>, 'nodes' | 'minimum'> & {
-    ty: 'init'
-  }
-
-export function configFromRequest(
-  request: OptimizeRequest,
-  setProgress: SolverConfig<string>['setProgress']
-): SolverConfig<string> | null {
-  const filter =
-    request.allowRainbow && !request.setFilter4.length
-      ? undefined
-      : rainbowFilter(request)
-  if (filter && !filter.length) return null
-  const cfg = candidateConfig(request, setProgress, filter)
-  if (filter) {
-    cfg.filter = filter
-    cfg.partitionedFilter = request.allowRainbow
-    cfg.groupReadKeys = allDiscSetKeys
-    if (filter.some((g) => g.different)) {
-      const sets = new Map<string, number>()
-      for (const slot of allDiscSlotKeys)
-        for (const disc of request.discsBySlot[slot])
-          sets.set(disc.id, allDiscSetKeys.indexOf(disc.setKey))
-      cfg.setIds = sets
-    }
-  }
-  const groups = wengineGroups(request.wengines)
-  if (groups.length > 1)
-    cfg.firstSlotGroups = groups.map((group) =>
-      group.map((i) => request.wengines[i].id)
-    )
-  // Ordinary 4+2 groups already fix every set count.
-  if (!filter || cfg.firstSlotGroups) cfg.setBudget = { keys: allDiscSetKeys }
-  return cfg
+> & {
+  ty: 'init'
+  /** The score, then the formula of each limit */
+  nodes: NumTagFree[]
+  /** What a build needs of each of the `nodes` */
+  minimum: number[]
 }
 
 /** Original slot ranks, even when identical copies are separated. */
@@ -83,22 +51,6 @@ export function wengineGroups(wengines: OptimizeRequest['wengines']) {
   return [...groups.values()]
 }
 
-export function candidateConfig(
-  request: OptimizeRequest,
-  setProgress: SolverConfig<string>['setProgress'],
-  filter?: CandidateGroup<string>[]
-): SolverConfig<string> {
-  const { nodes, minimum, numWorkers, numOfBuilds } = request
-  return {
-    nodes,
-    minimum: [...minimum],
-    candidates: slotCandidates(request, readStats(nodes), filter),
-    numWorkers,
-    topN: numOfBuilds,
-    setProgress,
-  }
-}
-
 /** The stats and set counts that detached formulas still read. */
 export function readStats(nodes: OptimizeRequest['nodes']) {
   const reads = new Set<string>()
@@ -112,22 +64,13 @@ export function readStats(nodes: OptimizeRequest['nodes']) {
 
 export function slotCandidates(
   { wengines, discsBySlot }: OptimizeRequest,
-  reads: Set<string>,
-  filter?: CandidateGroup<string>[]
+  reads: Set<string>
 ): Candidate<string>[][] {
   return [
     wengines.map((engine) => wengineCandidate(engine, reads)),
-    ...allDiscSlotKeys.map((slot, i) => {
-      let discs = discsBySlot[slot]
-      if (filter) {
-        const eligible = new Set<string>()
-        // The same slot list can participate in thousands of allocations.
-        for (const list of new Set(filter.map((group) => group[i + 1])))
-          for (const id of list) eligible.add(id)
-        discs = discs.filter(({ id }) => eligible.has(id))
-      }
-      return discs.map((disc) => discCandidate(disc, reads))
-    }),
+    ...allDiscSlotKeys.map((slot) =>
+      discsBySlot[slot].map((disc) => discCandidate(disc, reads))
+    ),
   ]
 }
 

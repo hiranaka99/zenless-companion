@@ -24,7 +24,7 @@ const [
   size = '2000',
   runs = '9',
   workers,
-  wasmDirectory,
+  otherDirectory,
 ] = process.argv.slice(2)
 assert(directory, 'Pass a Vite production output directory')
 let dir = resolve(directory)
@@ -474,7 +474,7 @@ async function measureRoute(browser, route) {
   }
 }
 
-async function measureSearch(browser, wasm = false) {
+async function measureSearch(browser) {
   wasmRequests = 0
   // page.workers() omits nested dedicated workers. Check their actual
   // browser target IDs too, including disposal on Cancel.
@@ -585,18 +585,16 @@ async function measureSearch(browser, wasm = false) {
       assert(!t.error, t.error)
       assert.equal(
         wasmRequests - previousRequests,
-        Number(wasm),
+        1,
         'Unexpected WASM requests'
       )
       const live = await liveWorkers()
       assert(live.length > 1, 'Expected a coordinator and children')
       if (pool) {
-        // TypeScript discards children with a pending steal at completion.
-        // Rust retains its entire pool and can add children on demand.
+        // Search keeps its entire pool and can add children on demand.
         const reused = pool.filter((id) => live.includes(id))
         assert(reused.length > 1, 'No child worker reused')
-        if (wasm)
-          assert.deepEqual(reused, pool, 'Rust discarded a pooled worker')
+        assert.deepEqual(reused, pool, 'Search discarded a pooled worker')
       }
       pool = live
       if (workers) assert.equal(t.workers, Number(workers))
@@ -665,10 +663,9 @@ async function measureSearch(browser, wasm = false) {
         stopped.partial && stopped.result.length,
         'Stop did not save partial results'
       )
-      // TypeScript discards busy children on Stop. Rust drains and reuses them.
+      // Stop drains busy children, so that the next Search can reuse them.
       const retained = await liveWorkers()
-      assert(retained.length && retained.every((id) => pool.includes(id)))
-      if (wasm) assert.deepEqual(retained, pool, 'Stop disposed pooled workers')
+      assert.deepEqual(retained, pool, 'Stop disposed pooled workers')
       edit.retained = retained.length
       edit.kept = stopped.result.length
 
@@ -683,7 +680,7 @@ async function measureSearch(browser, wasm = false) {
     }
     assert.equal(
       wasmRequests - previousRequests,
-      Number(wasm),
+      1,
       'Unexpected reload of WASM'
     )
     console.log({ interaction: edit })
@@ -833,23 +830,20 @@ async function main() {
       results =
         mode === 'routes'
           ? await measureRoutes(browser)
-          : await measureSearch(
-              browser,
-              !wasmDirectory && process.env.ZZZ_WASM !== '0'
-            )
+          : await measureSearch(browser)
     }
     report(results)
-    if (wasmDirectory) {
-      assert(results[0].builds, 'Pass a Search mode for a WASM comparison')
-      dir = resolve(wasmDirectory)
-      console.log('Rust WASM')
-      const rust = await measureSearch(browser, true)
+    if (otherDirectory) {
+      assert(results[0].builds, 'Pass a Search mode to compare two builds')
+      dir = resolve(otherDirectory)
+      console.log(otherDirectory)
+      const other = await measureSearch(browser)
       assert.deepEqual(
-        rust[0].builds,
+        other[0].builds,
         results[0].builds,
         'Ranked builds differ'
       )
-      report(rust)
+      report(other)
     }
   } finally {
     server.close()

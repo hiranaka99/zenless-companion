@@ -9,7 +9,6 @@ import prepareSearch from './prepare-zzz-wasm.mjs'
 execFileSync('rustc', ['--version'], { cwd: crate, stdio: 'inherit' })
 const dir = join(crate, 'target')
 const file = output(dir)
-delete process.env.ZZZ_WASM
 prepareSearch()
 const binary = readFileSync(file)
 rmSync(file)

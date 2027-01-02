@@ -1,10 +1,5 @@
-export const stopWhileLoading = true
-
-/** Default coordinator, also used explicitly in differential tests. */
-export function rustWasm() {
+export default function createCoordinator() {
   return new Worker(new URL('./coordinator.mts', import.meta.url), {
     type: 'module',
   })
 }
-
-export default rustWasm

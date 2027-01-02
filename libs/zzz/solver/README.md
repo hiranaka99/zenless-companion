@@ -8,9 +8,8 @@ for the solver and its tests.
 
 `createBuildSolver()` and `new OptimizeRunner()` use the Rust WebAssembly
 coordinator by default. The browser fetches the compiled module on the first
-Search. See [Rust WASM Search](#rust-wasm-search) for setup and the TypeScript
-build option. To supply a custom worker, pass either entry point
-`{ experimentalBackend: createWorker }`.
+Search. See [Rust WASM Search](#rust-wasm-search) for setup. To supply a custom
+worker, pass either entry point `{ experimentalBackend: createWorker }`.
 The runner calls `createWorker` lazily and reuses the coordinator until idle
 timeout, cancellation or failure. Each call must return a fresh worker that
 accepts `OptimizeRequest | StopRequest` and sends `OptimizeResponse`. Keep
@@ -36,20 +35,6 @@ of the first search fill the list.
 
 `gearCanChange` says whether any choice between the eligible gear changes the
 score at all. It compares bounds, so it needs no search.
-
-The TypeScript backend supplies legal Drive Disc groups to the shared Game-opt solver.
-Grouped searches fold branches over the union of eligible items, share formula
-graphs across allocations with the same set bonuses, and dispatch groups in
-descending order of their score bounds. The coordinator first checks stat
-filters over the eligible union. Each specialized graph determines which
-stats affect dominance. Shared slot lists reuse pruning decisions when the
-stat directions, linear projections and rounding margins agree. Replacements
-must belong to the same list. A weaker disc can still be required in another
-allocation. Workers can prune further after specializing a group. Unrestricted
-searches prune dominated candidates globally.
-
-Each group holds seven references to shared ID lists. Callers must supply IDs
-from the corresponding candidate slots and treat the lists as read-only.
 
 When several W-Engine configurations are eligible, the coordinator bounds
 each configuration over all eligible discs. It expands configurations in
@@ -107,9 +92,7 @@ crate's lockfile and SIMD flags. Restart the server after changing Rust.
 The generated release module stays in the ignored crate target directory.
 Browsers need WebAssembly SIMD support.
 
-Set `ZZZ_WASM=0` before starting Vite for a TypeScript-only build. This skips
-Cargo and emits no Search WASM asset. The setting is a build-time choice.
-A Rust build reports module loading failures to the caller.
+If the module can't be loaded, the Search fails and reports it to the caller.
 
 Run these checks from the repository root.
 
@@ -117,20 +100,17 @@ Run these checks from the repository root.
 (cd libs/zzz/solver/wasm && cargo test --locked)
 node tools/scripts/check-zzz-wasm.mjs
 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
-ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
-node tools/scripts/measure-startup.mjs --check --compare-wasm
+node tools/scripts/measure-startup.mjs --check
 ```
 
-The solver suite checks the Rust engine against `bruteForceTestUtils.ts`, which
-scores every build one by one and shares no search code with it. For this suite,
-`ZZZ_WASM=1` checks the TypeScript engine the same way. In PowerShell, set
-`$env:ZZZ_WASM` before the command and use `Remove-Item Env:ZZZ_WASM` to reset it.
+The solver suite checks the engine against `bruteForceTestUtils.ts`, which
+scores every build one by one and shares no search code with it.
 
 The reproducibility check compares the locked release with a second build in
 a clean target directory. For a single manual build, run
 `cargo build --locked --release --target wasm32-unknown-unknown` from
-`libs/zzz/solver/wasm`. The [production profiler](../../../docs/zzz-performance.md#comparing-the-search-engines)
-checks both engines in Chrome.
+`libs/zzz/solver/wasm`. The [production profiler](../../../docs/zzz-performance.md#comparing-two-builds-of-search)
+compares two revisions in Chrome.
 
 The Rust backend runs grouped, rainbow and unrestricted Searches with up
 to `numWorkers` child workers. Without a four-piece filter, rainbow uses
@@ -139,7 +119,7 @@ The worker supports numeric reads, constants, sums, products, min, max,
 sumfrac, threshold, match, lookup and subscript. Interned strings and
 missing table entries retain their types through comparisons. ZZZ registers
 no JavaScript custom operations.
-Unsupported modes and custom functions reject without a TypeScript fallback.
+Unsupported modes and custom functions reject the Search.
 
 Preparation folds branches, projects affine expressions into candidate
 columns, and filters infeasible and dominated choices. Multiple W-Engine
@@ -224,7 +204,7 @@ for prefix checks visit the slots with the widest relative stat ranges
 first. Only feasible scores that pass the cutoff need original gear ranks
 for comparison.
 
-The coordinator converts gear with the same stat helpers as TypeScript. It
+The coordinator converts gear with the stat helpers in `request.ts`. It
 keeps string IDs in inventory order and sends numeric columns and a detached
 graph to the Rust coordinator. For grouped Searches Rust restores one-hot
 set columns from the disc set IDs before normalization. The Postcard
@@ -241,9 +221,8 @@ required.
 ## Benchmarking whole searches (#756)
 
 `searchBenchmark.ts` runs complete searches with the real coordinator and
-up to eight workers in Node threads. The default uses Rust. Build the WASM
-artifact first since the standalone benchmark does not start Vite.
-Use `ZZZ_WASM=0` for TypeScript alone. Run from the repository root. The
+up to eight workers in Node threads. Build the WASM artifact first since the
+standalone benchmark does not start Vite. Run from the repository root. The
 optional arguments are the number of runs, the inventory sizes, and part of a
 target name such as `support`.
 
@@ -253,10 +232,7 @@ node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform
 node tmp/solver-search.mjs 2 500,1000,2000
 ```
 
-To compare both backends, prefix the Node command with `ZZZ_WASM=1` or set
-`$env:ZZZ_WASM='1'` in PowerShell. For example, run
-`ZZZ_WASM=1 node tmp/solver-search.mjs 2 500,2000 '5 hits'`. Each measured
-Search must return the same ranked builds. The benchmark reports time through
+The benchmark reports time through
 the first progress message (`readyMs`, including preparation) and completion
 (`totalMs`). The additional `limits` and `engines, rainbow` cases use
 two-sided stat limits and a four-piece filter with separate W-Engine

@@ -3,8 +3,8 @@
 Frontend code for static Zenless Companion.
 
 Development, production builds and frontend tests use the [Rust search
-engine](../../libs/zzz/solver/README.md#rust-wasm-search) by default. Install
-rustup before starting Vite. Set `ZZZ_WASM=0` for the TypeScript build.
+engine](../../libs/zzz/solver/README.md#rust-wasm-search). Install rustup
+before starting Vite.
 
 ## Dev Server
 

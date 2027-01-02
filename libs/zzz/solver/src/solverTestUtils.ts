@@ -38,10 +38,6 @@ export async function runSearch(request: OptimizeRequest) {
   }
 }
 
-// The TypeScript engine scores identical W-Engines separately.
-export const rustDefault =
-  process.env['ZZZ_WASM'] !== '0' && process.env['ZZZ_WASM'] !== '1'
-
 /** A Lv. 15 disc with the slot's first main stat and no substats. */
 export const disc = (
   slotKey: DiscSlotKey,

@@ -41,7 +41,7 @@ yarn desktop:test
 
 The [fixture](../zzz-frontend/e2e/desktop.mts) copies only the executable into a temporary directory, redirects WebView2 to a disposable profile and disables DNS resolution. It reads the temporary debugging port from that profile. Ordinary launches do not enable debugging. The browser comparison uses a separate production build served on loopback. The tests use Windows UI Automation for the native window and Playwright for both renderers.
 
-Each run replaces `dist/e2e-windows` with the latest evidence. The two Search test folders each contain `browser.json` and `desktop.json`. The layout tests save a screenshot at each WebView2 scale factor. The runtime test points just its child process at a folder without WebView2.
+Each run replaces `dist/e2e-windows` with the latest evidence. The two Search test folders each contain `browser.json` and `desktop.json`. The scan and layout tests run at 150% WebView2 scale only, which leaves the smallest page. The layout test saves a screenshot. The runtime test points just its child process at a folder without WebView2.
 
 ### Scanner checks
 

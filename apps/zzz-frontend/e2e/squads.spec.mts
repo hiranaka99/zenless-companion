@@ -1,14 +1,18 @@
 import { expect, test } from './site.mjs'
 import { squadWorkflow } from './squad-workflow.mjs'
 
-test('Squads keeps phone search results and saved plans in view', async ({
-  site,
-}) => {
-  await site.page.setViewportSize({ width: 390, height: 844 })
-  await site.open('Squads')
-  await squadWorkflow(site.page)
-  await site.settle()
-})
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1500, height: 950 },
+])
+  test(`Squads keeps search results and saved plans in view at ${size.width} pixels wide`, async ({
+    site,
+  }) => {
+    await site.page.setViewportSize(size)
+    await site.open('Squads')
+    await squadWorkflow(site.page)
+    await site.settle()
+  })
 
 test('Optimize keeps its actions in view with a full squad in landscape', async ({
   site,

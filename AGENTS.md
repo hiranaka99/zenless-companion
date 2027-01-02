@@ -60,7 +60,7 @@ If a change needs work in ZZZ-Fetcher, say so and offer to do it there too. In t
 
 ## Web and Windows parity
 
-Build shared features in `apps/zzz-frontend` and the shared libraries. Check both the hosted site and the packaged Windows app for changes to player workflows, storage, workers or assets. Add or extend a shared scenario in `apps/zzz-frontend/e2e/*.windows.mts` for changed behaviour. Compare player outcomes and document intentional platform differences.
+Build shared features in `apps/zzz-frontend` and the shared libraries. Cover layout, forms, formulas and Agent content with unit tests or a site scenario in `apps/zzz-frontend/e2e/*.spec.mts`. Add or extend a packaged scenario in `*.windows.mts` only where the Windows app can behave differently: native dialogs and windows, Game sync, page navigation, requests to other sites, generated code and the content security policy, workers and WASM, bundled assets, or storage across a restart. For those changes, compare player outcomes on both hosts and document intentional platform differences.
 
 Settings shares database operations. Test hosted Live Import and Windows Game sync (built-in Fetcher) controls separately according to the host's capabilities. Releases include Game sync. Keep the synthetic build's tests separate and never ship a synthetic executable. See [desktop checks](apps/zzz-desktop/README.md#verify-the-packaged-build).
 

@@ -21,6 +21,7 @@ import {
   renderOptimize,
   setupAnby,
   targetTurboVolt,
+  untrained,
 } from './optimizeTestUtils'
 
 const dev = vi.hoisted(() => ({ tools: false }))
@@ -158,6 +159,38 @@ it('opens each formula in a row and moves focus between them by keyboard', async
   expect(document.activeElement).toBe(second)
   expect(first.tabIndex).toBe(-1)
   expect(second.tabIndex).toBe(0)
+})
+
+it('moves from the Agent’s row to a teammate’s and opens their own formula', async () => {
+  const { database } = setupAnby({})
+  const agents = ['PanYinhu', 'Yixuan', 'Miyabi'] as const
+  for (const agent of agents) {
+    database.chars.getOrCreate(agent)
+    database.chars.set(agent, { ...untrained, level: 1 })
+  }
+  database.dbMeta.set({ optCharKey: 'PanYinhu' })
+  database.teams.getOrCreate('PanYinhu')
+  database.teams.setTeammate('PanYinhu', 'Yixuan', 0)
+  database.teams.setTeammate('PanYinhu', 'Miyabi', 1)
+  await renderOptimize(database, false)
+  const mechanics = openSetupRow('charSheet')
+  const recovery = mechanics
+    .getAllByRole('listitem')
+    .filter((row) => /healOverTime|teammateRecovery/.test(row.textContent))
+  // Chain Lv. 1 at M0 heals 0.85% of 680, 673 and 617 HP respectively.
+  // HakushinData c89ce79, character/1421.json:72,970, 1371.json:78, 1091.json:78
+  expect(recovery.map((row) => row.textContent)).toEqual([
+    expect.stringMatching(/5\.78/),
+    expect.stringMatching(/5\.72/),
+    expect.stringMatching(/5\.24/),
+  ])
+  const [own] = helpIcons(recovery[0])
+  const [teammate] = helpIcons(recovery[1])
+  act(() => own.focus())
+  fireEvent.keyDown(own, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(teammate)
+  press(teammate)
+  expect(panelFormula()).toContain('673')
 })
 
 it('shows only the expanded debug listing', async () => {

@@ -60,13 +60,12 @@ describe('mergeConditionalDocumentsByKey', () => {
 
 describe('filterDocumentsForTeamBuffs', () => {
   it('drops self-only fields then merges duplicate conditionals', () => {
+    const hp = {
+      title: 'HP%',
+      fieldRef: { sheet: 'Lucia', name: 'core_hp_' },
+    } as const
     const docs: Document[] = [
-      condDoc('Ether Veil', [
-        {
-          title: 'HP%',
-          fieldRef: { sheet: 'Lucia', name: 'core_hp_' },
-        },
-      ]),
+      condDoc('Ether Veil', [hp]),
       condDoc('Ether Veil', [
         {
           title: 'Harmony self',
@@ -88,14 +87,7 @@ describe('filterDocumentsForTeamBuffs', () => {
       6
     )
 
-    expect(filtered).toHaveLength(1)
-    expect(filtered[0].type).toBe('conditional')
-    if (filtered[0].type !== 'conditional') return
-    expect(filtered[0].conditional.fields).toHaveLength(1)
-    const field = filtered[0].conditional.fields?.[0]
-    expect(field && 'fieldRef' in field ? field.fieldRef.name : undefined).toBe(
-      'core_hp_'
-    )
+    expect(filtered).toEqual([condDoc('Ether Veil', [hp])])
   })
 
   it('hides stats-dependent shared-target documents while the teammate is outside the roster', () => {

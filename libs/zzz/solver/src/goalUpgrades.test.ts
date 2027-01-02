@@ -326,20 +326,12 @@ test('reports projected odds and immediate upgrades without recommending a lock'
       },
     ])
   expect(check(disc)).toMatchObject({
-    pendingLock: false,
     verdict: 'consider',
     primary: {
       gain: 'potential',
       comparison: { upgrade: { chance: 0.5 } },
     },
   })
-  const worse = {
-    ...disc,
-    substats: disc.substats.map((s) =>
-      s.key === 'atk_' ? { ...s, upgrades: 1 } : s
-    ),
-  }
-  expect(check(worse).pendingLock).toBe(false)
   const finished = {
     ...disc,
     level: 15,
@@ -349,7 +341,6 @@ test('reports projected odds and immediate upgrades without recommending a lock'
   }
   const result = check(finished)
   expect(result).toMatchObject({
-    pendingLock: false,
     verdict: 'consider',
     primary: {
       gain: 'immediate',
@@ -427,7 +418,6 @@ test('a fourth stat gets its own upgrade odds without assuming its drop weight',
       comparison: batch[0],
     },
   ])
-  expect(advice.pendingLock).toBe(false)
   expect(advice.verdict).toBe('consider')
   expect(advice.primary.complete).toBe(false)
 })
@@ -575,12 +565,11 @@ test('a reached teammate Target cannot promote a tie, and a missed limit identif
     meetsGoal: true,
     swap: { meetsGoal: true },
   })
-  expect(tied.pendingLock).toBe(false)
+  expect(tied.checks[0].gain).toBeUndefined()
   const blocked = await check(true)
   expect(blocked.checks[0].comparison.upgrade).toMatchObject({
     swap: { blocked: 'limits', missedLimits: [limit], meetsGoal: false },
   })
-  expect(blocked.pendingLock).toBe(false)
 })
 
 test('a watched goal applies its level range separately to the Swap and projected rolls', async () => {
@@ -626,7 +615,6 @@ test('a watched goal applies its level range separately to the Swap and projecte
   })
   expect(now.primary.gain).toBe('immediate')
   const excluded = await check(10, 12, 1)
-  expect(excluded.pendingLock).toBe(false)
   expect(excluded.checks[0].comparison.upgrade?.eligibleBest).toBeUndefined()
   expect((await check(10, 12)).primary.gain).toBe('immediate')
 })

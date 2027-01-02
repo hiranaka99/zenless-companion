@@ -1,16 +1,11 @@
 import { loadLiveImport, type ZzzDatabase } from '@zenless-companion/zzz/db'
 import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished } from 'vitest'
+import { stubFetcher } from './liveImportFetcher'
 
 /** Links the inventory to a game without any gear, until the test ends. */
 export async function linkEmptyInventory(database: ZzzDatabase) {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
+  stubFetcher()
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
   await loadLiveImport()

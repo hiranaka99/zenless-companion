@@ -20,55 +20,40 @@ import {
   type OptConfig,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
-import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
 import {
   DatabaseContext,
   LiveImportProvider,
   loadLiveImportClient,
 } from '@zenless-companion/zzz/db-ui'
-import { i18n as formulaI18n } from '@zenless-companion/zzz/i18n'
+import { i18n, registerEnglish } from '@zenless-companion/zzz/i18n'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { createInstance } from 'i18next'
 import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, onTestFinished, vi } from 'vitest'
 import bangboo_Knightboo_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangboo_Knightboo_gen.json'
 import bangboo_Snap_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangboo_Snap_gen.json'
-import bangbooNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangbooNames_gen.json'
 import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import char_Aria_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Aria_gen.json'
 import char_Ellen_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Ellen_gen.json'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import bangboo_Knightboo from '../../../../libs/zzz/localization/assets/locales/en/bangboo_Knightboo.json'
-import bangboo_Snap from '../../../../libs/zzz/localization/assets/locales/en/bangboo_Snap.json'
-import char_Anby from '../../../../libs/zzz/localization/assets/locales/en/char_Anby.json'
-import char_Aria from '../../../../libs/zzz/localization/assets/locales/en/char_Aria.json'
-import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
-import char_Sunbringer from '../../../../libs/zzz/localization/assets/locales/en/char_Sunbringer.json'
-import char_Sunna from '../../../../libs/zzz/localization/assets/locales/en/char_Sunna.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import disc_WhiteWaterBallad from '../../../../libs/zzz/localization/assets/locales/en/disc_WhiteWaterBallad.json'
-import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
-import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrades.json'
-import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
-import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
-import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
-import wengine_SteamOven from '../../../../libs/zzz/localization/assets/locales/en/wengine_SteamOven.json'
-import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { Fetcher, login, stubFetcher } from './liveImportFetcher'
+
+// Game texts that the app fetches when a page needs them.
+registerEnglish({
+  page_home,
+  page_plan,
+  bangboo_Knightboo_gen,
+  bangboo_Snap_gen,
+  char_Anby_gen,
+  char_Aria_gen,
+  char_Ellen_gen,
+})
 
 export function setupRemielle() {
   const storage = createTestSandboxStorage()
@@ -131,28 +116,11 @@ export function targetTurboVolt(database: ZzzDatabase) {
  * `connect`, `sync` reports changes in the game the way ZZZ-Fetcher does.
  */
 export async function linkGame(database: ZzzDatabase) {
-  let socket: { onmessage?: (event: { data: string }) => void } & Pick<
-    WebSocket,
-    'onclose'
-  >
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      onclose = null
-      constructor() {
-        socket = this
-      }
-      close() {}
-    }
-  )
+  stubFetcher()
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
   await loadLiveImportClient()
-  const login = initial.steps
-    .filter(({ direction }) => direction === 'server_to_client')
-    .map(({ message }) => message)
-  const { agents, ...header } = initial.steps.at(-1)!.message as LiveSnapshot
+  const { agents, ...header } = login.at(-1) as LiveSnapshot
   const rows = new Map<string, { id: string }>()
   for (const [i, id] of database.discs.keys.entries()) {
     // The game doesn't say when a disc was added.
@@ -181,17 +149,13 @@ export async function linkGame(database: ZzzDatabase) {
   if (typeof review === 'string') throw Error(review)
   expect(await database.liveImport.apply(snapshot, review)).toBe('applied')
   let { seq } = snapshot
-  const emit = (...messages: unknown[]) =>
-    act(() => {
-      for (const message of messages)
-        socket.onmessage?.({ data: JSON.stringify(message) })
-    })
+  const socket = () => Fetcher.sockets.at(-1)!
+  const emit = (...messages: unknown[]) => act(() => socket().emit(...messages))
   return {
     connect: () => emit(...login.slice(0, -1), snapshot),
     emit: (message: object) =>
       emit({ protocolVersion: 1, runId: header.runId, ...message }),
-    disconnect: () =>
-      act(() => socket.onclose?.call(null!, { code: 1006 } as CloseEvent)),
+    disconnect: () => act(() => socket().onclose?.({ code: 1006 })),
     /** Takes changes, or all of a new piece, by local ID. Null removes it. */
     sync(
       changes: Record<string, { id?: string; [field: string]: unknown } | null>
@@ -278,53 +242,6 @@ export async function testApp() {
       'fetch',
       vi.fn(async () => new Response(null, { status: 404 }))
     )
-  const i18n = createInstance()
-  // Ability hit parameters are looked up outside React by the formula labels.
-  formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
-  formulaI18n.addResourceBundle('en', 'char_Aria_gen', char_Aria_gen)
-  formulaI18n.addResourceBundle('en', 'char_Ellen_gen', char_Ellen_gen)
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: {
-      en: {
-        header,
-        page_characters,
-        page_home,
-        page_plan,
-        page_wengine,
-        ui,
-        upgrades,
-        whatWouldHelp,
-        page_optimize,
-        disc,
-        discNames_gen,
-        wengineNames_gen,
-        charNames_gen,
-        bangbooNames_gen,
-        bangboo_Knightboo_gen,
-        bangboo_Snap_gen,
-        char_Anby_gen,
-        char_Aria_gen,
-        char_Ellen_gen,
-        char_Anby,
-        char_Aria,
-        char_Remielle,
-        char_Sunbringer,
-        char_Sunna,
-        equipment: {
-          wengine_SteamOven,
-          bangboo_Knightboo,
-          bangboo_Snap,
-          disc_WhiteWaterBallad,
-          wengine_CannonRotor,
-          wengine_JoyauDore,
-          wengine_OdeOfResurrectedWings,
-        },
-        sheet,
-      },
-    },
-  })
   return (database: ZzzDatabase, page: ReactNode, address = '/') => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[address]}>

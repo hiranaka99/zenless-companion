@@ -6,8 +6,6 @@ import { conditionalEntries } from '@zenless-companion/zzz/formula'
 import { buffs } from '@zenless-companion/zzz/formula/meta/char/Alice'
 import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Alice_gen.json'
-import { TagTitle } from '../components/TagTitle'
-import { hitTag, text } from '../formulaTestUtils'
 import { renderSheet, Sheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Alice'
@@ -55,8 +53,4 @@ it.each([
     </Sheet>
   )
   expect(view.container.textContent).toContain(bonus)
-})
-
-it('names the tick in target lists', () => {
-  expect(text(<TagTitle tag={hitTag(key, 'core_tick_dmg')} />)).toBe(tick)
 })

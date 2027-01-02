@@ -3,48 +3,18 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { getContrastRatio } from '@zenless-companion/common/ui'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { i18n, registerEnglish } from '@zenless-companion/zzz/i18n'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
-import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { beforeAll, onTestFinished, vi } from 'vitest'
-import common from '../../../../libs/common/localization/assets/locales/en/common.json'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
+import { vi } from 'vitest'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
-export const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: {
-      en: {
-        common,
-        charNames_gen,
-        discNames_gen,
-        wengineNames_gen,
-        disc,
-        page_characters,
-        page_optimize,
-        page_plan,
-        header,
-        page_wengine,
-        sheet,
-        ui,
-      },
-    },
-  })
-})
+registerEnglish({ page_optimize, page_plan })
+
+export { i18n }
 
 export function openPicker() {
   fireEvent.click(screen.getByRole('button', { name: 'Add Agent' }))
@@ -83,9 +53,6 @@ export function renderPage(
     addEventListener() {},
     removeEventListener() {},
   }))
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   const router = createMemoryRouter([{ path: '*', element }], {
     initialEntries: [route],
   })
@@ -109,12 +76,15 @@ const colors = new Map(
 
 /** The nearest colour that a class sets on the element or around it. */
 function tokenOf(element: Element | null, kind: 'text' | 'bg') {
-  for (; element; element = element.parentElement)
-    for (const name of element.classList) {
-      const color =
-        name.startsWith(`${kind}-`) && colors.get(name.slice(kind.length + 1))
-      if (color) return color
-    }
+  for (; element; element = element.parentElement) {
+    const state = `data-[state=${element.getAttribute('data-state')}]:`
+    for (const prefix of [`${state}${kind}-`, `${kind}-`])
+      for (const name of element.classList) {
+        const color =
+          name.startsWith(prefix) && colors.get(name.slice(prefix.length))
+        if (color) return color
+      }
+  }
   return colors.get(kind === 'text' ? 'foreground' : 'background')!
 }
 

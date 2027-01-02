@@ -11,7 +11,7 @@ import {
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { enemyAttributes, getEnemy } from '@zenless-companion/zzz/stats/enemies'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'
 import {
@@ -22,8 +22,6 @@ import {
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 const anyDisc = {
   slot4: discSlotToMainStatKeys['4'],

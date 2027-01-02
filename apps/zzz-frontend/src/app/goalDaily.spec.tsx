@@ -20,7 +20,6 @@ import { setupAnby, testApp, untrained } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllGlobals()
   localStorage.clear()
 })
 

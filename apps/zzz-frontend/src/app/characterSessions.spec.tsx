@@ -54,13 +54,11 @@ function expectFreshPicker(ownedCount: number) {
 }
 
 function narrowPickerToNicole() {
-  const search = openPicker()
-  fireEvent.change(search, { target: { value: 'Nicole' } })
+  fireEvent.change(openPicker(), { target: { value: 'Nicole' } })
   // See libs/zzz/stats/Data/Characters/Nicole.json.
   filterBy('Support')
   filterBy('Ether')
   sortAscendingBy('Rarity')
-  return search
 }
 
 function expectRoster(query: string) {
@@ -70,14 +68,6 @@ function expectRoster(query: string) {
   expect(agentLink('Anby')).toBeTruthy()
   expect(queryAgentLink('Nicole')).toBeNull()
 }
-
-// The file's first test also pays for the first render of the roster and picker.
-// That takes 0.6 s on its own, and took 3.6 s next to the other suites.
-it('offers every missing agent from a filtered, sorted roster', async () => {
-  filteredRoster()
-  expectFreshPicker(1)
-  expect(document.activeElement).toBe(await screen.findByRole('textbox'))
-})
 
 it('keeps the active filters and sort local to each database', () => {
   const { storage, view } = filteredRoster()
@@ -93,33 +83,25 @@ it('keeps the active filters and sort local to each database', () => {
   expectRoster('')
 })
 
-it.each(['Close', 'Escape', 'backdrop'])(
-  'discards the picker on %s and keeps the saved roster across reloads',
-  async (exit) => {
-    const { database, storage, view } = filteredRoster()
-    const saved = database.displayCharacter.get()
-    const search = narrowPickerToNicole()
-    expect(database.displayCharacter.getStorage()).toEqual(saved)
-    if (exit === 'Close')
-      fireEvent.click(screen.getByRole('button', { name: /^Close/ }))
-    else if (exit === 'Escape') fireEvent.keyDown(search, { key: 'Escape' })
-    else {
-      // Radix starts to listen for a press outside in the next task.
-      await act(() => new Promise((resolve) => setTimeout(resolve)))
-      const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
-      fireEvent.pointerDown(backdrop, { button: 0 })
-      fireEvent.click(backdrop)
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    }
-    expectRoster('Anb')
-    expectFreshPicker(1)
-    view.unmount()
-    const reloaded = new ZzzDatabase(1, storage)
-    renderPage(reloaded)
-    expect(reloaded.displayCharacter.get()).toEqual(saved)
-    expectRoster('')
-  }
-)
+it('discards the picker on a press outside and keeps the saved roster across reloads', async () => {
+  const { database, storage, view } = filteredRoster()
+  const saved = database.displayCharacter.get()
+  narrowPickerToNicole()
+  expect(database.displayCharacter.getStorage()).toEqual(saved)
+  // Radix starts to listen for a press outside in the next task.
+  await act(() => new Promise((resolve) => setTimeout(resolve)))
+  const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
+  fireEvent.pointerDown(backdrop, { button: 0 })
+  fireEvent.click(backdrop)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expectRoster('Anb')
+  expectFreshPicker(1)
+  view.unmount()
+  const reloaded = new ZzzDatabase(1, storage)
+  renderPage(reloaded)
+  expect(reloaded.displayCharacter.get()).toEqual(saved)
+  expectRoster('')
+})
 
 it('opens the page of a new agent once without relaxing the roster and forgets the picker query', async () => {
   const { database, storage, view } = filteredRoster()

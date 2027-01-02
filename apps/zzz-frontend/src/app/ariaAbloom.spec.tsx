@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import {
   closeSetting,
   currentStatus,
@@ -10,8 +10,6 @@ import {
   openSetupRow,
   renderOptimize,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('selects one Perfect Pitch Abloom and explains why a saved target becomes unavailable', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())

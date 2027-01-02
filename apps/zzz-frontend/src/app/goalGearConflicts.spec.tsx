@@ -17,12 +17,10 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addSearchDiscs } from './gearTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 function setup() {
   vi.stubGlobal('Worker', SolverWorker)

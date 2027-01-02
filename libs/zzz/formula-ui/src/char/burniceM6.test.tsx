@@ -2,8 +2,6 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
 import english from '../../../localization/assets/locales/en/char_Burnice.json'
-import { TagTitle } from '../components/TagTitle'
-import { hitTag, text } from '../formulaTestUtils'
 import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Burnice'
@@ -25,8 +23,4 @@ it('shows the Mindscape 6 Burn as a hit, with no setting to turn it on', () => {
     .map((button) => button.textContent!.trim())
     .filter(Boolean) // Icon buttons
   expect(settings).toEqual([english.m6Cond])
-})
-
-it('names the extra Burn in target lists', () => {
-  expect(text(<TagTitle tag={hitTag(key, 'm6_burn_dmg')} />)).toBe(extraBurn)
 })

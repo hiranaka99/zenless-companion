@@ -172,7 +172,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllGlobals()
 })
 
 const group = (name: RegExp) => screen.getByRole('group', { name })

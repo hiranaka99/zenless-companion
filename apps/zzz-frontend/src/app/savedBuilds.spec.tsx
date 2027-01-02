@@ -32,7 +32,6 @@ vi.mock(
 )
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   localStorage.clear()
 })

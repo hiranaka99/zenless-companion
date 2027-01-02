@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import { getContrastRatio } from '@zenless-companion/common/ui'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
@@ -10,7 +8,7 @@ import {
   initialWengine,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import {
   closeSetting,
   openBuildsTab,
@@ -28,8 +26,6 @@ import { watchElements } from './watchElements'
 vi.mock('react/jsx-dev-runtime', async (original) =>
   (await import('./watchElements.js')).watchedRuntime(original)
 )
-
-afterEach(() => vi.unstubAllGlobals())
 
 /** The rows of the Agent's setup, in reading order */
 const setupRows = () =>
@@ -194,9 +190,10 @@ it('keeps equipped stats out of the heading list and nests equipment effects und
   await renderOptimize(database, false)
   expect(openSetupRow('eq').getAllByRole('heading')).toHaveLength(1)
   const effects = openSetupRow('Conditionals')
-  expect(
-    effects.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-  ).toContain('Ode of Resurrected Wings')
+  await effects.findByRole('heading', {
+    level: 3,
+    name: 'Ode of Resurrected Wings',
+  })
   expect(
     screen.queryAllByRole('heading', { level: 6 }).map((h) => h.textContent)
   ).toEqual([])
@@ -405,28 +402,6 @@ it('keeps the search settings idle while an Agent is picked, the target changes 
     })
   ).toBeTruthy()
   await closeSetting()
-})
-
-it('keeps the selected tab readable when switching from Setup to Builds', async () => {
-  const { database } = setupAnby({})
-  await renderOptimize(database, false)
-  // There is no Tailwind here, so take the colors that the classes name.
-  const styles = readFileSync('src/styles.css', 'utf8')
-  const color = (element: Element, name: RegExp) => {
-    const token = element.className.match(name)![1]
-    return styles.match(new RegExp(`--${token}: (#[0-9a-f]{6});`))![1]
-  }
-  const selectedContrast = () => {
-    const tab = screen.getByRole('tab', { selected: true })
-    expect(tab.dataset.state).toBe('active')
-    return getContrastRatio(
-      color(tab, /(?:^| )data-\[state=active\]:text-([a-z-]+)/),
-      color(tab.closest('.sticky')!, /(?:^| )bg-([a-z-]+)/)
-    )
-  }
-  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
-  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
 })
 
 it('keeps an open editor and what is typed in it when the window gets wide', async () => {

@@ -17,7 +17,7 @@ import {
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { Route, Routes } from 'react-router-dom'
-import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
@@ -98,8 +98,6 @@ beforeAll(async () => {
   await upgradesChecked(/^1 disc checked/)
   unmount()
 }, 60000)
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('finds an Ice disc upgrade for a DMG Bonus target without a saved attribute', async () => {
   const { database, add } = setup('Ellen')

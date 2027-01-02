@@ -128,11 +128,11 @@ it('opens strong attacks only after what leads to them', () => {
 })
 
 /** What a short generated fight uses, by the end of the names */
-const usesOf = async (key: CharacterKey) => {
+const usesOf = async (key: CharacterKey, durationMs = 60000) => {
   await loadFormulaSheets([key], [], [], [])
   const { visits, unknownCosts } = generateSquadRotation(
     zzzCalculatorWithEntries(squadEntries([{ key }])),
-    { squad: [{ key, actions: recordingOf(key) }], durationMs: 60000, tries: 3 }
+    { squad: [{ key, actions: recordingOf(key) }], durationMs, tries: 3 }
   )
   const used = visits.flatMap(({ actions, atMs }) =>
     actions.map((name) => ({ name, atMs }))
@@ -148,19 +148,20 @@ it('ends the Burst Mode of Anton with his Energy', async () => {
   const { unknownCosts, first, count } = await usesOf('Anton')
   expect(unknownCosts).toEqual([])
   const burst = /BurstMode/
-  if (count(burst))
-    expect(first(burst)).toBeGreaterThan(first(/SmashTheHorizonBro$/))
+  expect(count(burst)).toBeGreaterThan(0)
+  expect(first(burst)).toBeGreaterThan(first(/SmashTheHorizonBro$/))
   // He starts with 40 Energy and gets about 100 more.
   expect(count(burst)).toBeLessThanOrEqual(14)
 }, 60000)
 
 it('charges the strong attacks of Aria and Ellen', async () => {
-  const aria = await usesOf('Aria')
+  // She charges too late for a shorter fight.
+  const aria = await usesOf('Aria', 120000)
   expect(aria.count(/^Aria\.EXSpecial/)).toBeGreaterThan(0)
-  if (aria.count(/EnhancedChargeAttack$/))
-    expect(aria.first(/EnhancedChargeAttack$/)).toBeGreaterThan(
-      aria.first(/Ultimate100Energy$/)
-    )
+  expect(aria.count(/EnhancedChargeAttack$/)).toBeGreaterThan(0)
+  expect(aria.first(/EnhancedChargeAttack$/)).toBeGreaterThan(
+    aria.first(/Ultimate100Energy$/)
+  )
   const ellen = await usesOf('Ellen')
   expect(ellen.count(/GlacialBladeWave2ndHit$/)).toBeLessThanOrEqual(
     ellen.count(/GlacialBladeWave1stHit$/)
@@ -178,6 +179,7 @@ it('ends a slash of Corin with one explosion', async () => {
 it('surges with Yidhari only a few times', async () => {
   const { count } = await usesOf('Yidhari')
   const surges = count(/SurgingColdCrushingPursuit$/)
+  expect(surges).toBeGreaterThan(0)
   expect(count(/EXSpecialAttackGlacialCrush$/)).toBeLessThanOrEqual(surges)
   expect(surges).toBeLessThanOrEqual(
     count(/(Ultimate|ChainAttack)[A-Za-z]+$/) +

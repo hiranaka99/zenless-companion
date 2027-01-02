@@ -17,7 +17,6 @@ import {
 } from './optimizeTestUtils'
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   localStorage.clear()
 })
 

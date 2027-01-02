@@ -6,7 +6,7 @@ import {
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import * as upgrades from '@zenless-companion/zzz/formula-ui/upgrades'
-import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import {
   changeRow,
@@ -27,8 +27,6 @@ vi.mock('@zenless-companion/zzz/formula-ui/upgrades', async (original) => {
 })
 
 beforeEach(() => void vi.mocked(upgrades.tryChanges).mockClear())
-afterEach(() => vi.unstubAllGlobals())
-
 const rolls = 'One more substat roll'
 
 /**

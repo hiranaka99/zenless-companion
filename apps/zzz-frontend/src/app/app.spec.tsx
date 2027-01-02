@@ -40,6 +40,7 @@ import { stubReload } from '../../../../tools/testing/stubReload'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import App from './App'
 import Header from './Header'
+import { Fetcher, stubFetcher } from './liveImportFetcher'
 import { stubPhone } from './stubPhone'
 
 function EditorDialog({
@@ -86,6 +87,27 @@ function closeApp({ unmount }: { unmount: () => void }) {
   window.dispatchEvent(new Event('pagehide'))
   unmount()
 }
+
+/** Clears what earlier tests left behind, and what this one leaves. */
+function startClean() {
+  // The apps of earlier tests still listen for their document to close.
+  window.dispatchEvent(new Event('pagehide'))
+  localStorage.clear()
+  sessionStorage.clear()
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+    sessionStorage.clear()
+    location.hash = ''
+  })
+}
+
+/** A newer version of the app saves in another tab. */
+const hearOfUpdate = () =>
+  act(async () => {
+    localStorage.setItem('zzz_db_ver', '10')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
+  })
 
 /** How Chrome reports a script that a release has removed. */
 const missingFile = () => {
@@ -139,8 +161,6 @@ async function downloadFrom(message: HTMLElement) {
 }
 
 describe('App', () => {
-  afterEach(() => vi.unstubAllGlobals())
-
   it.each(['agent', 'W-Engine'])(
     'reserves space and defers images in the %s picker',
     async (picker) => {
@@ -188,22 +208,14 @@ describe('App', () => {
   it('connects once on a cold opt-in even when the first shell unmounts during loading', async () => {
     localStorage.setItem('zzzLiveImportEnabled', 'true')
     onTestFinished(() => localStorage.clear())
-    vi.stubGlobal('origin', 'http://localhost:4200')
+    stubFetcher()
     vi.stubGlobal('fetch', async () => Response.json({})) // Home release notes
-    const connections: string[] = []
-    vi.stubGlobal(
-      'WebSocket',
-      class {
-        constructor(url: string) {
-          connections.push(url)
-        }
-        close() {}
-      }
-    )
     render(<App />).unmount()
     const active = render(<App />)
     await waitFor(() =>
-      expect(connections).toEqual(['ws://127.0.0.1:23314/ws'])
+      expect(Fetcher.sockets.map(({ url }) => url)).toEqual([
+        'ws://127.0.0.1:23314/ws',
+      ])
     )
     active.unmount()
     await settleImports()
@@ -378,15 +390,8 @@ describe('App', () => {
 
   describe('when a page fails', () => {
     beforeEach(() => {
-      // The apps of earlier tests still listen for their document to close.
-      window.dispatchEvent(new Event('pagehide'))
+      startClean()
       vi.spyOn(console, 'error').mockImplementation(() => {})
-      onTestFinished(() => {
-        vi.restoreAllMocks()
-        localStorage.clear()
-        sessionStorage.clear()
-        location.hash = ''
-      })
     })
 
     it('names a page in the browser tab while it loads and when it fails', async () => {
@@ -941,29 +946,11 @@ describe('App', () => {
       // A language that this version doesn't have.
       i18nextLng: 'pl',
     }
-    const connections: string[] = []
     beforeEach(() => {
-      // The apps of earlier tests still listen for their document to close.
-      window.dispatchEvent(new Event('pagehide'))
-      localStorage.clear()
+      startClean()
       for (const [key, value] of Object.entries(newer))
         localStorage.setItem(key, value)
-      connections.length = 0
-      vi.stubGlobal('origin', 'http://localhost:4200')
-      vi.stubGlobal(
-        'WebSocket',
-        class {
-          constructor(url: string) {
-            connections.push(url)
-          }
-          close() {}
-        }
-      )
-      onTestFinished(() => {
-        vi.restoreAllMocks()
-        localStorage.clear()
-        location.hash = ''
-      })
+      stubFetcher()
     })
     const open = () => openApp('discs', (name) => () => `The ${name} page`)
 
@@ -999,7 +986,7 @@ describe('App', () => {
       expect(screen.getAllByRole('alert')).toHaveLength(1)
       closeApp(app)
       expect({ ...localStorage }).toEqual(newer)
-      expect(connections).toEqual([])
+      expect(Fetcher.sockets).toEqual([])
     })
 
     it('downloads every stored entry of all slots unchanged', async () => {
@@ -1010,14 +997,7 @@ describe('App', () => {
   })
 
   describe('when a newer version of the app saves in another tab', () => {
-    beforeEach(() => {
-      window.dispatchEvent(new Event('pagehide'))
-      onTestFinished(() => {
-        vi.restoreAllMocks()
-        localStorage.clear()
-        location.hash = ''
-      })
-    })
+    beforeEach(startClean)
 
     const text =
       'Zenless Companion was updated in another tab. Changes in this tab are no longer saved.'
@@ -1028,11 +1008,6 @@ describe('App', () => {
       expect(buttons.map((button) => button.textContent)).toEqual(['Reload'])
       return { message, reload: buttons[0] }
     }
-    const hearOfUpdate = () =>
-      act(async () => {
-        localStorage.setItem('zzz_db_ver', '10')
-        window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
-      })
 
     it('offers a reload on every page', async () => {
       const reload = stubReload()
@@ -1242,15 +1217,7 @@ describe('App', () => {
       potential: 0,
     })
 
-    beforeEach(() => {
-      window.dispatchEvent(new Event('pagehide'))
-      localStorage.clear()
-      onTestFinished(() => {
-        vi.restoreAllMocks()
-        localStorage.clear()
-        location.hash = ''
-      })
-    })
+    beforeEach(startClean)
 
     it('shows a warning with the skipped counts and a reload button, and keeps storage untouched', async () => {
       const reload = stubReload()
@@ -1282,10 +1249,7 @@ describe('App', () => {
       expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(screen.getByRole('alert').textContent).toContain('1 Drive Disc')
 
-      await act(async () => {
-        localStorage.setItem('zzz_db_ver', '10')
-        window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
-      })
+      await hearOfUpdate()
       const alerts = screen.getAllByRole('alert')
       expect(alerts).toHaveLength(1)
       expect(alerts[0].textContent).toContain(

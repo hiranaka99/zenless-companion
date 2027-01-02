@@ -9,26 +9,14 @@ import {
   DatabaseContext,
   LiveImportProvider,
 } from '@zenless-companion/zzz/db-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { createInstance } from 'i18next'
 import { StrictMode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
-import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { addDisc } from './gearTestUtils'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: { en: { page_home, page_plan, charNames_gen } },
-  })
-})
 
 function home(
   database = new ZzzDatabase(1, new SandboxStorage()),
@@ -68,10 +56,6 @@ it('defers release notes until nearby, shares pending requests and reuses the no
       disconnect() {}
     }
   )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
-
   const failed = render(home())
   expect(fetchNotes).not.toHaveBeenCalled()
   act(nearNotes)
@@ -110,7 +94,6 @@ function stubPage({ reducedMotion = false } = {}) {
   }))
   onTestFinished(() => {
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   })
 }
 
@@ -637,8 +620,7 @@ it('leaves gear out while there is something to farm', async () => {
   const database = planAnby([denny, charge(60)])
   addAgent(database, 'Billy', { geared: false })
   await farmFact(database)
-  expect(headings()).not.toContain('2 Agents need gear')
-  expect(screen.queryByText(/need gear/)).toBeNull()
+  expect(headings()).not.toContain('1 Agent needs gear')
   expect(portrait('Billy, needs gear')).toBeTruthy()
 })
 

@@ -101,6 +101,9 @@ const sheetTitles: Partial<Record<FormulaSheet, Record<string, string>>> = {
     'm6_additional_afterburn_dmg:standardDmg':
       burniceLabels.m6_additional_afterburn_dmg,
   },
+  // "shoot an additional 4-bullet Ether Buckshot. Each extra bullet deals DMG
+  // equal to 220% of Zhu Yuan's ATK."
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1241.json#L1812
   ZhuYuan: {
     'm6_ether_afterglow:standardDmg': 'Ether Buckshot DMG (1 of 4 Bullets)',
   },

@@ -62,7 +62,6 @@ function setFlag(teams: ZzzDatabase['teams'], value: number) {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 const hit = (name: string): FormulaRef => ({

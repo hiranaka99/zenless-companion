@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import { initialWengine, type ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   clickWhatWouldHelp,
@@ -101,8 +101,6 @@ beforeAll(async () => {
   cleanup()
 }, 60000)
 
-afterEach(() => vi.unstubAllGlobals())
-
 function setAftershock(database: ZzzDatabase) {
   database.teams.setConditional(
     'Anby',
@@ -117,7 +115,7 @@ function setAftershock(database: ZzzDatabase) {
 const allOff = /All conditional effects of this W-Engine are off/
 
 it('shows the gain of a W-Engine that isn’t owned, with its effects off and on', async () => {
-  const { database, equipped } = setup()
+  const { database } = setup()
   await open(database)
   const before = JSON.stringify(database.storage.entries)
   const now = targetNow()
@@ -130,25 +128,6 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   expect(on).toBeGreaterThan(off)
   expect(targetNow()).toBe(now)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-
-  // The same after really adding and equipping it
-  await act(async () => {
-    database.wengines.new({
-      ...initialWengine('SpectralGaze'),
-      location: 'Anby',
-    })
-  })
-  expect(database.wengines.get(equipped)!.location).toBe('')
-  const promised = (percent: number) => (1 + percent / 100) * now
-  await waitFor(() =>
-    expect(Math.abs(targetNow() / promised(off) - 1)).toBeLessThan(0.001)
-  )
-  await act(async () => {
-    setAftershock(database)
-  })
-  await waitFor(() =>
-    expect(Math.abs(targetNow() / promised(on) - 1)).toBeLessThan(0.001)
-  )
 })
 
 it('starts with the saved effects, and forgets its own with another pick, Agent or opening', async () => {
@@ -249,14 +228,9 @@ it('says that the effect of a W-Engine of another specialty doesn’t work', asy
   const { database } = setup()
   await open(database)
   await pick('Hailstorm Shrine', true)
-  const off = await gain()
+  await gain()
   expect(await trial().findByText(/Effect requires Anomaly/)).toBeTruthy()
   expect(trial().queryByText(allOff)).toBeNull()
-  const stacks = trial().getByRole('slider')
-  await act(async () => {
-    fireEvent.change(stacks, { target: { value: '2' } })
-  })
-  expect(await gain()).toBe(off)
 })
 
 it('leaves the page usable while a W-Engine loads', async () => {

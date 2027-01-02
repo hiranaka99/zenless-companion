@@ -9,7 +9,7 @@ import {
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { initialWengine, wornGear } from '@zenless-companion/zzz/db'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addSearchDiscs } from './gearTestUtils'
 import {
@@ -22,8 +22,6 @@ import {
   testApp,
 } from './optimizeTestUtils'
 import { stubWide } from './stubPhone'
-
-afterEach(() => vi.unstubAllGlobals())
 
 function setup() {
   vi.stubGlobal('Worker', SolverWorker)

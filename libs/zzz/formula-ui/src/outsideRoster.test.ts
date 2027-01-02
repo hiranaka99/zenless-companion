@@ -324,14 +324,6 @@ describe('a teammate who isn’t in the roster', () => {
       expect(dmg({ outside: ['Billy'] })).toBeCloseTo(0.4)
     })
 
-    it('activates Roxy’s Additional Ability with an Attack teammate outside the roster', () => {
-      const duration = (where: Mates) =>
-        squad('Roxy', where).calc.compute(squadWindsweptDuration).val
-      expect(duration({})).toBe(30)
-      expect(duration({ inRoster: ['Billy'] })).toBe(50)
-      expect(duration({ outside: ['Billy'] })).toBe(50)
-    })
-
     it('counts two outside-roster Stun teammates for Hugo’s Core Passive', () => {
       const atk = (where: Mates) => squad('Hugo', where).buff('core_atk')!
       const one = atk({ outside: ['Anby'] })

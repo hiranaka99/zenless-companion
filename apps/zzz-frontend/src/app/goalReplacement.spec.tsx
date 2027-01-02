@@ -2,11 +2,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { hitGoalSetup } from '@zenless-companion/zzz/db'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { measurePenDisc, setupSlot4 } from './goalTestUtils'
 import { testApp } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('shows the linked slot first, even if another slot needs fewer rolls', async () => {
   const app = await testApp()

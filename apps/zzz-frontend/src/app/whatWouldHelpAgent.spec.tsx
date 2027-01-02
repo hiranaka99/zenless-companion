@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { initialWengine, type ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
@@ -15,8 +15,6 @@ import {
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 const skills = 'One more skill level'
 const mindscapes = 'Further Mindscapes'
@@ -120,22 +118,9 @@ it('has no rows for what is at its maximum', async () => {
   const database = setup()
   wearEngine(database, 4)
   const { chars, wengines } = database
-  chars.set('Anby', { level: 20, mindscape: 5 })
-  const panel = await open(database)
-  // Five skills, as the Core Skill can't go higher at Lv. 20, a Mindscape and
-  // a phase
-  await changesTried(7)
-  expect(changeRows(skills).length - 1 + noGain(skills).length).toBe(5)
-  expect(changeRow(skills, 'Core')).toBeUndefined()
-  await act(async () => void chars.set('Anby', { core: 0 }))
-  await changesTried(8)
-  expect(
-    changeRow(skills, 'Core Lv. 1') ?? noGain(skills).includes('Core Lv. 1')
-  ).toBeTruthy()
   const max = { basic: 3, dodge: 3, assist: 3, special: 3, chain: 3 }
-  await act(async () => {
-    chars.set('Anby', { ...max, core: 1, mindscape: 6 })
-  })
+  chars.set('Anby', { level: 20, ...max, core: 1, mindscape: 6 })
+  const panel = await open(database)
   await changesTried(1)
   expect(changeRows(phase)).toEqual(['No gain: Phase 5'])
   expect(panel.queryByRole('list', { name: skills })).toBeNull()

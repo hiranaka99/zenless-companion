@@ -10,7 +10,6 @@ beforeEach(() => {
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   render(<DownloadNotice />)
 })
-afterEach(() => vi.unstubAllGlobals())
 const download = () => act(async () => downloadJSON('My slot', '{"a":1}'))
 
 it('asks where to save every time and says that it did', async () => {

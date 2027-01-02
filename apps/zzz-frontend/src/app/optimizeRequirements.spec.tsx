@@ -8,7 +8,7 @@ import {
   type OptConfig,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import {
   closeSetting,
   currentStatus,
@@ -23,8 +23,6 @@ import {
   setupRemielle,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 const allowAny = () =>
   screen.queryByRole('button', { name: 'Allow any set and main stat' })

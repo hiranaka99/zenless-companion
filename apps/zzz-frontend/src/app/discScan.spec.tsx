@@ -183,7 +183,6 @@ afterEach(() => {
   cleanup()
   window.dispatchEvent(new Event('pagehide'))
   vi.useRealTimers()
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   sessionStorage.clear()
 })

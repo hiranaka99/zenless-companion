@@ -51,8 +51,6 @@ import {
 } from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
-afterEach(() => vi.unstubAllGlobals())
-
 function inventory() {
   const db = new ZzzDatabase(1, createTestDBStorage())
   db.discs.set('equipped', {
@@ -173,7 +171,7 @@ it('delays set details, shows localized bonuses and dismisses on click or Escape
   fireEvent.pointerLeave(name, { relatedTarget: tooltip })
   fireEvent.pointerEnter(tooltip, { relatedTarget: name })
   expect(screen.getByRole('tooltip')).toBe(tooltip)
-  expect(tooltip.textContent).toContain('Bonus × 2')
+  await within(tooltip).findByText(/Bonus × 2/)
   expect(tooltip.textContent).toContain('Bonus × 4')
   fireEvent.click(name)
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
@@ -283,9 +281,9 @@ it('searches translated word prefixes within filtered discs as the language chan
     fallbackLng: 'en',
   })
   translations.addResources('en', 'charNames_gen', { Nicole: 'Nicole' })
-  translations.addResources('sv', 'charNames_gen', { Nicole: 'Test Owner' })
-  translations.addResources('sv', 'discNames_gen', { AstralVoice: 'Test Set' })
-  translations.addResources('sv', 'disc', { slotName: 'Spår {{slotKey}}' })
+  translations.addResources('es', 'charNames_gen', { Nicole: 'Test Owner' })
+  translations.addResources('es', 'discNames_gen', { AstralVoice: 'Test Set' })
+  translations.addResources('es', 'disc', { slotName: 'Ranura {{slotKey}}' })
   render(page(db, undefined, translations))
   const search = screen.getByRole('textbox')
   const count = screen.getByRole('status')
@@ -295,10 +293,10 @@ it('searches translated word prefixes within filtered discs as the language chan
   find('  VoI  4 hp% NIC ')
   expect(discOwners()).toEqual(['Nicole'])
   await act(async () => {
-    await translations.changeLanguage('sv')
+    await translations.changeLanguage('es')
   })
   expect(screen.queryAllByRole('listitem')).toHaveLength(0)
-  find('SET ow spå hp')
+  find('SET ow ran hp')
   expect(discOwners()).toEqual(['Test Owner'])
   find('wner')
   expect(screen.queryAllByRole('listitem')).toHaveLength(0)
@@ -640,13 +638,14 @@ it('orders the owner filter in the app language and still finds original names',
     forkResourceStore: true,
     fallbackLng: 'en',
   })
-  translations.addResources('sv', 'ui', { moreFilters: 'More filters' })
-  translations.addResourceBundle('sv', 'disc', disc)
-  translations.addResources('sv', 'charNames_gen', {
-    Anby: 'Älg',
-    Nicole: 'Zebra',
+  translations.addResources('es', 'ui', { moreFilters: 'More filters' })
+  translations.addResourceBundle('es', 'disc', disc)
+  translations.addResources('es', 'charNames_gen', {
+    // Spanish sorts Ñ after N, and English beside it.
+    Anby: 'Ñu',
+    Nicole: 'Nzuri',
   })
-  await translations.changeLanguage('sv')
+  await translations.changeLanguage('es')
   render(page(inventory(), undefined, translations))
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
@@ -655,11 +654,11 @@ it('orders the owner filter in the app language and still finds original names',
   fireEvent.mouseDown(owners)
   const options = await screen.findAllByRole('option')
   expect(options.map((row) => row.textContent)).toEqual([
-    expect.stringContaining('Zebra'),
-    expect.stringContaining('Älg'),
+    expect.stringContaining('Nzuri'),
+    expect.stringContaining('Ñu'),
   ])
   fireEvent.change(owners, { target: { value: 'anby' } })
-  expect((await screen.findByRole('option')).textContent).toContain('Älg')
+  expect((await screen.findByRole('option')).textContent).toContain('Ñu')
 })
 
 it('switches from all equipped discs to specific owners and describes what is included', async () => {
@@ -971,7 +970,6 @@ describe('Disc order', () => {
     vi.stubGlobal('innerHeight', 2048)
     vi.useFakeTimers({ toFake: ['Date'] })
     onTestFinished(() => {
-      vi.unstubAllGlobals()
       vi.useRealTimers()
     })
     async function addInEditor(date: string, added: Partial<ICachedDisc>) {

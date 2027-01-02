@@ -467,7 +467,9 @@ it('offers to reveal a renamed copy hidden by the current search', async () => {
   const editor = within(await startEdit())
   fireEvent.click(editor.getByRole('button', { name: 'Change W-Engine' }))
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
-  expect(editor.getByText(/replace The Vault with Weeping Cradle/)).toBeTruthy()
+  expect(
+    await editor.findByText(/replace The Vault with Weeping Cradle/)
+  ).toBeTruthy()
   fireEvent.click(editor.getByRole('button', { name: 'Save' }))
   expect(document.activeElement).toBe(search)
   expect(search.value).toBe('vault')

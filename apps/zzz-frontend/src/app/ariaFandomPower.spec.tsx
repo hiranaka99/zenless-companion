@@ -1,10 +1,8 @@
 import { fireEvent, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { openSetupRow, renderOptimize } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 // ZZZ 3.4, stats/Data/Characters/Aria.json: Core 0 gives 115 AM and
 // Charge Level Three has 130 infliction. Against 30% RES, M1 leaves 20%.

@@ -10,7 +10,6 @@ import { i18n } from './settingsTestUtils'
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
   localStorage.clear()
 })
 

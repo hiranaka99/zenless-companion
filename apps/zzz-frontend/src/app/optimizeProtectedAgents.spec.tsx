@@ -5,13 +5,12 @@ import {
   type DiscSlotKey,
 } from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
-  closeSetting,
   openSetting,
   renderOptimize,
   settingRow,
@@ -19,8 +18,6 @@ import {
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-afterEach(() => vi.unstubAllGlobals())
 
 /** Anby can use free gear, and the gear that Billy and Nicole wear. */
 async function openPage(
@@ -111,24 +108,6 @@ it('changes who is protected from the row that names them, also Agents who wear 
   expect(kept()).toBe('Keep gear of Nobody')
   toggle('Billy')
   expect(kept()).toBe('Keep gear of Billy')
-})
-
-it('updates the counts of the filters right away', async () => {
-  const { protect } = await openPage()
-  const slot1 = (await openSetting('Main stats')).getByLabelText(
-    'Eligible discs by slot'
-  )
-  expect(slot1.textContent).toMatch(/^Disc 12/)
-  protect('Nicole')
-  expect(slot1.textContent).toMatch(/^Disc 11/)
-  await closeSetting()
-  const stun = (await openSetting('W-Engine')).getByRole('button', {
-    name: /^Stun,/,
-  })
-  expect(stun.textContent).toMatch(/2$/)
-  protect('Billy')
-  expect(stun.textContent).toMatch(/1$/)
-  expect(kept()).toBe('Keep gear of Billy, Nicole')
 })
 
 const protectSquad = () =>

@@ -32,9 +32,8 @@ import {
   useDatabaseContext,
   useLiveImport,
 } from '@zenless-companion/zzz/db-ui'
-import { i18n as appI18n } from '@zenless-companion/zzz/i18n'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import PageSettings from '@zenless-companion/zzz/page-settings'
-import { createInstance } from 'i18next'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
@@ -47,10 +46,7 @@ import {
   it,
   vi,
 } from 'vitest'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import DesktopSettingsPage from './DesktopSettingsPage'
 import { InventoryLock } from './InventoryLock'
 import { InventoryNotice } from './InventoryNotice'
@@ -75,15 +71,7 @@ const inventory = login.at(-1) as LiveSnapshot
 const changed = serverMessages(change)
 const stale = gap.steps[3].message
 
-const i18n = createInstance()
-beforeAll(async () => {
-  await loadLiveImportClient()
-  await i18n.init({
-    lng: 'en',
-    interpolation: appI18n.options.interpolation,
-    resources: { en: { ui, page_settings, discNames_gen, wengineNames_gen } },
-  })
-})
+beforeAll(loadLiveImportClient)
 
 function LiveProviders({ children }: PropsWithChildren) {
   return (
@@ -1389,17 +1377,19 @@ describe('in a tab that is older than the saved data', () => {
     return result
   }
 
-  it.each<[string, () => unknown]>([
+  it.each<[string, () => unknown, number | undefined]>([
     [
       'the other tab reports the update',
       () =>
         window.dispatchEvent(
           new StorageEvent('storage', { key: 'zzz_db_ver' })
         ),
+      1000,
     ],
     [
       'the next change arrives',
       () => Fetcher.sockets[0].emit(...serverMessages(swap)),
+      1000,
     ],
     [
       'the connection drops',
@@ -1407,8 +1397,9 @@ describe('in a tab that is older than the saved data', () => {
         Fetcher.sockets[0].onclose?.({ code: 1006 })
         return vi.advanceTimersByTimeAsync(5000)
       },
+      undefined,
     ],
-  ])('leaves Live Import to the newer tab when %s', async (_, hear) => {
+  ])('leaves Live Import to the newer tab when %s', async (_, hear, closed) => {
     const result = await openLiveTab()
     vi.useFakeTimers()
     localStorage.setItem('zzz_db_ver', '10')
@@ -1420,20 +1411,12 @@ describe('in a tab that is older than the saved data', () => {
     expect(result.current.status).toBe('outdatedTab')
     await act(() => vi.advanceTimersByTimeAsync(60_000))
     expect(Fetcher.sockets).toHaveLength(1)
+    expect(Fetcher.sockets[0].closed).toBe(closed)
     // Late frames of the closed connection are ignored as well.
     act(() => Fetcher.sockets[0].emit(...serverMessages(upgrade)))
     act(() => result.current.setEnabled(false))
     expect(result.current.enabled).toBe(true)
     expect({ ...localStorage }).toEqual(before)
-  })
-
-  it('closes its connection', async () => {
-    await openLiveTab()
-    localStorage.setItem('zzz_db_ver', '10')
-    await act(async () => {
-      Fetcher.sockets[0].emit(...serverMessages(swap))
-    })
-    expect(Fetcher.sockets[0].closed).toBe(1000)
   })
 })
 
@@ -1608,11 +1591,40 @@ it('follows a desktop run without a second opt-in and drops its review on Stop',
   expect(localStorage.getItem('zzzLiveImportEnabled')).toBeNull()
 })
 
-it('keeps review, live updates and gap recovery under one desktop Game sync heading', async () => {
+/** Renders with the gear stream of the desktop app. */
+function renderDesktop(children: ReactNode, realCapture = false) {
   vi.stubGlobal('origin', 'https://tauri.localhost')
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
+  const origin = 'https://managed.invalid'
+  const stream = new Fetcher('managed')
+  const transport = { origin, realCapture, open: () => stream }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <DatabaseProvider>
+        <LiveImportProvider
+          source={{ kind: 'managed', transport, syncing: true }}
+        >
+          {children}
+        </LiveImportProvider>
+      </DatabaseProvider>
+    </I18nextProvider>
+  )
+  /** Sends what follows a login, up to the message at `end`. */
+  const logIn = (end?: number) =>
+    act(() =>
+      stream.emit(
+        login[0],
+        { ...initial.steps[1].message, activeOrigin: origin },
+        ...login.slice(2, end)
+      )
+    )
+  return { stream, logIn }
+}
+
+/** Opens the desktop settings while Game sync runs. */
+async function openGameSync(mode: 'synthetic' | 'real', status: string) {
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', mode)
   const invoke = vi.fn().mockResolvedValue({
-    status: 'Running — test inventory',
+    status,
     canStop: true,
     canStart: false,
     canExport: false,
@@ -1620,30 +1632,18 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
     result: null,
   })
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-  const origin = 'https://managed.invalid'
-  const stream = new Fetcher('managed')
-  const transport = { origin, open: () => stream }
-  render(
-    <I18nextProvider i18n={i18n}>
-      <DatabaseProvider>
-        <LiveImportProvider
-          source={{ kind: 'managed', transport, syncing: true }}
-        >
-          <DesktopSettingsPage />
-        </LiveImportProvider>
-      </DatabaseProvider>
-    </I18nextProvider>
-  )
+  const desktop = renderDesktop(<DesktopSettingsPage />, mode === 'real')
   const toggle = await screen.findByRole('switch', { name: 'Game sync' })
-  const section = within(toggle.closest('section')!)
-  expect(screen.queryByText('Live Import')).toBeNull()
-  act(() =>
-    stream.emit(
-      login[0],
-      { ...initial.steps[1].message, activeOrigin: origin },
-      ...login.slice(2)
-    )
+  return { ...desktop, invoke, section: within(toggle.closest('section')!) }
+}
+
+it('keeps review, live updates and gap recovery under one desktop Game sync heading', async () => {
+  const { section, invoke, stream, logIn } = await openGameSync(
+    'synthetic',
+    'Running — test inventory'
   )
+  expect(screen.queryByText('Live Import')).toBeNull()
+  logIn()
   fireEvent.click(section.getByText('Review inventory'))
   click('Link and import')
   expect(section.getByText(/Live\. Syncing to slot 1/)).toBeTruthy()
@@ -1655,42 +1655,13 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
 })
 
 it('explains why a real capture paused and resumes with a verified inventory', async () => {
-  vi.stubGlobal('origin', 'https://tauri.localhost')
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
-  const invoke = vi.fn().mockResolvedValue({
-    status: 'Running — capture active',
-    canStop: true,
-    canStart: false,
-    canExport: false,
-    exporting: false,
-    result: null,
-  })
-  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-  const origin = 'https://managed.invalid'
-  const stream = new Fetcher('managed')
-  const transport = { origin, realCapture: true, open: () => stream }
-  render(
-    <I18nextProvider i18n={i18n}>
-      <DatabaseProvider>
-        <LiveImportProvider
-          source={{ kind: 'managed', transport, syncing: true }}
-        >
-          <DesktopSettingsPage />
-        </LiveImportProvider>
-      </DatabaseProvider>
-    </I18nextProvider>
+  const { section, stream, logIn } = await openGameSync(
+    'real',
+    'Running — capture active'
   )
-  const toggle = await screen.findByRole('switch', { name: 'Game sync' })
-  const section = within(toggle.closest('section')!)
   const gap = { ...(stale as object), latestSeq: undefined }
   vi.useFakeTimers()
-  act(() =>
-    stream.emit(
-      login[0],
-      { ...initial.steps[1].message, activeOrigin: origin },
-      ...login.slice(2, -2)
-    )
-  )
+  logIn(-2)
   expect(section.getByText(/Waiting for inventory. Keep ZZZ open/)).toBeTruthy()
   act(() => {
     vi.advanceTimersByTime(15_000)
@@ -1712,32 +1683,16 @@ it('explains why a real capture paused and resumes with a verified inventory', a
 })
 
 it('warns on the gear page when a desktop capture gap blocks an equipment swap', () => {
-  vi.stubGlobal('origin', 'https://tauri.localhost')
-  const origin = 'https://managed.invalid'
-  const stream = new Fetcher('managed')
-  const transport = { origin, open: () => stream }
-  render(
-    <I18nextProvider i18n={i18n}>
-      <DatabaseProvider>
-        <LiveImportProvider
-          source={{ kind: 'managed', transport, syncing: true }}
-        >
-          <PageSettings />
-          <InventoryNotice />
-          <MemoryRouter>
-            <InventoryLock />
-          </MemoryRouter>
-        </LiveImportProvider>
-      </DatabaseProvider>
-    </I18nextProvider>
+  const { stream, logIn } = renderDesktop(
+    <>
+      <PageSettings />
+      <InventoryNotice />
+      <MemoryRouter>
+        <InventoryLock />
+      </MemoryRouter>
+    </>
   )
-  act(() =>
-    stream.emit(
-      login[0],
-      { ...initial.steps[1].message, activeOrigin: origin },
-      ...login.slice(2)
-    )
-  )
+  logIn()
   expect(screen.queryByRole('button', { name: 'Equipment locked' })).toBeNull()
   click('Review inventory')
   click('Link and import')

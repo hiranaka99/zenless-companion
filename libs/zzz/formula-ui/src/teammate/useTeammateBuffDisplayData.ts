@@ -50,7 +50,6 @@ export function useTeammateBuffDisplayData({
     [discovery, tag, fallback]
   )
   const teamBuffReads = useMemo(
-    // Team-buff UI discovery is driven by formula listings.
     () => listTeammateTeamBuffReads(calc, teammateKey, mindscape),
     [calc, teammateKey, mindscape]
   )
@@ -105,7 +104,6 @@ export function useTeammateBuffDisplayData({
     [teammateKey, mindscape]
   )
   const kitDocuments = useMemo(
-    // Skip locked mN tabs, then keep only teammate→main relevant rows.
     () => filterTeamBuffDocuments(rawKitDocuments),
     [rawKitDocuments, filterTeamBuffDocuments]
   )

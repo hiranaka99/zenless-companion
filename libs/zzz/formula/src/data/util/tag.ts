@@ -268,7 +268,6 @@ export const enemyTag = {
 
 export const convert = createConvert<Read>()
 
-// Default queries
 const noName = { src: null, name: null }
 export const own = convert(ownTag, { et: 'own', dst: null })
 // Static reads inherit the member and preset, but hit qualifiers cannot
@@ -311,7 +310,6 @@ team.common.count = team.common.count.withTag({
   attribute: null,
 })
 
-// Default tag DB keys
 export const ownBuff = convert(ownTag, { et: 'own' })
 export const teamBuff = convert(ownTag, { et: 'teamBuff' })
 export const notOwnBuff = convert(ownTag, { et: 'notOwnBuff' })
@@ -319,7 +317,6 @@ export const notOwnBuff = convert(ownTag, { et: 'notOwnBuff' })
 export const squadBuff = convert(ownTag, { et: 'squad' })
 export const enemyDebuff = convert(enemyTag, { et: 'enemy' })
 
-// Custom tags
 const nullTag: Tag = {
   name: null,
   attribute: null,
@@ -343,7 +340,6 @@ export const queryTypes = new Set([
   'stackOut',
 ])
 
-// Register q:
 for (const values of [...Object.values(ownTag), ...Object.values(enemyTag)])
   for (const q of Object.keys(values)) reader.register('q', q)
 

@@ -46,7 +46,6 @@ export function processText(text: string, inTooltip = false) {
         : `<tooltip ns=tooltips_gen baseKey18=${capture}>${getTooltipJSONData()[capture]?.name || capture}</tooltip>`
     )
 
-  // Convert \n to real breaks
   if (processedText.includes('\n'))
     return Object.fromEntries(
       processedText.split('\n').map((str, index) => [index, str])

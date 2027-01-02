@@ -49,7 +49,6 @@ export interface TraceMath {
   terms: Trace[]
 }
 
-/** A fixed number in a formula. */
 export interface TraceConst {
   type: 'const'
   val: number
@@ -134,7 +133,6 @@ export class TraceCalculator extends BaseCalculator<Trace> {
 }
 
 export type StatBreakdown = {
-  /** The stat's value. */
   val: number
   /** What `terms` add up to, before `limits` apply. */
   total: number

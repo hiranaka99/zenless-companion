@@ -52,7 +52,6 @@ export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {
 
   const dataGen = disc2pEffect[key]
 
-  // Passive stats
   return Object.entries(dataGen).flatMap(([stat, value]) =>
     registerBuff(
       'set2',

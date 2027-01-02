@@ -14,10 +14,8 @@ import type {
 } from './type'
 
 /**
- * Most of functions here cache the calculation/traversal, and will skip any nodes
- * that they visit more than once. This caching will not work on nodes containing
- * `Tag`-related nodes. So they are disallowed by default here, as reflected in
- * this `OP` redeclaration.
+ * The functions here visit each node once and cache the result. That is wrong
+ * for nodes that depend on the current tag, so those ops are left out here.
  */
 type OP = Exclude<TaggedOP, 'tag' | 'dtag' | 'vtag'>
 export type NumTagFree = NumNode<OP>

@@ -503,7 +503,6 @@ export const DiscInventory = memo(function DiscInventory({
   )
 })
 
-/** One removable chip per active disc filter. */
 function useActiveDiscFilterChips(
   filterOption: DiscFilterOption,
   dispatch: (option: Partial<DiscFilterOption>) => void,

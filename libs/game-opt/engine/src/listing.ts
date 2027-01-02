@@ -5,7 +5,7 @@ export const entryTypes = [
   'target',
   'teamBuff',
   'notOwnBuff',
-  'enemyDeBuff', // Ends with 'Buff' so `Calculator` can pick up on this tag
+  'enemyDeBuff', // Ends with 'Buff' so `registerEquipment` can pick up on this tag
   'display', // Display-only, not participating in any buffs
 ] as const
 

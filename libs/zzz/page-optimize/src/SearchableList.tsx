@@ -28,7 +28,6 @@ export type SearchQuery = {
 export function useSearchQuery(): SearchQuery {
   const [query, setQuery] = useState('')
   const normalized = query.trim().toLocaleLowerCase()
-  // Typing stays responsive while large lists follow.
   const search = useDeferredValue(normalized)
   const terms = useMemo(() => (search ? search.split(/\s+/) : []), [search])
   return {
@@ -115,9 +114,7 @@ export function SearchableOption({
 
 /**
  * Searchable grouped listbox in the look of the kit's `Command`, which would
- * register every row and has none that can't be chosen. It has combobox ARIA
- * attributes, keyboard navigation (ArrowUp/ArrowDown/Home/End/Enter), sticky
- * section headings, a button that clears the search, and active-row scrolling.
+ * register every row and has none that can't be chosen.
  */
 export function SearchableList<T>({
   search,

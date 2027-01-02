@@ -2,7 +2,6 @@ import { cn } from 'cn'
 import { CheckIcon } from 'lucide-react'
 import { useId } from 'react'
 
-/** Radio choices for the next search and the displayed fight interval. */
 export function Options({
   label,
   value,

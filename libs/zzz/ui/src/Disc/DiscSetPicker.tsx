@@ -119,7 +119,6 @@ export function DiscSetFilter({
   )
 }
 
-/** The set of one disc. */
 export function DiscSetSelect({
   discSetKey,
   setDiscSetKey,

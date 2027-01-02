@@ -71,7 +71,6 @@ const sheet = register(
         'atk'
       )
     ),
-    // Basic Harmonizing Shot is aftershock
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -80,7 +79,6 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic', damageType2: 'aftershock' },
       'atk'
     ),
-    // Basic Harmonizing Shot Tartarus is aftershock
     ...[0, 1].map((hit) =>
       dmgDazeAndAnomOverride(
         dm,

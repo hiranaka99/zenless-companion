@@ -362,8 +362,8 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
   expect(hit({ ap: 7 })).toBeCloseTo((shock * 2.1744) / 0.93, 6)
   expect(hit({ mode: 'avg' })).toBeCloseTo(shock * 2.1744 * 1.2, 6)
   expect(hit({ mode: 'crit' })).toBeCloseTo(shock * 2.1744 * 1.4, 6)
-  // char_Remielle_gen.json core, ability. Two Anomaly agents as in the self
-  // case.
+  // char_Remielle_gen.json core, ability. Her 170 AP gives 3.4% with two
+  // Anomaly agents.
   expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1744 * 1.034, 6)
 })
 

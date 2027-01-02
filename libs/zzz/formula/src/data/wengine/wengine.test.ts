@@ -249,8 +249,6 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.def_)).toBeCloseTo(0.32)
   })
 
-  // IdentityInflection should be here but no conds
-
   describe('IridescentStarsong', () => {
     function finalStats(
       characterKey: CharacterKey,
@@ -426,8 +424,6 @@ describe('W-Engine sheets', () => {
     expect(val(own.final.common_dmg_)).toBeCloseTo(0.25)
   })
 
-  // LunarNoviluna should be here but no conds
-
   it('LunarPleniluna', () => {
     const val = wearing('LunarPleniluna')
     expect(val(own.final.dmg_.withDmgType('basic')[0])).toBeCloseTo(0.2)
@@ -458,8 +454,6 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.anomProf)).toBeCloseTo(40)
   })
 
-  // MagneticStormCharlie should be here but no conds
-
   it('MarcatoDesire', () => {
     const val = wearing('MarcatoDesire', {
       gearConds: { exSpecialOrChainHitsEnemy: 1, attributeAnomalyInflicted: 1 },
@@ -480,7 +474,6 @@ describe('W-Engine sheets', () => {
       gearConds: { shielded: 1 },
     })
     expect(val(own.combat.enerRegen)).toBeCloseTo(0.64)
-    // TODO: check anomaly buildup
   })
 
   // TODO: add PreciousFossilizedCore

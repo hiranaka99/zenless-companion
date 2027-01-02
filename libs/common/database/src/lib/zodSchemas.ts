@@ -50,18 +50,7 @@ export function zodString(fallback = '') {
   return z.string().catch(fallback)
 }
 
-/**
- * Creates a Zod object schema from an array of keys with proper type inference.
- * Each key maps to the same value schema.
- *
- * Use this when you need `Record<SpecificKey, Value>` type inference.
- *
- * @example
- * const slotKeys = ['first', 'second', 'third'] as const
- * const schema = zodTypedRecord(slotKeys, z.string().optional())
- * type Result = z.infer<typeof schema>
- * // Result = { first: string | undefined; second: string | undefined; third: string | undefined }
- */
+/** Like `z.record`, but the inferred type keeps the names of the keys. */
 export function zodTypedRecord<K extends string, V extends z.ZodTypeAny>(
   keys: readonly K[],
   valueSchema: V

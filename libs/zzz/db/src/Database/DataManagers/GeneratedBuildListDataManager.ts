@@ -271,7 +271,6 @@ export class GeneratedBuildListDataManager extends DataManager<
     const secondStat =
       'secondStat' in result.data ? result.data.secondStat : undefined
 
-    // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
       const { value, hitValues, secondValue } = build
       return {

@@ -11,7 +11,6 @@ const chain = 'ChainAttackDontMessWithTheCat_0:standardDmg'
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_SummonCat_Normal.json#L5-L12
 describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
   const initialAtk = initialStat(key, 'atk', 2908)
-  /** Sunna at 2,908 initial ATK, before `stats` */
   const build = (
     conds: Record<string, number> = {},
     stats: TagMapNodeEntries = []

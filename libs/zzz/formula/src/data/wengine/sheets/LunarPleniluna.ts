@@ -13,7 +13,6 @@ const dmg_ = gate(subscript(phase, dm.basic_dash_dodgeCounter_dmg_))
 const sheet = registerWengine(
   key,
 
-  // Passive buffs
   dmgTypeBuff(
     'basic_dash_dodgeCounter_dmg_',
     ownBuff.combat.dmg_,

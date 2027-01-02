@@ -620,7 +620,6 @@ function startsOf(
     const seen = new Set<number>()
     for (const start of starts.splice(0)) {
       const origin = start.running && origins[start.index]
-      // Several hits of one action count once.
       if (origin !== undefined && seen.has(origin)) continue
       if (origin !== undefined) seen.add(origin)
       starts.push(start)

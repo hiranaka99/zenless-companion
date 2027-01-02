@@ -31,7 +31,6 @@ export function staticTag<T extends Tag>(tag: T): T {
   return Object.isFrozen(tag) ? tag : Object.freeze({ ...tag })
 }
 
-// Convenient empty arguments
 const x = Object.freeze([]) as never[]
 const br = Object.freeze([]) as never[]
 
@@ -42,16 +41,12 @@ export function constant(val: _value): Const<_value> {
   return { op: 'const', x, br, ex: val }
 }
 
-/** x0 + x1 + ... */
 export const sum = <P extends OP = never>(...x: Num<P>[]): Sum<P | 'sum'> =>
   arithmetic('sum', x)
-/** x0 * x1 * ... */
 export const prod = <P extends OP = never>(...x: Num<P>[]): Prod<P | 'prod'> =>
   arithmetic('prod', x)
-/** min( x0, x1, ... ) */
 export const min = <P extends OP = never>(...x: Num<P>[]): Min<P | 'min'> =>
   arithmetic('min', x)
-/** max( x0, x1, ... ) */
 export const max = <P extends OP = never>(...x: Num<P>[]): Max<P | 'max'> =>
   arithmetic('max', x)
 /** x / (x + c) */
@@ -203,7 +198,7 @@ function thres<P extends OP = never>(
   return { op: 'thres', x: toVs([ge, lt]), br: toVs([v1, v2]) }
 }
 
-/** table[index] ?? defaultNode */
+/** table[index] ?? defaultV */
 export function lookup<P extends OP>(
   index: Str<P>,
   table: Record<string, Num<P>>,

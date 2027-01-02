@@ -8,7 +8,6 @@ export type IncompleteCharSheet = {
   issues: number[]
 }
 
-// TODO: translation
 export const incompleteSheetLabel = 'Incomplete implementation'
 
 export const incompleteSheetIssueUrl = (issue: number) =>

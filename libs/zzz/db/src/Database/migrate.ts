@@ -14,12 +14,7 @@ import { movedHits } from './movedHits'
 
 export const currentDBVersion = 6
 
-/**
- * Migrate parsed data in `storage` in-place to a parsed data of the latest supported DB version.
- *
- * **CAUTION**
- * Throw an error if `storage` uses unsupported DB version.
- */
+/** Migrates `storage` in place. Throws if a newer version saved it. */
 export function migrateStorage(storage: DBStorage) {
   const version = storage.getDBVersion()
   if (version > currentDBVersion)

@@ -177,10 +177,6 @@ function veilSquad(
   return squad(members, extra, critMode)
 }
 
-// HakushinData c89ce79, character/1451.json. Mindscape 2 (line 1851) needs Ether
-// Veil: Wellspring, and Mindscape 6 (line 1875) any Ether Veil:
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1851
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1875
 it("raises a teammate's DMG with Dreamer's Nursery Rhyme by her Core Skill level", () => {
   const anby = (core: number, dreamersNurseryRhyme: number) =>
     squad([
@@ -192,6 +188,10 @@ it("raises a teammate's DMG with Dreamer's Nursery Rhyme by her Core Skill level
   expect(anby(3, 1) / anby(3, 0)).toBeCloseTo(1.15)
 })
 
+// HakushinData c89ce79, character/1451.json. Mindscape 2 (line 1851) needs Ether
+// Veil: Wellspring, and Mindscape 6 (line 1875) any Ether Veil:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1851
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1875
 describe("Lucia's Mindscapes in an Ether Veil", () => {
   /**
    * What the squad gains at `mindscape`. ATK and Harmony DMG are compared with
@@ -229,9 +229,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
     }
   }
   type Expected = {
-    /** Mindscape 6 is active */
     m6: boolean
-    /** Mindscape 2 is active */
     m2: boolean
     wellspring: boolean
     /** CRIT DMG without Mindscape 6 */

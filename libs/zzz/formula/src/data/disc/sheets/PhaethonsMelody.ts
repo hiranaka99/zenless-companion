@@ -14,9 +14,7 @@ const key: DiscSetKey = 'PhaethonsMelody'
 const discCount = own.common.count.sheet(key)
 const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
-// TODO: Add conditionals
-const { squad_use_ex } = allBoolConditionals(key)
-const { not_char_use_ex } = allBoolConditionals(key)
+const { squad_use_ex, not_char_use_ex } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,

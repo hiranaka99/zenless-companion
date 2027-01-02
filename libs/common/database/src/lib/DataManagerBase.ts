@@ -10,9 +10,7 @@ export class DataManagerBase<
   DatabaseType extends Database,
 > {
   database: DatabaseType
-  /**
-   * The "list name" when an DataManagerBase is exported to database JSON
-   */
+  /** Key of this list in exported files */
   dataKey: DataKey
 
   constructor(database: DatabaseType, goKey: DataKey) {
@@ -186,7 +184,6 @@ export class DataManagerBase<
     this.saveStorageEntry(key, cached)
     this.trigger(key, reason, cached)
   }
-  /** Trigger update event */
   trigger(key: CacheKey, reason: TriggerString, object?: any) {
     if (reason === 'new' || reason === 'remove') {
       this.cachedKeys = undefined

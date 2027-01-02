@@ -1,9 +1,6 @@
 import { DBLocalStorage } from './DBLocalStorage'
 import { SandboxStorage } from './SandboxStorage'
 
-/**
- * Create a mock localStorage for testing
- */
 export function createMockStorage() {
   const store: Record<string, string> = {}
   return {
@@ -24,16 +21,10 @@ export function createMockStorage() {
   } as Storage
 }
 
-/**
- * Create a DBLocalStorage for testing with isolated storage
- */
 export function createTestDBStorage() {
   return new DBLocalStorage(createMockStorage())
 }
 
-/**
- * Create a SandboxStorage for testing (in-memory only)
- */
 export function createTestSandboxStorage() {
   return new SandboxStorage()
 }

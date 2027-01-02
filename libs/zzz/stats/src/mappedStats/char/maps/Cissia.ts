@@ -83,7 +83,6 @@ const dm = {
     defIgn_mult: data_gen.mindscapeParams[0][1],
     /** Squad Electric RES ignore */
     electric_resIgn_: data_gen.mindscapeParams[0][2],
-    /** Additional Electric RES ignore for Corrode Bone */
     corrodeBone_electric_resIgn_: data_gen.mindscapeParams[0][3],
   },
   m2: {

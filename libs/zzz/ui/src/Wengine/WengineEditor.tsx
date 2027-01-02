@@ -191,7 +191,6 @@ function WengineEditorBody({
             show={showModal}
             onHide={() => setShowModal(false)}
             onSelect={(k) => wengineDispatch({ key: k })}
-            // can only swap to a weapon of the same type
             wengineTypeFilter={type}
             phase={phase}
           />

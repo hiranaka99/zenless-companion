@@ -9,7 +9,6 @@ const DMG_DIM_LABEL: Record<DmgQ, string> = {
   anomalyDmg: 'Anom',
 }
 
-/** Shared dim labels for opt chrome, MultiTagField, and generated-build prefixes. */
 const DIM_LABEL: Record<string, string> = {
   ...DMG_DIM_LABEL,
   atk: 'ATK granted',

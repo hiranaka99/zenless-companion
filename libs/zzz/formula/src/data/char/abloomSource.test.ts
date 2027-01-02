@@ -111,7 +111,6 @@ it.each<[string, SquadMember[], FormulaRef | undefined, TagMapNodeEntries?]>([
   }
 )
 
-// #644 added these Wind shares after the combined target was split.
 it.each([
   ['Vivian', 'coreAbloomDmg'],
   ['Burnice', 'exSpecialAbloomDmg'],

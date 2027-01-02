@@ -1,4 +1,3 @@
-// create a context for calc object
 import type { Calculator } from '@zenless-companion/game-opt/engine'
 import { createContext } from 'react'
 // Use the game-opt generic Calculator.

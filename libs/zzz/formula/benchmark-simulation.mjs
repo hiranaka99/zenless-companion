@@ -896,7 +896,6 @@ async function main() {
   }))
   for (const fight of chosen) {
     const found = generated.filter((_, i) => searches[i].fight === fight)
-    /** The damage that each search found */
     fight.searches = found.map(({ damage }) => total(damage))
     const [best] = found.sort((a, b) => total(b.damage) - total(a.damage))
     fight.generated = best.damage

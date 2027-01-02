@@ -127,7 +127,6 @@ export function TargetPicker({
           sameFormula(entry, recommended) && reads.has(recommended.dim)
       )
     return [
-      // Also stays in its own category
       ...(pinned
         ? toOption(
             pinned,

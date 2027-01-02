@@ -145,7 +145,6 @@ const sheet = register(
     )
   ),
 
-  // Additional Ability and Mindscapes
   registerBuff(
     'ability_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(

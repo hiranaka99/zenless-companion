@@ -11,7 +11,6 @@ const identity = {
   max: Number.NEGATIVE_INFINITY,
 }
 
-/** Simplify `n` */
 export function simplify<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
 export function simplify<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
 export function simplify<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]

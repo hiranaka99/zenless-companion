@@ -1,6 +1,6 @@
 export type IFormulaData<T> = {
-  sheet: string // entity
-  name: string // formula name
+  sheet: string
+  name: string
   tag: T // tag used to access value
 }
 
@@ -21,23 +21,22 @@ export type INumConditionalData = IBaseNumConditionalData &
   IConditionalIdentifier
 
 export interface IConditionalIdentifier {
-  sheet: string // entity
-  name: string // conditional name
+  sheet: string
+  name: string
 }
 /// Conditional whose values are True (1.0) and False (0.0)
 export interface IBaseBoolConditionalData {
-  type: 'bool' // type discriminator
+  type: 'bool'
 }
 /// Conditional whose values are those in the list. When inputting the
 /// entry, use the (0-based) position in the list
 export interface IBaseListConditionalData {
-  type: 'list' // type discriminator
+  type: 'list'
 
   list: readonly string[] // feasible values
 }
-/// Conditional whose values are regular numbers
 export interface IBaseNumConditionalData {
-  type: 'num' // type discriminator
+  type: 'num'
 
   int_only: boolean // whether the value must be an integer
   min?: number // smallest feasible value, if applicable

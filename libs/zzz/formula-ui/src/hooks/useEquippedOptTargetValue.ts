@@ -53,7 +53,6 @@ export function useEquippedHitTotals(): number[] | undefined {
   )
 }
 
-/** Optimization-target value for the currently equipped build. */
 export function useEquippedOptTargetValue(): number | undefined {
   const key = useSetupOwner()
   const calc = useZzzCalcContext()

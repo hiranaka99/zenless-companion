@@ -355,13 +355,11 @@ export function CharCalcMockCountProvider({
         ],
         [character.key, ...teammates.map((mate) => mate.character.key)]
       ),
-      // Add actual member data
       ...withMember(
         character.key,
         ...charTagMapNodeEntries(character),
         ...candidateEquipmentEntries({ keys: wengineKeys, discSets }),
         ...discSets.map((key) => own.common.count.sheet(key).add(4)),
-        // mock wengine
         own.wengine.lvl.add(60),
         own.wengine.modification.add(5),
         own.wengine.phase.add(1),

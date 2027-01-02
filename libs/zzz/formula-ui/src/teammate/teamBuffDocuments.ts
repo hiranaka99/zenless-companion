@@ -99,7 +99,6 @@ export function filterDocumentsForTeamBuffs(
         break
       }
       case 'conditional': {
-        // Self-only rows are dropped first; only team listing fields remain.
         const fields = filterTeamBuffFields(
           fieldsFromDocument(document),
           teamBuffListingKeys,
@@ -127,7 +126,6 @@ export function filterDocumentsForTeamBuffs(
       }
     }
   }
-  // Same DB conditional key → one toggle; union remaining team-buff fields.
   return mergeConditionalDocumentsByKey(result)
 }
 

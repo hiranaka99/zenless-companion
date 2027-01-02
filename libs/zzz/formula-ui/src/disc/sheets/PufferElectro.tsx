@@ -13,7 +13,7 @@ export default discSheet(key, {
       type: 'fields',
       fields: [
         {
-          title: 'Ultimate DMG', // TODO: L10n
+          title: 'Ultimate DMG',
           fieldRef: buff.set4_dmg_.tag,
         },
       ],

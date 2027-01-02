@@ -46,7 +46,7 @@ export const baseStatKeys = [
 export type BaseStatKey = (typeof baseStatKeys)[number]
 
 // TODO: consolidate this and StatKey to the same type.
-// Can't do it now because StatKey contains 'charLvl' and other random things that
+// Can't do it now because StatKey contains 'char_lvl' and other random things that
 // don't index into Pando's own.char.initial
 const extraPandoStatKeys = [
   'impact',

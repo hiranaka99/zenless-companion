@@ -21,7 +21,6 @@ import { StatDisplay } from '../Character/StatDisplay'
 // Leave space for two lines in each stat row above the equipment controls.
 export const DISC_ROW_CARD_HEIGHT_PX = 260
 export const WENGINE_ROW_CARD_HEIGHT_PX = 194
-/** The height of a row in the tables. */
 export const GEAR_TABLE_ROW_PX = 48
 
 const artSizes = { card: 92, row: 40 }

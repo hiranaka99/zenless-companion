@@ -4,10 +4,5 @@ import { registerWengine } from '../util'
 
 const key: WengineKey = 'SliceOfTime'
 
-const sheet = registerWengine(
-  key
-
-  // TODO: decibal
-  // TODO: energy
-)
+const sheet = registerWengine(key)
 export default sheet

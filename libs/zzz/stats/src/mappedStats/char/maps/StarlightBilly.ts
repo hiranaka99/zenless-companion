@@ -64,7 +64,6 @@ const dm = {
     duration: data_gen.coreParams[6][0],
   },
   ability: {
-    /** Starlight stacks gained per skill use */
     starlight_stacksPerUse: data_gen.abilityParams[0],
     /** Starlight duration in seconds */
     starlight_duration: data_gen.abilityParams[1],
@@ -97,11 +96,8 @@ const dm = {
   m6: {
     /** Sheer DMG increase of the Ultimate and Full-Throttle Starlight */
     sheer_dmg_: data_gen.mindscapeParams[5][0],
-    /** Brilliant Starlight stacks gained per hit that grants them */
     brilliantStarlight_stacksPerHit: data_gen.mindscapeParams[5][1],
-    /** Brilliant Starlight stacks Starlight - Billy can hold */
     brilliantStarlight_maxStacks: data_gen.mindscapeParams[5][2],
-    /** Most Brilliant Starlight stacks gained per skill use */
     brilliantStarlight_maxStacksPerUse: data_gen.mindscapeParams[5][3],
     /** Most stacks one Ultimate or Full-Throttle Starlight consumes */
     brilliantStarlight_maxConsumed: data_gen.mindscapeParams[5][4],

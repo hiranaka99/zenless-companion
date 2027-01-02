@@ -16,8 +16,6 @@ export function migrateZOOD(
     const dbver = zood.dbVersion ?? 0
     if (dbver < version) {
       cb()
-      // Update version upon each successful migration, so we don't
-      // need to migrate that part again if later parts fail.
       zood.dbVersion = version
     }
   }

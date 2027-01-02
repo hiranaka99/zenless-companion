@@ -51,7 +51,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Special Rending Claw - Nightmare Shadow is aftershock
     ...[0, 1].map((hit) =>
       dmgDazeAndAnomOverride(
         dm,

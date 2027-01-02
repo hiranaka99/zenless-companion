@@ -137,28 +137,16 @@ export class ZzzDatabase extends Database {
       !storage.keys.length
     if (empty) storage.setDBVersion(currentDBVersion)
     else migrateStorage(storage)
-    // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
     if (storage.getString(dbIndexKey) !== String(dbIndex))
       storage.setDBIndex(dbIndex)
 
-    // Handle Datamanagers
     this.chars = new CharacterDataManager(this)
-
-    // discs needs to be instantiated after character to check for relations
     this.discs = new DiscDataManager(this)
-
-    // Wengines needs to be instantiated after character to check for relations
     this.wengines = new WengineDataManager(this)
-
-    // Depends on wengines and discs
     this.generatedBuildList = new GeneratedBuildListDataManager(this)
-
-    // Depends on discs and characters
     this.optConfigs = new OptConfigDataManager(this)
-
-    // Depends on optConfigs
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
     this.namedSquads = new NamedSquadDataManager(this)
@@ -186,7 +174,6 @@ export class ZzzDatabase extends Database {
       })
     }
 
-    // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this, seed?.dbMeta.get())
     this.discReviews = new DiscReviewsEntry(this, seed?.discReviews.get())
     this.displayDisc = new DisplayDiscEntry(this, seed?.displayDisc.get())

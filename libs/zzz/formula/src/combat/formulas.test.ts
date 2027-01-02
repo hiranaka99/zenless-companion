@@ -132,7 +132,6 @@ it('replays a Basic from every sheet with one shared enemy and matches independe
 }, 30000)
 
 it('keeps contributions separate across swaps, refresh, expiry and build changes', () => {
-  // Existing 3.4 condition documented in docs/combat-events.md.
   const members = ['Anby', 'Zhao'] as const
   const calc = build(members, true)
   const hit = basic('Anby', 0)

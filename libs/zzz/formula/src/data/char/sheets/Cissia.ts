@@ -122,7 +122,6 @@ const core_corrodeBone_dazeInc_ = ownBuff.combat.dazeInc_.add(
 const m1_corrodeBone_electric_resIgn_ = ownBuff.combat.resIgn_.electric.add(
   cmpGE(char.mindscape, 1, percent(dm.m1.corrodeBone_electric_resIgn_))
 )
-// Mindscape 2
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_Talent_02.json#L83-L104
 const m2_serpentsKiss_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 2, percent(dm.m2.serpentsKiss_dmg_))
@@ -175,7 +174,6 @@ const sheet = register(
   listHitBonus('core_corrodeBone_addlMult_', core_corrodeBone_addlMult_),
   listHitBonus('core_corrodeBone_dazeInc_', core_corrodeBone_dazeInc_),
 
-  // Corrode Bone
   registerBuff(
     'corrodeBone_crit_',
     ownBuff.combat.crit_.add(
@@ -186,7 +184,6 @@ const sheet = register(
     )
   ),
 
-  // Mindscapes 1 and 2
   // The same `OnHitOther` hook as the DEF ignore.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1058-L1083
   registerBuff(
@@ -202,7 +199,6 @@ const sheet = register(
   ),
   listHitBonus('m2_serpentsKiss_dmg_', m2_serpentsKiss_dmg_, 2),
 
-  // Ultimate
   registerBuff(
     'etherVeil_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

@@ -31,7 +31,6 @@ async function inventory(wearer: '' | 'Billy' | 'Ellen' = '', level = 15) {
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  // Same synthetic build as the owned Search fixture.
   for (const slotKey of allDiscSlotKeys)
     db.discs.new({
       slotKey,

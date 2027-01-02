@@ -280,15 +280,11 @@ export function skillHitBases(
 }
 
 /**
- * Creates an array of TagMapNodeEntries representing a levelable ability's damage instance, daze and anomaly buildup, and registers their formulas
- * @param skillParam SkillParams object corresponding to the specific ability
- * @param name Name to register under
- * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Final stat that the damage scales on, or a specific read such as `own.initial.atk`
- * @param abilityScalingType Ability level that the scaling depends on.
- * @param arg Use `cond` to gate both the listing and the hit values.
- * @param extra Buffs that should only apply to this damage instance
- * @returns Array of TagMapNodeEntries representing the damage instance, daze and anomaly buildup
+ * Registers the DMG, Daze and Anomaly Buildup of one hit of an ability.
+ * - `dmgTag` without an attribute is Physical.
+ * - `stat` can also be a specific read such as `own.initial.atk`.
+ * - `arg.cond` gates both the listing and the values.
+ * - `extra` buffs apply to this hit only.
  */
 export function dmgDazeAndAnom(
   skillParam: SkillParam,
@@ -757,7 +753,6 @@ function genericDamage({ specialty, attribute }: CharacterDatum) {
  * - Base stats, core skill stat boosts and the skill levels of Mindscapes 3 and 5
  * - Attribute, specialty and faction, and their counts in the squad
  * - Generic, Anomaly, Disorder and Vortex hits, and the listed stats
- * @param data_gen The character's `data_gen` from its mapped stats
  */
 export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
   const { char } = own
@@ -809,11 +804,9 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         )
       )
     }),
-    // Other base stats
     ...(['anomMas', 'anomProf', 'impact', 'enerRegen'] as const).map((stat) =>
       ownBuff.base[stat].add(data_gen.stats[stat])
     ),
-    // Core skill stat boost
     ...namedEntries(
       coreSkillStats,
       ...Object.entries(coreStats).map(([stat, values]) =>
@@ -822,7 +815,6 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           : ownBuff.base[stat].add(subscript(core, values))
       )
     ),
-    // Mindscape skill level boost
     ...allSkillKeys.map((sk) =>
       ownBuff.char[sk].add(
         cmpGE(char.mindscape, 5, 2 + 2, cmpGE(char.mindscape, 3, 2))
@@ -830,7 +822,6 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     ),
     ...genericDamage(data_gen),
     ...catsGaze(data_gen),
-    // Anomaly DMG
     ...(data_gen.attribute !== 'lumiflux'
       ? customAnomalyDmg(
           'anomalyDmgInst',
@@ -841,7 +832,6 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           anomalyBase(anomaly === 'genesisFlare' ? anomaly : data_gen.attribute)
         )
       : []),
-    // Disorder DMG
     ...(anomaly
       ? customAnomalyDmg(
           `disorderDmgInst_${targetAttribute(anomaly)}`,
@@ -852,7 +842,6 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           disorderBase(anomaly)
         )
       : []),
-    // Vortex DMG
     ...(!anomaly
       ? []
       : anomaly === 'wind'
@@ -871,7 +860,6 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         )
       : []),
     ...customDaze('dazeInst', { attribute: data_gen.attribute }, percent(1)),
-    // Formula listings for stats
     ownBuff.listing.formulas.add(listingItem(own.final.hp)),
     ownBuff.listing.formulas.add(listingItem(own.final.atk)),
     ownBuff.listing.formulas.add(listingItem(own.final.def)),

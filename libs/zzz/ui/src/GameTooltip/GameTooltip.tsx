@@ -55,10 +55,8 @@ export function useTooltipAnchor<T extends HTMLElement>() {
 }
 
 /**
- * Hover tooltip for in-game text (Mindscapes, skills, W-Engines, Disc sets).
- * It waits a beat before opening so sweeping the pointer across a row of
- * icons doesn't flash every tooltip, and it closes on click, so it never
- * covers the menu or modal the click opens.
+ * Opens late, so a sweep across a row of icons doesn't flash every tooltip, and
+ * closes on click, so it never covers what the click opens.
  */
 export function GameTooltip({
   title,

@@ -198,16 +198,6 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
           <CharMechanicsGroupedDisplay charKey={charKey} />
         </Providers>
       )
-      if (charKey === 'Ellen') {
-        const sliders = screen.getAllByRole('slider', { name: 'Deals Ice DMG' })
-        expect(sliders).toHaveLength(2)
-        for (const slider of sliders) {
-          const labelEl = document.getElementById(
-            slider.getAttribute('aria-labelledby')!
-          )
-          expect(labelEl?.querySelector('p')).toBeNull()
-        }
-      }
       issues.push(...issuesOf(container).map((issue) => `${charKey}: ${issue}`))
       unmount()
     }

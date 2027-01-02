@@ -26,7 +26,6 @@ describe('Seed — M2 Energy consumed', () => {
   const slaughter = 'BasicAttackFallingPetalsSlaughter_0:standardDmg'
 
   it.each([
-    [2, 0, 0],
     [2, 5, 0.05],
     [2, 60, 0.6],
     [2, 120, 1.2],

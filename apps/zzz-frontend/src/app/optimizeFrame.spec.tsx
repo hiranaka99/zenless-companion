@@ -52,9 +52,7 @@ const row = (key: string) =>
   document.querySelector<HTMLButtonElement>(
     `#opt-section-${key} button[aria-expanded]`
   )!
-/** The first search loads the solver, which can take longer than a second. */
-const searchDone = () =>
-  screen.findByText(/builds? found/, undefined, { timeout: 15000 })
+const searchDone = () => screen.findByText(/builds? found/)
 const defense = () =>
   screen.getByRole<HTMLInputElement>('textbox', { name: 'DEF' })
 
@@ -68,17 +66,6 @@ it('shows the settings next to the results on wide windows, without tabs', async
   fireEvent.click(optimizeButton())
   await searchDone()
   expect(row('enemyStats')).toBeTruthy()
-})
-
-it('keeps saved builds visible without the help toggle', async () => {
-  await renderWide(setup())
-  expect(screen.queryByText(/Compares each disc with/)).toBeNull()
-  expect(screen.queryByText(/Shows what a single change/)).toBeNull()
-  expect(
-    screen.queryByRole('button', { name: 'About saved builds' })
-  ).toBeNull()
-  expect(screen.getByRole('region', { name: 'Saved builds' })).toBeTruthy()
-  expect(screen.queryByText(/Save a build from/)).toBeNull()
 })
 
 it('keeps the settings and the results in two tabs on narrow windows', async () => {

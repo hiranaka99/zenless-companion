@@ -36,11 +36,9 @@ it('shows the linked slot first, even if another slot needs fewer rolls', async 
     minimum: minimum * 2,
   })
   render(app(db, <PagePlan />, '/plan?goal=Anby&gear=replacement&slot=4'))
-  const profile = await screen.findByRole(
-    'region',
-    { name: 'Example disc for slot 4' },
-    { timeout: 5000 }
-  )
+  const profile = await screen.findByRole('region', {
+    name: 'Example disc for slot 4',
+  })
   expect(within(profile).getByText(/PEN × 6/)).toBeTruthy()
   expect(screen.getAllByRole('region', { name: /Example disc for/ })[0]).toBe(
     profile
@@ -76,11 +74,7 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
   render(app(db, <PagePlan />, '/plan?goal=Anby'))
   fireEvent.click(await screen.findByRole('button', { name: 'Find new discs' }))
   const example = within(
-    await screen.findByRole(
-      'region',
-      { name: 'Example disc for slot 4' },
-      { timeout: 5000 }
-    )
+    await screen.findByRole('region', { name: 'Example disc for slot 4' })
   )
   expect(example.getByRole('group', { name: 'Example' }).textContent).toMatch(
     /Astral Voice.*ATK%/
@@ -136,7 +130,7 @@ it('withdraws a linked replacement as soon as a new upgrade plan closes the gap'
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   render(app(db, <PagePlan />, '/plan?goal=Anby&gear=replacement'))
   const example = { name: 'Example disc for slot 4' }
-  const profile = await screen.findByRole('region', example, { timeout: 5000 })
+  const profile = await screen.findByRole('region', example)
   expect(within(profile).getByText(/^[\d,.]+ Final ATK$/)).toBeTruthy()
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Find new discs' })

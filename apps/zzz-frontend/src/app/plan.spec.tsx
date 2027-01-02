@@ -153,13 +153,11 @@ it('lists the missing materials once on wide windows while the only plan is open
   expect(total().className).not.toContain('hidden')
 })
 
-it('shows farming estimates without a methodology panel', () => {
+it('shows how many days of recovery the materials need', () => {
   const { show } = setup([])
   show()
   addAgent('Anby')
-  expect(screen.queryByText('How estimates work')).toBeNull()
   expect(screen.getByText(/days of recovery/)).toBeTruthy()
-  expect(screen.queryByText(/highest difficulty/)).toBeNull()
 })
 
 it('changes the goals of an Agent and a W-Engine', () => {

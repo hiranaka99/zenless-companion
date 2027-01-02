@@ -30,7 +30,7 @@ describe('optimization', () => {
   })
   test('combineConst', () => {
     expect(combineConst(x)).toEqual([
-      sum(12, read0), // Does NOT combine multiple consts
+      sum(12, read0), // Combines direct constants
       sum(3, sum(4, sum(5)), read1), // Ignore nested operations
       cmpGE(2, 1, read0, read1),
       cmpGE(read1, 1, 3, 3),
@@ -75,13 +75,10 @@ describe('optimization', () => {
   })
   test('deduplicate', () => {
     const [s0, s1, m0, m1, t0, t0dup, t1, t2] = deduplicate([
-      // sum
       sum(12, read0),
       sum(read0, 12),
-      // match
       cmpEq(read0, read1, 1, 0),
       cmpNE(read1, read0, 0, 1),
-      // threshold
       cmpGE(read0, read1, 0, 1),
       cmpGE(read0, read1, 0, 1),
       cmpGE(read1, read0, 0, 1),

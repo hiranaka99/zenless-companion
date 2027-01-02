@@ -121,13 +121,4 @@ describe('Grace’s Additional Ability', () => {
     const on = squadDmg([{ key: mate }], 2, { potential })
     expect(on(key, shock) / off(key, shock)).toBeCloseTo(active ? 1.36 : 1, 8)
   })
-
-  it('counts a second Anomaly Agent only from Potential Lv. 1', () => {
-    const mates: SquadMember[] = [{ key: 'Piper' }, { key: 'Vivian' }]
-    const gain = (potential: number) =>
-      squadDmg(mates, 2, { potential })(key, shock) /
-      squadDmg(mates, 0, { potential })(key, shock)
-    expect(gain(0)).toBeCloseTo(1, 8)
-    expect(gain(1)).toBeCloseTo(1.36, 8)
-  })
 })

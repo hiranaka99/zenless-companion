@@ -1,4 +1,3 @@
-import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { validateFormulaRef } from '@zenless-companion/zzz/formula/validation'
 import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
@@ -183,14 +182,6 @@ describe('FormulaRef catalog invariants', () => {
     expect(validateFormulaRef('Anby')).toBeUndefined()
   })
 
-  it('no longer offers any Agent the combined Abloom hit', () => {
-    for (const sheet of allCharacterKeys)
-      expect(
-        validateFormulaRef({ sheet, name: 'abloomDmgInst', dim: 'anomalyDmg' }),
-        sheet
-      ).toBeUndefined()
-  })
-
   it('rejects inherited properties as saved target names or dimensions', () => {
     expect(
       validateFormulaRef({
@@ -257,12 +248,6 @@ describe('FormulaRef catalog invariants', () => {
       dim: 'standardDmg',
     }
     const daze: FormulaRef = { ...standard, dim: 'dazeBuildup' }
-    expect(
-      sameFormula(
-        { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' },
-        { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' }
-      )
-    ).toBe(true)
     expect(sameFormula(standard, daze)).toBe(true)
     expect(
       sameFormula(

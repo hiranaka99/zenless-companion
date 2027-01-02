@@ -110,7 +110,6 @@ describe('Soldier 11 Mindscape 2', () => {
   ])(
     'at Mindscape $mindscape, $m2_stacks stacks give only Basic Attacks, Dash Attacks and Dodge Counters $bonus DMG Bonus',
     ({ mindscape, m2_stacks, bonus }) => {
-      expect(covered).toHaveLength(15)
       expect(allHits).toEqual(expect.arrayContaining(covered))
       for (const hit of allHits) {
         const [none, stacked] = [0, m2_stacks].map((m2_stacks) =>

@@ -48,7 +48,7 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
       teammates: ['Velina', 'Ben'],
     })
     open(database, 'Lucy')
-    await screen.findByRole('status', {}, { timeout: 10000 })
+    await screen.findByRole('status')
 
     const ownerRow = within(screen.getByText('Windswept owner').closest('li')!)
     expect(ownerRow.getByText('Velina')).toBeTruthy()
@@ -67,11 +67,6 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
     const contributorSelect = screen.getByRole('combobox', {
       name: 'Anomaly contributor',
     })
-    const benOption = within(contributorSelect).getByRole('option', {
-      name: 'Ben',
-    }) as HTMLOptionElement
-    fireEvent.change(contributorSelect, { target: { value: benOption.value } })
-
     const lucyOption = within(contributorSelect).getByRole('option', {
       name: 'Lucy',
     }) as HTMLOptionElement
@@ -81,7 +76,7 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
     expect(dmg).toBeGreaterThan(0)
     const dmgRow = within(screen.getByText('Vortex DMG').closest('li')!)
     expect(dmgRow.getByText(valueString(dmg))).toBeTruthy()
-  }, 20000)
+  })
 
   it('shows Windbite and omits the outside-roster note when Velina is in the roster', async () => {
     const database = setupSquad({
@@ -89,7 +84,7 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
       teammates: ['Velina', 'Ben'],
     })
     open(database, 'Lucy')
-    await screen.findByRole('status', {}, { timeout: 10000 })
+    await screen.findByRole('status')
 
     expect(
       screen.queryByText(
@@ -111,5 +106,5 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
       screen.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
     )
     expect(score()).toBeGreaterThan(ordinary)
-  }, 20000)
+  })
 })

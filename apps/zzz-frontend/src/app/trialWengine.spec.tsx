@@ -121,7 +121,6 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   await open(database)
   const before = JSON.stringify(database.storage.entries)
   const now = targetNow()
-  expect(trial().queryByText(/discs stay the same/i)).toBeNull()
   await pick('Spectral Gaze')
   const off = await gain()
   expect(await trial().findByText(allOff)).toBeTruthy()

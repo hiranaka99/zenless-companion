@@ -190,7 +190,6 @@ it('counts only observed starting lines after successive enhancements and a relo
   })
   db.discReviews.select([id])
   const original = db.discs.get(id)!.substats
-  // Synthetic progression, following discReviews.test.ts.
   for (const upgrades of [1, 2]) {
     db.discs.set(id, {
       level: 3 * upgrades,

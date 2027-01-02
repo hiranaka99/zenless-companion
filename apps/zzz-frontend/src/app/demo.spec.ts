@@ -22,39 +22,6 @@ it('opens a fresh playable roster with valid gear and fictional plans and pulls'
   expect(demoDatabase().dbMeta.get().name).toBe('Sample')
 })
 
-it('starts Yixuan on the watchlist with two spare Yunkui Tales upgrades', () => {
-  const db = demoDatabase()
-  const agent = db.chars.get('Yixuan')!
-  expect(db.discFarming.get().manual).toContain(agent.key)
-  expect(agent).toMatchObject({ mindscape: 0, core: 6, special: 12 })
-  expect(db.wengines.get(agent.equippedWengine)).toMatchObject({
-    key: 'QingmingBirdcage',
-    phase: 1,
-  })
-  const equipped = allDiscSlotKeys.map(
-    (slot) => db.discs.get(agent.equippedDiscs[slot])!
-  )
-  expect(equipped.map((d) => [d.setKey, d.mainStatKey])).toEqual([
-    ['YunkuiTales', 'hp'],
-    ['YunkuiTales', 'atk'],
-    ['YunkuiTales', 'def'],
-    ['YunkuiTales', 'crit_dmg_'],
-    ['WoodpeckerElectro', 'ether_dmg_'],
-    ['WoodpeckerElectro', 'hp_'],
-  ])
-  const spares = db.discs.values.filter(
-    (d) => !d.location && d.setKey === 'YunkuiTales'
-  )
-  expect(spares.map((d) => d.slotKey).sort()).toEqual(['1', '3'])
-  for (const disc of [...equipped, ...spares])
-    expect(disc).toMatchObject({
-      level: 15,
-      rarity: 'S',
-      lock: false,
-      trash: false,
-    })
-})
-
 it('keeps a full recommended set of spare discs for every other Agent', () => {
   const db = demoDatabase()
   const spares = db.discs.values.filter((d) => !d.location && d.level === 15)

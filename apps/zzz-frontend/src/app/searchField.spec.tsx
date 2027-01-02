@@ -1,17 +1,16 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { type Location, MemoryRouter, useLocation } from 'react-router-dom'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import Footer from './Footer'
+import { addDisc } from './gearTestUtils'
 import { SearchField } from './SearchField'
 
 // It compiles on the first import, which can take long on a busy machine.
 beforeAll(async () => void (await import('./SearchDialog.js')), 120000)
-
-afterEach(cleanup)
 
 let visit: Location
 function Address() {
@@ -22,17 +21,7 @@ function Address() {
 function open() {
   const database = new ZzzDatabase(1, createTestDBStorage())
   database.chars.getOrCreate('Anby')
-  database.discs.new({
-    setKey: 'SwingJazz',
-    rarity: 'S',
-    level: 0,
-    slotKey: '1',
-    mainStatKey: 'hp',
-    substats: [],
-    location: '',
-    lock: false,
-    trash: false,
-  })
+  addDisc(database, '1')
   render(
     <DatabaseContext.Provider value={testDatabaseContext(database)}>
       <MemoryRouter initialEntries={['/plan']}>

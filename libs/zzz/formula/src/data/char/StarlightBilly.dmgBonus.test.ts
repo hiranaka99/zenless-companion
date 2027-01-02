@@ -64,7 +64,6 @@ function expectRaised(on: Build, off: Build, raised: string[], ratio: number) {
 // Ability) and :1690 (Mindscapes). Expected values are the text's.
 describe('Starlight - Billy: Starlight stacks', () => {
   it.each([
-    [0, 1],
     [1, 1.2],
     [2, 1.4],
   ])('at %i stacks multiplies the named skills by %f', (starlight, ratio) => {

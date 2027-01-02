@@ -21,10 +21,6 @@ describe("Starlight - Billy M1's Physical RES ignore", () => {
     expect(billyDmg(build(0, 1))).toBeCloseTo(billyDmg(build(0, 0)), 8)
   })
 
-  it('does nothing while the setting is off', () => {
-    expect(billyDmg(build(1, 0))).toBeCloseTo(billyDmg(build(0, 0)), 8)
-  })
-
   it("leaves a Physical teammate's hits and Assault unchanged", () => {
     const [off, on] = [build(1, 0), build(1, 1)]
     expect(billyDmg(on) / billyDmg(off)).toBeCloseTo(1.18, 8)

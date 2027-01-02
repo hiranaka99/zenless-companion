@@ -51,11 +51,7 @@ async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
     )
   )
   const example = within(
-    await screen.findByRole(
-      'region',
-      { name: `Example disc for slot ${slot}` },
-      { timeout: 5000 }
-    )
+    await screen.findByRole('region', { name: `Example disc for slot ${slot}` })
   )
   return { db, example }
 }

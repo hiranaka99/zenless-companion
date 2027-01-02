@@ -596,7 +596,6 @@ describe('App', () => {
         'alert dialog',
         ({ children }) => <div role="alertdialog">{children}</div>,
       ],
-      ['native dialog', ({ children }) => <dialog open>{children}</dialog>],
     ])(
       'shows the message without reloading while a %s is open',
       async (_, Editor) => {

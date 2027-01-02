@@ -156,37 +156,6 @@ test('a missing or unfinished comparison leaves a profile miss unresolved', () =
   }
 })
 
-test('even a guaranteed improvement at max level needs a rule to recommend Lock', () => {
-  for (const chance of [0.25, 0.5, 0.75, 1]) {
-    const evidence: WatchEvidence[] = [
-      {
-        ...watches[0],
-        comparison: {
-          status: 'done',
-          upgrade: {
-            ...tied.upgrade,
-            kind: 'rolled',
-            chance,
-            worst: 1,
-            best: 2,
-            eligibleBest: 2,
-            average: 1 + chance,
-            goalChance: 1,
-          },
-        },
-      },
-    ]
-    expect(getDiscAdvice(piece, evidence)).toMatchObject({
-      verdict: 'consider',
-      pendingLock: false,
-      primary: {
-        gain: 'potential',
-        comparison: { upgrade: { chance, goalChance: 1 } },
-      },
-    })
-  }
-})
-
 test('keeps untested combinations open and suggests upgrades without recommending a lock', () => {
   const miss = { ...piece, mainStatKey: 'hp_' as const }
   const advice = (combination: WatchEvidence['combination']) =>

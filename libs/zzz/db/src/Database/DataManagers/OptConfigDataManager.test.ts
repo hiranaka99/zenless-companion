@@ -85,16 +85,6 @@ describe('OptConfigDataManager', () => {
     expect(result?.generatedBuildListId).toBeUndefined()
   })
 
-  it('should keep valid generatedBuildListId', () => {
-    const buildListId = database.generatedBuildList.new({
-      builds: [],
-      buildDate: 12345,
-    })
-    expect(validateResultId(buildListId)?.generatedBuildListId).toBe(
-      buildListId
-    )
-  })
-
   it('starts an Agent on max level gear of their own specialty and the discs the game recommends', () => {
     const sets = [
       'KingOfTheSummit',

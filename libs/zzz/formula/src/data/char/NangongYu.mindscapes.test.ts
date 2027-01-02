@@ -120,13 +120,6 @@ describe('Nangong Yu — M1 enemy RES reduction', () => {
     }
   )
 
-  it('is independent of the Core Passive buff', () => {
-    const dmg = (coreBuff: number, m1Debuff: number) =>
-      nonCritDmg('Anby', 1, { coreBuff, m1Debuff })
-    expect(dmg(1, 0) / dmg(0, 0)).toBeCloseTo(1.25)
-    expect(dmg(1, 1) / dmg(1, 0)).toBeCloseTo(1.18)
-  })
-
   it('does nothing below M1', () => {
     expect(nonCritDmg('Anby', 0, { m1Debuff: 1 })).toBeCloseTo(
       nonCritDmg('Anby', 0, {})

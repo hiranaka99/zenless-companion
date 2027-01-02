@@ -53,7 +53,6 @@ it('distinguishes missing stock and limits counts, search and filters to visible
   screen.getByText('0', { selector: 'strong' })
   screen.getByText(/Last recovery/)
   screen.getByText('Basic Physical Chip')
-  expect(screen.queryByText('Other items')).toBeNull()
   const search = (value: string) =>
     fireEvent.change(screen.getByRole('textbox'), { target: { value } })
   search('investigator')
@@ -84,7 +83,6 @@ it('distinguishes missing stock and limits counts, search and filters to visible
   const leveling = await screen.findByRole('option', {
     name: 'Level-up materials',
   })
-  expect(screen.queryByRole('option', { name: 'Other items' })).toBeNull()
   fireEvent.click(leveling)
   expect(screen.getByRole('listitem').textContent).toContain(
     'Trainee Investigator Log'

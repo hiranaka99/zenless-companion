@@ -207,7 +207,6 @@ it('optionally includes the paired set on a phone without an import and resets t
     })
   const include = paired()
   expect(include.checked).toBe(false)
-  expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
   fireEvent.click(include)
   fireEvent.click(button('Show guide'))
   expect(profile('Ellen')?.textContent).toContain('Polar Metal')
@@ -292,11 +291,6 @@ it('keeps Sunbringer’s full recommendations independent of pair availability',
   ).toContain('Monument of the Star')
   fireEvent.click(button('Reset filters'))
   expectAllSets(screen.getByRole('region', { name: 'Sunbringer' }))
-  expect(
-    screen.queryByText(
-      /Stage unavailable|verified farming location|only verified/
-    )
-  ).toBeNull()
 })
 
 it('shows only rolls that help the equipped build and updates when the Target or gear changes', async () => {

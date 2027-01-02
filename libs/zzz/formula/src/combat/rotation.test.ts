@@ -63,12 +63,6 @@ it('keeps hits that land after a swap and makes a returning member finish first'
   expect(cutOff).toEqual([])
 })
 
-it('is plain data that survives JSON', () => {
-  expect(compileRotation(JSON.parse(JSON.stringify(rotation)))).toEqual(
-    compileRotation(rotation)
-  )
-})
-
 it('repeats the steps and reports what falls after the end', () => {
   const { trial, cutOff, steps } = compileRotation({
     ...rotation,

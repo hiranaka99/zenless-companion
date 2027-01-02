@@ -70,7 +70,6 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 
-// Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
@@ -234,7 +233,7 @@ export const targetNow = () =>
       .textContent.replaceAll(',', '')
   )
 
-/** The upgrade candidates are done. A busy machine can need more than the default second. */
+/** The upgrade candidates are done. A busy machine can need more than the default wait. */
 export const upgradesChecked = (text: RegExp) =>
   screen.findByText(text, undefined, { timeout: 30000 })
 
@@ -244,7 +243,6 @@ export const upgradeRows = () =>
     .getAllByRole('listitem')
     .map((row) => row.textContent)
 
-/** Opens or closes the **What would help** panel */
 export const clickWhatWouldHelp = () =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'What would help' }))
@@ -348,7 +346,6 @@ export async function renderOptimize(
   const app = await testApp()
   const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
-  // Cold team sheets can suspend the whole page beyond the default 1s wait.
   const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
   if (openBuilds) await openBuildsTab(builds)
   return {

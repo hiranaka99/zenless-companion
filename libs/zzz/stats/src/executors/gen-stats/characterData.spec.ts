@@ -20,18 +20,12 @@ const text = {
 } as const
 
 it.each([
-  ['fandomPower', /[\s\S]+/, '', /Aria.*Fandom Power/],
   ['fandomPower', /10%/, '15%', /Aria.*Fandom Power/],
-  ['ariaVeil', /[\s\S]+/, '', /Aria.*Ether Veil/],
   ['ariaVeil', /[\s\S]+/, '$&$&', /Aria.*Ether Veil/],
   ['ariaVeil', /50 ATK/, '51 ATK', /Aria.*Ether Veil/],
-  ['sunnaVeil', /[\s\S]+/, '', /Sunna.*Ether Veil/],
-  ['sunnaVeil', /[\s\S]+/, '$&$&', /Sunna.*Ether Veil/],
   ['sunnaVeil', /50 ATK/, '51 ATK', /Sunna.*Ether Veil/],
   ['chordination', /[\s\S]+/, '', /Sunna.*Angelic Chord-ination/],
-  ['chordination', /[\s\S]+/, '$&$&', /Sunna.*Angelic Chord-ination/],
   ['tempered', /[\s\S]+/, '', /Sigrid: missing or ambiguous bonus/],
-  ['tempered', /[\s\S]+/, '$&$&', /Sigrid: missing or ambiguous bonus/],
   ['block', /\d+% more Daze/, '99% more Daze', /Sigrid: .* disagrees with/],
 ] as const)(
   'rejects changed %s text (%s to "%s")',

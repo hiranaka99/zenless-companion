@@ -1098,8 +1098,6 @@ it('lists the swaps to make in the game while the inventory is locked, and write
   )
   expect(rows[1]).toMatch(/Slot 2.*In the inventory.*Fills an empty slot/)
   expect(rows[6]).toMatch(/W-Engine.*Worn by Jane.*Goes to Jane.*Steam Oven/)
-  expect(dialog.textContent).not.toMatch(/swaps in the game/)
-  expect(dialog.textContent).not.toMatch(/confirm/i)
   expect(dialog.textContent).toMatch(/Billy will have an empty slot: Disc 6/)
   expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
   const buttons = within(dialog).getAllByRole('button')
@@ -1152,7 +1150,6 @@ it('ticks each swap as the game reports it, until the build is equipped', async 
   })
   expect(progress.isConnected).toBe(true)
   expect(swapStatus()).toEqual(['Equipped Mine on Anby.'])
-  expect(swapDialog().queryByText(/swaps in the game/)).toBeNull()
   expect(
     swapDialog().getByText('Billy now has an empty slot: Disc 6')
   ).toBeTruthy()

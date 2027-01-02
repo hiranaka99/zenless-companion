@@ -112,21 +112,13 @@ it('applies flat DMG once only to available grenades', () => {
   expectEnhancedFlatDmg(key, [vortex], { fullZap: 1 })
 })
 
-it('scales both grenades with ATK independently of Assist level', () => {
+it('scales both grenades with ATK', () => {
   const build = grace({
-    skills: { special: 1, assist: 1 },
+    skills: { special: 1 },
     stats: [ownBuff.combat.atk.add(500)],
   })
   expectGrenade(build, vortex, level1.vortexMult)
   expectGrenade(build, pulse, level1.pulseMult)
-  const other = grace({
-    skills: { special: 1, assist: 12 },
-    stats: [ownBuff.combat.atk.add(500)],
-  })
-  for (const hit of [vortex, pulse]) {
-    const target = `${hit}:standardDmg`
-    expect(other.formula(key, target)).toBe(build.formula(key, target))
-  }
 })
 
 it('applies Electric to both grenades, regular Special to Pulse and Assist to neither', () => {

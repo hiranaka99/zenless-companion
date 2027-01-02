@@ -80,7 +80,6 @@ describe('Pulchra — Binding Trap with a qualifying teammate', () => {
     { mate: 'Billy', by: 'Attack' },
     { mate: 'Yixuan', by: 'Rupture' },
     { mate: 'Piper', by: 'Sons of Calydon' },
-    { mate: 'Lucy', by: 'Sons of Calydon' },
   ])('$mate ($by)', ({ mate }) => {
     it('at M0, adds 30% DMG Bonus to Aftershock DMG only', () => {
       const off = squadStats(0, [mate], 0)

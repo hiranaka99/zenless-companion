@@ -469,15 +469,7 @@ it('names what a search assumes and opens the control of each part', async () =>
   expect(part('Hit mode: Crit Hit')).toBeTruthy()
   expect(part('0 Setup conditionals on')).toBeTruthy()
   act(() => {
-    database.teams.setConditionals('Anby', [
-      {
-        sheet: 'enemy',
-        condKey: 'isStunned',
-        src: 'Anby',
-        dst: null,
-        condValue: 1,
-      },
-    ])
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   await act(async () => {
     fireEvent.click(part('Enemy stunned'))

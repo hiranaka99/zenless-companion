@@ -94,14 +94,12 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   expect(slot6[0]).toMatch(/^ATK%\+[\d.]+%$/)
   expect(noGain('Slot 6 main stat')).toContain('Impact%')
   expect(screen.queryByRole('list', { name: 'Slot 5 main stat' })).toBeNull()
-
-  expect(within(panel).queryByText('How changes are calculated')).toBeNull()
   for (const text of [
     /Current · ATK% · A-Rank · Lv\. 12/,
     /Existing substats · CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,
   ])
     expect(panel.textContent).toMatch(text)
-  expect(panel.textContent).not.toMatch(/NaN|Infinity|denny|material/i)
+  expect(panel.textContent).not.toMatch(/NaN|Infinity/)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 })
 

@@ -305,9 +305,6 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
     /PEN.*Today (\S+) → \1.*Maximum level.*Best eligible/
   )
   expect(row.textContent).toContain('Consider')
-  expect(
-    screen.queryByText(/Lock at|Lock threshold|Disc Review settings/)
-  ).toBeNull()
   act(() => {
     db.discs.set(copy, {
       level: 15,

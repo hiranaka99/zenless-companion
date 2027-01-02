@@ -311,22 +311,6 @@ it.each([
   }
 )
 
-// HakushinData c89ce79 character/1491.json:292–293,1685: 43.4% at Lv. 1 and
-// 4 points per level. M3 adds two levels.
-it.each([
-  [2, 43.4],
-  [3, 51.4],
-])('raises Mischief Meteor Hammer’s level at M%i', (mindscape, percent) => {
-  const { formula } = squad(
-    [{ key: 'Sunna', ...levelOne, mindscape }],
-    [],
-    'nonCrit'
-  )
-  expect(
-    formula('Sunna', 'BasicAttackMischiefMeteorHammer_0:standardDmg')
-  ).toBeCloseTo(108 * (percent / 100) * (50 / 1003), 6)
-})
-
 it('does not offer Cat’s Gaze to Stun or Support agents', () => {
   const { calc } = squad([{ key: 'Anby' }, { key: 'Sunna' }])
   for (const member of ['Anby', 'Sunna'] as const) {

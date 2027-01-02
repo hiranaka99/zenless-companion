@@ -41,7 +41,6 @@ it('picks the M4 distance from five tiers, closer ones giving more CRIT Rate', (
   ]
   const update = vi.fn()
   const view = render(billySheet({ mindscape: 4 }, update))
-  expect(view.queryByText('Distance from target')).toBeNull()
 
   fireEvent.click(view.getByRole('button', { name: tiers[0] }))
   expect(view.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(

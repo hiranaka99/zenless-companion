@@ -58,7 +58,7 @@ export function assetMissing() {
  */
 export function isDialogOpen() {
   const dialogs = document.querySelectorAll(
-    '[role="dialog"], [role="alertdialog"], dialog[open]'
+    '[role="dialog"], [role="alertdialog"]'
   )
   return [...dialogs].some(
     (dialog) =>

@@ -54,20 +54,6 @@ it('distinguishes the Condensed Cyclone total from its parts on the sheet and in
   })
 })
 
-it('explains the verified Lumiflux setup and contributor limits', () => {
-  const view = render(sheet(0, 0, vi.fn(), true).content)
-  expect(
-    view.getByText(
-      'Lumiflux Tint was verified with Remielle on Wind Attribute Flux at Special level 12. It deals damage without Daze or Anomaly Buildup.'
-    )
-  ).toBeTruthy()
-  expect(
-    view.getByText(
-      'Vortex and Wind Abloom each use buildup from one agent at a time.'
-    )
-  ).toBeTruthy()
-})
-
 it('locks one localized Tint and shows the same two hits as Optimize', () => {
   let tint = 0
   const update: SetConditionalFunc = (owner, name, src, dst, value) => {

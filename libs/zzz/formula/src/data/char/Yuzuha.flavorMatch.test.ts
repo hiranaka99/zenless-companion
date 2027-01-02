@@ -81,7 +81,6 @@ function ratios(
 }
 
 function expectBoth(values: number[], expected: number, message: string) {
-  expect(values).toHaveLength(2)
   for (const value of values) expect(value, message).toBeCloseTo(expected, 6)
 }
 

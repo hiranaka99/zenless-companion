@@ -1,13 +1,11 @@
 import { z } from 'zod'
 import {
-  zodArray,
   zodBoolean,
   zodBoundedNumber,
   zodClampedNumber,
   zodEnumWithDefault,
   zodFilteredArray,
   zodNumericLiteralWithDefault,
-  zodString,
   zodTypedRecord,
 } from './zodSchemas'
 
@@ -80,24 +78,6 @@ describe('zodSchemas utilities', () => {
       expect(schema.parse(0)).toBe(3)
       expect(schema.parse(6)).toBe(3)
       expect(schema.parse('1')).toBe(3)
-    })
-  })
-
-  describe('zodString', () => {
-    it('should return fallback for non-string values', () => {
-      expect(zodString().parse(123)).toBe('')
-      expect(zodString('default').parse(null)).toBe('default')
-    })
-  })
-
-  describe('zodArray', () => {
-    const itemSchema = z.object({ id: z.number() })
-
-    it('should return fallback for non-array input', () => {
-      expect(zodArray(itemSchema).parse(null)).toEqual([])
-      expect(zodArray(itemSchema, [{ id: 0 }]).parse('string')).toEqual([
-        { id: 0 },
-      ])
     })
   })
 

@@ -213,11 +213,10 @@ async function createPage(browser, data) {
         })
       }
       postMessage(message, ...args) {
-        // Compare both the coordinator protocol and earlier direct workers.
         if (message.ty === 'init') {
           timings.dispatched ??= now()
           timings.requests++
-          timings.workers += message.numWorkers ?? 1
+          timings.workers += message.numWorkers
         }
         super.postMessage(message, ...args)
       }

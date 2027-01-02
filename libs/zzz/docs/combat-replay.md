@@ -2,7 +2,7 @@
 
 To write a rotation, start with [rotations](rotations.md). This page covers the engine underneath.
 
-Phase 2 answers a conditional question. Given a squad, its builds, one enemy and an explicit history, what damage do the listed events deal? A completed replay means that every in-window event resolved under those inputs. The rotation still needs independent validation before anyone uses it to rank squads.
+The replay answers a conditional question. Given a squad, its builds, one enemy and an explicit history, what damage do the listed events deal? A completed replay means that every in-window event resolved under those inputs. The rotation still needs independent validation before anyone uses it to rank squads.
 
 ## Calling the engine
 
@@ -56,7 +56,6 @@ Totals include damage by member and formula, field time, Stun time and timed con
 - Costs, resource rates, cooldowns and timestamps come from the caller. [Rotations](rotations.md) place actions in order, but nothing models hitstop or proves that a player can execute them. A swap alone cannot establish every kit trigger. For example, a control named [offField](../formula/src/data/char/sheets/Zhao.ts#L225-L232) can represent a [timed effect after switching out](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1341.json#L1645).
 - The replay itself needs Stun windows, Anomaly and Disorder rows as events. [Rotations](rotations.md) with an `enemy` work them out and repeat the replay until they fit. `elapsedMs` on a Disorder hit is how long its Anomaly had lasted.
 - Anomaly rows use the stats at the trigger, unless `built` on the hit gives the strength that the Anomaly has kept. The replay has no Bangboo attacks. The [enemy](enemy-reactions.md#bangboo) counts their Daze and buildup.
-- The [Veil timeline](combat-events.md) still evaluates its own history in seconds. Its grants and timers do not automatically feed this replay. A future rotation layer must translate those events once and resolve overlaps.
-- No UI or MCP endpoint consumes the replay yet.
+- The [Veil timeline](combat-events.md) still evaluates its own history in seconds. The replay doesn't read its grants and timers. Rotations time Ether Veils with the [kit rules](agent-actions.md#when-buffs-apply) instead.
 
 Run `node_modules/.bin/vitest run --config libs/zzz/formula/vitest.config.mts --maxWorkers=1 src/combat` from the repository root. [Engine tests](../formula/src/combat/replay.test.ts) exercise event order and failures. [Integration tests](../formula/src/combat/formulas.test.ts) compare live calculator reads across the roster and repeat a trial after changing one member's Disc stats.

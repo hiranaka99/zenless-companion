@@ -107,7 +107,7 @@ export function createSlotEvaluator(
       characterKey,
       calc,
       frames: target,
-      statFilters: statFilters.filter(({ disabled }) => !disabled),
+      statFilters,
       discSets: upgradeSets(equipped),
       setFilter2: [],
       setFilter4: [],

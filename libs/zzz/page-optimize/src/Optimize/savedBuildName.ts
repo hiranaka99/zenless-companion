@@ -41,13 +41,10 @@ export function targetBuildName(
   /** The name of the Agent whose target it was, if not the build's own Agent */
   agent?: string
 ): string | undefined {
-  const whose = agent ? `${agent}${agentSeparator}` : ''
+  const whose = agent ? `${agent} · ` : ''
   const name = targetNameInText(t, search, whose.length)
   return name && whose + name
 }
-
-/** Between an Agent and their target */
-export const agentSeparator = ' · '
 
 function targetNameInText(
   t: T,

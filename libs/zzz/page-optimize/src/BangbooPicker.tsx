@@ -98,7 +98,7 @@ function BangbooList({
           <span className="flex items-center gap-3">
             {item ? (
               <img
-                src={bangbooAsset(item, 'icon')}
+                src={bangbooAsset(item)}
                 alt=""
                 className="size-12 shrink-0 object-contain"
               />

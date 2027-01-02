@@ -49,9 +49,7 @@ export function setText(value: unknown) {
 
 export async function discSets(keys: readonly DiscSetKey[]) {
   const unique = [...new Set(keys)]
-  await i18n
-    .loadNamespaces(unique.map((k) => `disc_${k}_gen`))
-    .catch(() => undefined)
+  await i18n.loadNamespaces(unique.map((k) => `disc_${k}_gen`))
   return Object.fromEntries(
     unique.map((key) => {
       const ns = `disc_${key}_gen`

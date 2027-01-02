@@ -218,7 +218,7 @@ const SquadRow = memo(function SquadRow({
           <p className="flex items-center gap-2 text-muted-foreground">
             <img
               loading={index ? 'lazy' : 'eager'}
-              src={bangbooAsset(bangboo, 'icon')}
+              src={bangbooAsset(bangboo)}
               alt=""
               className="size-9"
             />

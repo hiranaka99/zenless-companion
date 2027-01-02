@@ -50,7 +50,6 @@ function readable(color: string) {
 export function ColorText({ color, style, ...props }: ComponentProps<'span'>) {
   return (
     <span
-      data-color-text=""
       style={color ? { ...style, color: readable(color) } : style}
       {...props}
     />

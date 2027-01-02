@@ -1,6 +1,5 @@
 {
   "name": "@zenless-companion/common/util",
   "sideEffects": false,
-  "version": "0.0.1",
   "type": "commonjs"
 }

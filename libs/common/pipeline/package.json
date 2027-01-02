@@ -1,7 +1,4 @@
 {
   "name": "@zenless-companion/common/pipeline",
-  "version": "0.0.1",
-  "dependencies": {},
-  "module": "./index.mjs",
   "private": true
 }

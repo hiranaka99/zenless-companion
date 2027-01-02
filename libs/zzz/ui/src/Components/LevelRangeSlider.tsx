@@ -1,25 +1,22 @@
-import { discMaxLevel, wengineMaxLevel } from '@zenless-companion/zzz/consts'
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import { RangeSlider } from '@zenless-companion/zzz/kit/range-slider'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearNumberInput } from './GearNumberInput'
 
 export function LevelRangeSlider({
-  gear,
   low,
   high,
   onChange,
 }: {
-  gear: 'disc' | 'wengine'
   low: number
   high: number
   onChange: (low: number, high: number) => void
 }) {
-  const disc = gear === 'disc'
-  const { t } = useTranslation(disc ? 'disc' : 'page_wengine')
-  const minimum = disc ? t('inventory.minimum') : t('minLevel')
-  const maximum = disc ? t('inventory.maximum') : t('maxLevel')
-  const maxLevel = disc ? discMaxLevel['S'] : wengineMaxLevel
+  const { t } = useTranslation('disc')
+  const minimum = t('inventory.minimum')
+  const maximum = t('inventory.maximum')
+  const maxLevel = discMaxLevel.S
   // Keep the thumb positions local until the drag ends.
   const [drag, setDrag] = useState<number[]>()
   const range = drag ?? [low, high]

@@ -1,4 +1,3 @@
-import { zodString } from '@zenless-companion/common/database'
 import { deepFreeze } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
@@ -12,7 +11,7 @@ const initCharMeta: ICharMeta = deepFreeze({
 })
 
 const charMetaSchema = z.object({
-  description: zodString(''),
+  description: z.string().catch(''),
   collapsedOptCategories: z.array(z.string()).catch([]),
   keepGear: z.boolean().optional().catch(undefined),
 })

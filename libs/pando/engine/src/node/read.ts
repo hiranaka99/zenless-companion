@@ -22,7 +22,7 @@ export class TypedRead<T extends Tag> implements BaseRead {
     return new (this.constructor as any)(tag, ex)
   }
 
-  with<C extends keyof T & string & string>(cat: C, val: T[C]): this {
+  with<C extends keyof T & string>(cat: C, val: T[C]): this {
     this.register(cat, val)
     return this.ctor(Object.freeze({ ...this.tag, [cat]: val }), this.ex)
   }

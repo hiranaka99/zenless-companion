@@ -102,7 +102,7 @@ export type Reaction = {
    */
   | {
       stunMs: number
-      before?: true | undefined
+      before?: true
       /** Only while the enemy is Windswept */
       inWind?: true
     }
@@ -117,13 +117,13 @@ const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
 /** Whoever built the Anomaly up triggers it, with their stats. */
 const abloom =
-  (source: CharacterKey, row: string, condition: string): Deal =>
+  (source: CharacterKey, row: string, condition: string, value = 1): Deal =>
   ({ by }) => [
     {
       owner: by.owner,
       ...fromBuildup(by),
       formula: damageRef(source, row),
-      settings: [{ actor: source, condition, value: 1 }],
+      settings: [{ actor: source, condition, value }],
     },
   ]
 
@@ -252,15 +252,7 @@ export const maxVibrato = 4
 export const vibrato = (
   stacks: number,
   kind: 'vibrato' | 'vibratoModified' = 'vibrato'
-): Deal => {
-  const condition = `${kind}Stacks`
-  const deal = abloom('NangongYu', `${kind}AbloomDmg`, condition)
-  return (suffered) =>
-    deal(suffered).map((dealt) => ({
-      ...dealt,
-      settings: [{ actor: 'NangongYu', condition, value: stacks }],
-    }))
-}
+): Deal => abloom('NangongYu', `${kind}AbloomDmg`, `${kind}Stacks`, stacks)
 
 /**
  * Vortex deals the damage of the Anomaly that it takes away.
@@ -271,7 +263,10 @@ export const vibrato = (
 export const vortex = (
   { gauge, by, elapsedMs }: Suffered,
   windBy: Builder,
-  { withVelina, spendsWindbite }: Record<string, boolean>
+  {
+    withVelina,
+    spendsWindbite,
+  }: { withVelina: boolean; spendsWindbite: boolean }
 ): Dealt[] => [
   {
     owner: by.owner,

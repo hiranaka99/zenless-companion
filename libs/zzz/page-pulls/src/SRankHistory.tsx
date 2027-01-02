@@ -60,12 +60,12 @@ function Channel({
         <h2 id={titleId} className="font-semibold text-heading text-lg">
           {channelName(t, channelType)}
         </h2>
-        {average && (
+        {average !== undefined && (
           <p className="my-2 font-display text-4xl text-muted-foreground leading-none">
             <Trans
               t={t}
               i18nKey="history.average"
-              values={{ average: format.average(average.pulls) }}
+              values={{ average: format.average(average) }}
               components={{ n: <span className="text-heading" /> }}
             />
           </p>

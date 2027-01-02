@@ -1,10 +1,4 @@
-import {
-  cmpGE,
-  constant,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Lucia'
 import {
@@ -74,11 +68,8 @@ const harmonyFinisherBuffs = [exSpecial_harmony_dmg_, ...harmonyBuffs]
 const { amount: darkbreakerSheerForce, objective } = initialStatGrant({
   stat: 'hp',
   grant: 'sheerForce',
-  cap: sum(constant(612), prod(char.special, constant(24))),
-  scale: prod(
-    constant(0.005),
-    sum(constant(5), prod(char.special, constant(0.2)))
-  ),
+  cap: sum(612, prod(char.special, 24)),
+  scale: prod(0.005, sum(5, prod(char.special, 0.2))),
   flat: 12,
 })
 

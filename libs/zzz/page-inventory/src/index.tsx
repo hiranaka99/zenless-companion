@@ -283,7 +283,7 @@ function BangbooRow({ bangboo, name }: { bangboo: Bangboo; name: string }) {
   const { t, i18n } = useTranslation('page_inventory')
   const { id, level, rank, promotion, obtainedAt, skills } = bangboo
   const key = bangbooKeys[id]
-  const src = key ? bangbooAsset(key, 'icon') : otherBangbooIcon(String(id))
+  const src = key ? bangbooAsset(key) : otherBangbooIcon(String(id))
   const obtained = obtainedAt !== undefined && date(i18n.language, obtainedAt)
   return (
     <>

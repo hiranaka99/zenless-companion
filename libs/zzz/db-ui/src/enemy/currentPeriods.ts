@@ -2,10 +2,8 @@
 // So the browser reads the current ones from the host that the data import uses.
 // Requests hold nothing about the player, and nothing in an answer is trusted.
 
-import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
+import type { EndgameMode } from '@zenless-companion/zzz/db'
 import type { EnemyAttribute } from '@zenless-companion/zzz/stats/enemies'
-
-export { type EndgameMode, endgameModes }
 
 const host = 'https://static.nanoka.cc'
 /** For all requests together. */

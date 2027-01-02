@@ -213,12 +213,7 @@ function EnemyList({
           className="shrink-0 px-3 text-muted-foreground text-sm"
         >
           {matches.length ? (
-            <Trans
-              t={t}
-              i18nKey="enemyPicker.found"
-              count={count}
-              components={{ strong: <strong /> }}
-            />
+            <Trans t={t} i18nKey="enemyPicker.found" count={count} />
           ) : (
             t('enemyPicker.noMatch')
           )}
@@ -245,12 +240,7 @@ function EnemyList({
             active={active}
             onChoose={choose}
           >
-            <Trans
-              t={t}
-              i18nKey="enemyPicker.more"
-              count={row.count}
-              components={{ strong: <strong /> }}
-            />
+            <Trans t={t} i18nKey="enemyPicker.more" count={row.count} />
           </SearchableOption>
         )
       }

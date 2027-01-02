@@ -1,9 +1,5 @@
 {
-  "dmg": "{{val}}DMG",
-  "anomBuildup": "{{val}}Anomaly Buildup",
   "targetHpLe": "Target HP less than {{val}}%",
-  "stack_one": "{{count}} stack",
-  "stack_other": "{{count}} stacks",
   "stacks": "Stacks",
   "cd": "Cooldown",
   "duration": "Duration",
@@ -27,8 +23,6 @@
     "none": "Nobody in the squad, so {{agent}}’s stats are used"
   },
   "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
-  "shield": "Shield",
-  "heal": "Healing",
   "enerGenRateNote": "Not part of Energy Regen",
   "enterCombatOrSwitchIn": "Entering combat or switching in",
   "offField": "Character is off-field",

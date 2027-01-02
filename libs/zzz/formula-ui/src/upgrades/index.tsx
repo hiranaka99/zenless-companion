@@ -6,7 +6,6 @@ import whatWouldHelp from '../../../localization/assets/locales/en/whatWouldHelp
 // package.json lists this module, as a build would leave this out otherwise.
 registerEnglish({ upgrades, whatWouldHelp, page_optimize })
 
-export { chanceText } from '@zenless-companion/zzz/util'
 export { AgentTargetProvider, loadTargetNames } from './AgentTargetProvider'
 export { agentChanges } from './agentChanges'
 export {

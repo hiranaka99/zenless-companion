@@ -9,12 +9,12 @@ import {
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { useBelow } from '@zenless-companion/zzz/ui/inventory-grid'
 import { ListPlusIcon, SlidersHorizontalIcon, UsersIcon } from 'lucide-react'
 import { memo, type Ref, useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { targetOptionsId } from '../optimizeSections'
 import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
-import { usePhone } from '../useMedia'
 import { AgentTargets } from './AgentTargets'
 import { CritModeSelector } from './CritModeSelector'
 import { HitList } from './HitList'
@@ -38,7 +38,7 @@ export const OptTargetRow = memo(function OptTargetRow({
   targetRef?: Ref<OptTargetHandle>
 }) {
   const { t } = useTranslation('page_optimize')
-  const phone = usePhone()
+  const phone = useBelow('sm')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [choosing, setChoosing] = useState(false)

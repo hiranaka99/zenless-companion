@@ -57,8 +57,8 @@ export type ChannelHistory = {
   sRanks: SRank[]
   /** Pulls after the newest S-Rank, or all of them if there is none. */
   sinceS: number
-  /** Over the S-Ranks with an exact count. */
-  average?: { pulls: number; sRanks: number }
+  /** Pulls per S-Rank, over those with an exact count. */
+  average?: number
 }
 
 /** One sort for all tabs. Count from the oldest pull in each channel. */
@@ -103,7 +103,7 @@ export function channelHistories(records: readonly Pull[]) {
       total += took.count
       exact++
     }
-    if (exact) history.average = { pulls: total / exact, sRanks: exact }
+    if (exact) history.average = total / exact
   }
   return {
     pulls,

@@ -17,12 +17,8 @@ import {
 export const enterDelay = 350
 let lastDismissed = 0
 
-type Side = 'top' | 'right' | 'bottom' | 'left'
-type Placement = Side | `${Side}-${'start' | 'end'}`
-
 export type TooltipWrapperProps = {
   children: ReactNode
-  placement?: Placement
   className?: string
 }
 
@@ -61,7 +57,6 @@ export function useTooltipAnchor<T extends HTMLElement>() {
 export function GameTooltip({
   title,
   children,
-  placement = 'top',
   className,
   targetSelector,
 }: TooltipWrapperProps &
@@ -144,7 +139,6 @@ export function GameTooltip({
         <TooltipSurface
           id={id}
           anchorEl={anchor}
-          placement={placement}
           title={typeof title === 'function' ? title(anchor) : title}
           onClose={dismiss}
           onContentEnter={cancel}
@@ -158,25 +152,16 @@ export function TooltipSurface({
   id,
   title,
   anchorEl,
-  placement = 'top',
   onClose,
   onContentEnter,
 }: {
   id: string
   title: ReactNode
   anchorEl: HTMLElement
-  placement?: Placement
   onClose: () => void
   onContentEnter: () => void
-  /** Not needed. InventorySurface still passes these. */
-  open?: true
-  children?: ReactNode
 }) {
   const anchor = useMemo(() => ({ current: anchorEl }), [anchorEl])
-  const [side, align = 'center'] = placement.split('-') as [
-    Side,
-    ('start' | 'end')?,
-  ]
   return (
     <Popper.Root>
       <Popper.Anchor virtualRef={anchor} />
@@ -191,8 +176,7 @@ export function TooltipSurface({
           <Popper.Content
             id={id}
             role="tooltip"
-            side={side}
-            align={align}
+            side="top"
             sideOffset={8}
             collisionPadding={8}
             className="pointer-events-auto z-70 max-h-[min(70vh,640px)] max-w-[min(400px,calc(100vw-16px))] animate-in overflow-y-auto overscroll-contain rounded-lg border bg-popover px-3.5 py-3 text-[0.9375rem] leading-normal text-popover-foreground shadow-lg fade-in-0 [scrollbar-width:thin]"

@@ -9,17 +9,6 @@ export const entryTypes = [
   'display', // Display-only, not participating in any buffs
 ] as const
 
-export const presets = [
-  'preset0',
-  'preset1',
-  'preset2',
-  'preset3',
-  'preset4',
-  'preset5',
-  'preset6',
-  'preset7',
-  'preset8',
-  'preset9',
-] as const
+export const presets = ['preset0', 'preset1'] as const
 
 export type Preset = (typeof presets)[number]

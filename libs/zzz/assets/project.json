@@ -6,9 +6,6 @@
   "targets": {
     "gen-file": {
       "executor": "@zenless-companion/zzz/assets:gen-assets",
-      "options": {
-        "fetchAssets": "local"
-      },
       "outputs": ["{projectRoot}/src/gen/**/*"],
       "cache": false
     }

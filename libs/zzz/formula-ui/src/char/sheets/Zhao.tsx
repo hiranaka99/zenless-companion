@@ -61,7 +61,6 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('wellspringAtkLingers'),
         metadata: cond.wellspringAtkLingers,
-        fields: [],
       },
     },
   ],

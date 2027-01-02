@@ -6,6 +6,7 @@ import {
   type CharacterKey,
   type CharacterRarityKey,
   type SpecialtyKey,
+  type StatKey,
 } from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
 import type { HakushinSkillKey } from './consts'
@@ -24,7 +25,6 @@ export type Materials = Record<string, number>
 
 type CharacterRawData = {
   id: number
-  Icon: string
   Name: string
   Rarity: number
   ElementType: Record<string, string> // index, Attribute
@@ -172,7 +172,6 @@ export type FairyRecommend = {
 }
 export type CharacterData = {
   id: string
-  icon: string
   rarity: CharacterRarityKey
   attribute: AttributeKey
   specialty: SpecialtyKey
@@ -190,9 +189,7 @@ export type CharacterData = {
     enerRegen: number
   }
   promotionStats: Array<{ hp: number; atk: number; def: number }>
-  coreStats: Array<
-    Partial<Record<(typeof coreStatMap)[keyof typeof coreStatMap], number>>
-  >
+  coreStats: Array<Partial<Record<StatKey, number>>>
   skills: CharacterRawData['Skill']
   cores: CharacterRawData['Passive']
   mindscapes: CharacterRawData['Talent']
@@ -229,11 +226,10 @@ export const getCharactersDetailedJSONData = cached(
               : raw.PartnerInfo.FullName
           const data: CharacterData = {
             id,
-            icon: raw.Icon,
             rarity: characterRarityMap[raw.Rarity],
-            attribute: attributeMap[Object.keys(raw.ElementType)[0] as any],
-            specialty: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
-            faction: factionMap[Object.keys(raw.Camp)[0] as any],
+            attribute: attributeMap[Object.keys(raw.ElementType)[0]],
+            specialty: specialtyMap[Object.keys(raw.WeaponType)[0]],
+            faction: factionMap[Object.keys(raw.Camp)[0]],
             fullname,
             name: raw.Name,
             stats: {
@@ -272,9 +268,7 @@ export const getCharactersDetailedJSONData = cached(
                           : 1
                     return [`${statName}${unit}`, Value / scaling]
                   })
-                ) as Partial<
-                  Record<(typeof coreStatMap)[keyof typeof coreStatMap], number>
-                >
+                ) as Partial<Record<StatKey, number>>
             ),
             skills: objMap(raw.Skill, (skill) => ({
               ...skill,
@@ -282,7 +276,7 @@ export const getCharactersDetailedJSONData = cached(
                 if ('Param' in desc) {
                   return {
                     ...desc,
-                    Param: desc?.Param?.map((param) => {
+                    Param: desc.Param?.map((param) => {
                       if ('Param' in param) {
                         return {
                           ...param,

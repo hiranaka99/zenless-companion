@@ -27,14 +27,11 @@ import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
+import { ActionMenu } from './ChoiceMenu'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
 import { statLimitLabel } from './Optimize/statLimits'
 import { StatAttributeDropdown, ValueTypeDropdown } from './StatDropdowns'
-import {
-  AddStatDropdown,
-  createStatRowKey,
-  StatEditorRow,
-} from './StatEditorControls'
+import { createStatRowKey, StatEditorRow } from './StatEditorControls'
 
 export function BonusStatsSection() {
   const { t } = useTranslation('page_optimize')
@@ -69,13 +66,13 @@ export function BonusStatsSection() {
           ))}
         </div>
       )}
-      <AddStatDropdown
+      <ActionMenu
         title={t('addBonusStat')}
         keys={bonusStatKeys}
         onSelect={(q) => setStat({ q, qt: 'combat' }, 0, false)}
       >
         {(key) => <StatDisplay statKey={key as StatKey} showPercent />}
-      </AddStatDropdown>
+      </ActionMenu>
       <Notes />
     </div>
   )

@@ -59,12 +59,8 @@ export function DocumentDisplay({
       )
     case 'conditional':
       return <ConditionalsDisplay conditional={document.conditional} />
-    default:
-      return null
   }
 }
-
-export const DocumentContent = DocumentDisplay
 
 /** About three lines. A text that is hardly longer is shown in full. */
 const collapsedHeight = 72

@@ -70,7 +70,6 @@ await loadFormulaSheets(
 )
 const squad = {
   enemy: setup.enemy,
-  held: setup.held,
   members: setup.squad.map(({ name: _, ...member }) => ({
     ...member,
     skills: ownSkillLevels(levels[member.key], member.mindscape),
@@ -92,14 +91,11 @@ const end =
     ...table('stunTimer').map((t) => ms(t.time_s))
   ) + 1000
 const effects = setup.timed.flatMap((control) => {
-  const { actor, sheet, condition, holder, stat, max = 1, grows } = control
+  const { actor, sheet, condition, holder, max = 1, grows } = control
   // One prefix, or one per level of a buff that logs each level by itself
   const buffs = [control.buff].flat()
   const found = spans.filter(
-    (s) =>
-      buffs.some((buff) => s.buff.startsWith(buff)) &&
-      s.holder === holder &&
-      (!stat || s.stat === stat)
+    (s) => buffs.some((buff) => s.buff.startsWith(buff)) && s.holder === holder
   )
   // The rows with a stat are when it applied. Debuffs can lack them.
   const applied = found.filter((s) => s.stat)

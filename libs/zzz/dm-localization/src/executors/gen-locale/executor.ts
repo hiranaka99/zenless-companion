@@ -1,16 +1,10 @@
-import type { PromiseExecutor } from '@nx/devkit'
 import { dumpBangboos } from './lib/dumpBangboos'
 import { dumpChars } from './lib/dumpChars'
 import { dumpDiscs } from './lib/dumpDiscs'
 import { dumpTooltips } from './lib/dumpTooltips'
 import { dumpWengines } from './lib/dumpWengines'
-import type { GenLocaleExecutorSchema } from './schema'
 
-const runExecutor: PromiseExecutor<GenLocaleExecutorSchema> = async (
-  options
-) => {
-  console.log('Executor ran for GenLocale', options)
-
+export default async function genLocale() {
   const fileDir = `${process.env['NX_WORKSPACE_ROOT']}/libs/zzz/dm-localization/assets/locales/en`
 
   dumpChars(fileDir)
@@ -19,9 +13,5 @@ const runExecutor: PromiseExecutor<GenLocaleExecutorSchema> = async (
   dumpBangboos(fileDir)
   dumpTooltips(fileDir)
 
-  return {
-    success: true,
-  }
+  return { success: true }
 }
-
-export default runExecutor

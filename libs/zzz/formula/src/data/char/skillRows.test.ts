@@ -148,7 +148,7 @@ it.each([
     const conds = { idyllic_cadenza: 1 }
     const { formula } = squad([{ key, mindscape, conds }], [], critMode)
     return Array.from({ length: rows }, (_, i) =>
-      formula(key, `${ability}_${i}:standardDmg` as 'Chord_0:standardDmg')
+      formula(key, `${ability}_${i}:standardDmg`)
     )
   }
   const m5 = hits(5, 'nonCrit')

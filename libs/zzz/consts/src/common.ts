@@ -1,18 +1,17 @@
 import { isIn, objKeyMap } from '@zenless-companion/common/util'
-import { allDiscMainStatKeys, allDiscSubStatKeys } from './disc'
+import {
+  allDiscMainStatKeys,
+  allDiscSubStatKeys,
+  type DiscMainStatKey,
+  type DiscSubStatKey,
+} from './disc'
 
 export const otherStatKeys = [
   'char_lvl',
   'wengine_lvl',
   'enemyDef', // Enemy DEF
-  'enemyDefRed_', // Enemy DEF shred
-  'enemyRes_', // Enemy Resistance
-  'enemyResRed_', // Enemy Resistance Reduction
-  'enemyResIgn_', // Enemy Resistance Ignore
   'common_dmg_', // Common DMG bonus
   'dmg_', // Bonus DMG
-
-  // Other stats
   'impact', // flat impact on character
   'anomMas', // flat Anomally Mastery on character
   'shield_', // Shield Effect
@@ -45,24 +44,16 @@ export const baseStatKeys = [
 ] as const
 export type BaseStatKey = (typeof baseStatKeys)[number]
 
-// TODO: consolidate this and StatKey to the same type.
-// Can't do it now because StatKey contains 'char_lvl' and other random things that
-// don't index into Pando's own.char.initial
-const extraPandoStatKeys = [
-  'impact',
-  'anomMas',
-  'dmg_',
-  'shield_',
-  'dazeInc_',
-] as const
-export const allPandoStatKeys = Array.from(
-  new Set([
-    ...allDiscMainStatKeys,
-    ...allDiscSubStatKeys,
-    ...extraPandoStatKeys,
-  ])
-)
-export type PandoStatKey = (typeof allPandoStatKeys)[number]
+// StatKey can't replace this. It has keys like 'charLvl' that don't index into
+// Pando's own.char.initial.
+export type PandoStatKey =
+  | DiscMainStatKey
+  | DiscSubStatKey
+  | 'impact'
+  | 'anomMas'
+  | 'dmg_'
+  | 'shield_'
+  | 'dazeInc_'
 
 export const allAttributeKeys = [
   'electric',
@@ -157,9 +148,6 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   modification: 'Modification',
   enemyDef: 'Enemy DEF',
   defRed_: 'Enemy DEF Reduction',
-  enemyRes_: 'Enemy RES',
-  enemyResRed_: 'Enemy RES Reduction',
-  enemyResIgn_: 'Enemy RES Ignore',
   anomBuildupRes_: 'Enemy Anomaly Buildup RES',
   anomBuildupResIgn_: 'Anomaly Buildup RES Ignore',
   dazeRes_: 'Enemy Daze RES',
@@ -246,7 +234,7 @@ export const elementalData: Record<AttributeKey, string> = {
   ether: 'Ether',
   wind: 'Wind',
   lumiflux: 'Lumiflux',
-} as const
+}
 
 const attributedBaseStats = ['hp', 'hp_', 'atk', 'atk_', 'def', 'def_'] as const
 Object.entries(elementalData).forEach(([e, name]) => {
@@ -256,12 +244,6 @@ Object.entries(elementalData).forEach(([e, name]) => {
     if (stem) statKeyTextMap[`${e}_${base}`] = `${name} ${stem}`
   }
 })
-
-export const rarityColor = {
-  S: 'rankS',
-  A: 'rankA',
-  B: 'rankB',
-} as const
 
 export const allRaritykeys = ['S', 'A', 'B'] as const
 export type Raritykey = (typeof allRaritykeys)[number]

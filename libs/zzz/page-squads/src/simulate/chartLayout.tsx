@@ -67,7 +67,7 @@ export function TimeCursor({
   const start = useRef<{ x: number; ms: number } | undefined>(undefined)
   const [cursor, setCursor] = useState<Cursor>()
   const [part, setPart] = useState<Period>()
-  const { position, at } = timeScale(view)
+  const { position, at, shows } = timeScale(view)
 
   /** The time below the pointer, unless it isn't above the plot */
   function timeAt({ clientX, target }: PointerEvent) {
@@ -117,8 +117,7 @@ export function TimeCursor({
     setPart(undefined)
   }
   // The view can change with a key while the pointer stays.
-  const left =
-    cursor && timeScale(view).shows(cursor.ms) ? position(cursor.ms) : undefined
+  const left = cursor && shows(cursor.ms) ? position(cursor.ms) : undefined
   return (
     <div
       className={cn('relative', part && 'select-none')}

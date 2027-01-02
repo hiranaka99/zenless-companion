@@ -83,7 +83,6 @@
   "filters": "Filters",
   "moreFilters": "More filters",
   "clearAll": "Clear all",
-  "filtering": "Filtering:",
   "countOf": "<strong>{{count}}</strong> of {{total}}",
   "close": "Close",
   "equip": "Equip",

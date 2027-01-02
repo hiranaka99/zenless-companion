@@ -1,7 +1,6 @@
 import {
   cmpGE,
   cmpNE,
-  constant,
   max,
   min,
   prod,
@@ -95,12 +94,7 @@ const sheet = register(
   registerBuff(
     'passion_atk',
     ownBuff.combat.atk.add(
-      passion.ifOn(
-        min(
-          prod(max(0, sum(own.final.anomProf, constant(-120))), constant(2)),
-          constant(600)
-        )
-      ) // No data in dm
+      passion.ifOn(min(prod(max(0, sum(own.final.anomProf, -120)), 2), 600)) // No data in dm
     )
   ),
   // Gnawed's CRIT needs a hit of the Strike (Assault) group, 35. Disorder has

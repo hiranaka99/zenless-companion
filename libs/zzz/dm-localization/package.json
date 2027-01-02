@@ -1,6 +1,5 @@
 {
   "name": "@zenless-companion/zzz/dm-localization",
-  "version": "0.0.1",
   "type": "commonjs",
   "private": true,
   "executors": "./executors.json"

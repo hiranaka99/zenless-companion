@@ -11,11 +11,12 @@ import {
 import * as enemyMeta from '@zenless-companion/zzz/formula/meta/common/enemy'
 import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
+import { ActionMenu } from './ChoiceMenu'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'
 import { NumberField } from './NumberField'
 import { StatAttributeDropdown } from './StatDropdowns'
-import { AddStatDropdown, StatEditorRow } from './StatEditorControls'
+import { StatEditorRow } from './StatEditorControls'
 
 export function EnemyStatsSection() {
   const { t } = useTranslation('page_optimize')
@@ -98,7 +99,7 @@ export function EnemyStatsSection() {
           ))}
         </div>
       )}
-      <AddStatDropdown
+      <ActionMenu
         title={t('addEnemyStat')}
         keys={enemyStatKeys}
         onSelect={(q) => setStat({ q }, 0)}
@@ -111,7 +112,7 @@ export function EnemyStatsSection() {
             />
           </span>
         )}
-      </AddStatDropdown>
+      </ActionMenu>
     </div>
   )
 }

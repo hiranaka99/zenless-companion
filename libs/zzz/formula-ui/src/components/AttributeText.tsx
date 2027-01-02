@@ -21,11 +21,7 @@ export function AttributeText({
   children: ReactNode
 }) {
   return (
-    <span
-      className={attribute && attributeTextClass[attribute]}
-      // Lets a filled button drop a colour that is unreadable on its fill
-      data-color-text={attribute && ''}
-    >
+    <span className={attribute && attributeTextClass[attribute]}>
       {children}
     </span>
   )

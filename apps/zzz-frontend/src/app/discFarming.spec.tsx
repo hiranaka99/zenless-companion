@@ -350,7 +350,7 @@ it('distinguishes a recommended Target from an unavailable saved one', async () 
   db.teams.getOrCreate('Ellen')
   addDisc(db, '1', { location: 'Ellen' })
   renderPage(db, {
-    route: '/discs?view=farming&stage=12251006',
+    route: '/discs?view=farming&set=PolarMetal&paired=FreedomBlues',
     element: <PageDiscs />,
   })
   const guide = within(await screen.findByRole('region', { name: 'Ellen' }))

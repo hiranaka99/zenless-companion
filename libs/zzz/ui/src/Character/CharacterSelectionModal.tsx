@@ -11,7 +11,6 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { useCharacter, useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { cn } from 'cn'
-import { BanIcon } from 'lucide-react'
 import {
   memo,
   Suspense,
@@ -47,8 +46,7 @@ type CharacterSingleSelectionModalProps = {
   /** Closed without a choice */
   onHide: () => void
   /** The caller closes the dialog. */
-  onSelect: (cKey: CharacterKey | null) => void
-  showNone?: boolean
+  onSelect: (cKey: CharacterKey) => void
   characterFilter?: (ck: CharacterKey) => boolean
 }
 
@@ -66,7 +64,6 @@ export function CharacterSingleSelectionModal(
 
 function CharacterSingleSelectionModalBody({
   onSelect,
-  showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
   const [searchTerm, setSearchTerm] = useState('')
@@ -180,7 +177,6 @@ function CharacterSingleSelectionModalBody({
         )}
         <CharacterResults
           matches={matches}
-          showNone={showNone}
           showNew={showNew}
           choose={onSelect}
         />
@@ -191,24 +187,15 @@ function CharacterSingleSelectionModalBody({
 
 const CharacterResults = memo(function CharacterResults({
   matches,
-  showNone,
   showNew,
   choose,
 }: {
   matches: CharacterKey[]
-  showNone: boolean
   showNew: boolean
-  choose: (key: CharacterKey | null) => void
+  choose: (key: CharacterKey) => void
 }) {
   return (
     <div className={agentGrid}>
-      {showNone && (
-        <SelectionCard
-          characterKey={undefined}
-          showNew={showNew}
-          choose={choose}
-        />
-      )}
       {matches.map((key) => (
         <SelectionCard
           key={key}
@@ -240,61 +227,48 @@ const SelectionCard = memo(function SelectionCard({
   showNew,
   choose,
 }: {
-  characterKey: CharacterKey | undefined
+  characterKey: CharacterKey
   showNew: boolean
-  choose: (key: CharacterKey | null) => void
+  choose: (key: CharacterKey) => void
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const character = useCharacter(characterKey)
   return (
     <button
       type="button"
-      onClick={() => choose(characterKey ?? null)}
+      onClick={() => choose(characterKey)}
       className="group flex flex-col rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
-      {characterKey ? (
-        <>
-          <h3 className="w-full">
-            <AgentPortrait
-              characterKey={characterKey}
-              name={t(`charNames_gen:${characterKey}`)}
-            />
-          </h3>
-          <span className="mt-0.5 flex w-full items-center gap-2 text-sm">
-            {character ? (
-              <>
-                <span className="sr-only">{t('catalog.owned')} </span>
-                <span className={cn(character.level === maxLevel && 'sr-only')}>
-                  {t('charLevel', { level: character.level })}
-                </span>{' '}
-                <span>{t('mindscape', { level: character.mindscape })}</span>
-              </>
-            ) : (
-              showNew && (
-                <span className="text-muted-foreground">
-                  {t('characterEditor.new')}
-                </span>
-              )
-            )}
-            <AgentIcons
-              characterKey={characterKey}
-              className={cn(
-                'text-[0.8125rem]',
-                (character || showNew) && 'ml-auto'
-              )}
-            />
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="flex aspect-[256/250] w-full items-center justify-center">
-            <BanIcon className="size-14 text-input" strokeWidth={1} />
-          </span>
-          <span className="mt-2 font-display text-2xl text-heading leading-tight">
-            {t('characterEditor.none')}
-          </span>
-        </>
-      )}
+      <h3 className="w-full">
+        <AgentPortrait
+          characterKey={characterKey}
+          name={t(`charNames_gen:${characterKey}`)}
+        />
+      </h3>
+      <span className="mt-0.5 flex w-full items-center gap-2 text-sm">
+        {character ? (
+          <>
+            <span className="sr-only">{t('catalog.owned')} </span>
+            <span className={cn(character.level === maxLevel && 'sr-only')}>
+              {t('charLevel', { level: character.level })}
+            </span>{' '}
+            <span>{t('mindscape', { level: character.mindscape })}</span>
+          </>
+        ) : (
+          showNew && (
+            <span className="text-muted-foreground">
+              {t('characterEditor.new')}
+            </span>
+          )
+        )}
+        <AgentIcons
+          characterKey={characterKey}
+          className={cn(
+            'text-[0.8125rem]',
+            (character || showNew) && 'ml-auto'
+          )}
+        />
+      </span>
     </button>
   )
 })

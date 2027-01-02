@@ -30,8 +30,6 @@ export type Visit = {
   key: CharacterKey
   atMs: number
   endMs: number
-  /** Whether it starts during a Stun */
-  stunned: boolean
   moves: Move[]
 }
 
@@ -113,7 +111,7 @@ export function simulationReport(
     { length: Math.ceil(durationMs / sliceMs) },
     () => 0
   )
-  for (const { event, hit, stunned } of ledger) {
+  for (const { event, hit } of ledger) {
     const { atMs } = event
     if (hit) slices[Math.floor(atMs / sliceMs)] += hit.damage
     if (event.type !== 'action') continue
@@ -121,7 +119,7 @@ export function simulationReport(
     let last = visits.at(-1)
     if (last?.key !== key) {
       if (last) last.endMs = atMs
-      last = { key, atMs, endMs: durationMs, stunned, moves: [] }
+      last = { key, atMs, endMs: durationMs, moves: [] }
       visits.push(last)
     }
     last.moves.push(move(event.key, recorded))

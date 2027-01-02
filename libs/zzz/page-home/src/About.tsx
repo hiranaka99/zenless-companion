@@ -56,9 +56,7 @@ export function About() {
 function PatchNotes() {
   const { t } = useTranslation('page_home')
   const section = useRef<HTMLElement>(null)
-  const [nearby, setNearby] = useState(
-    typeof IntersectionObserver === 'undefined'
-  )
+  const [nearby, setNearby] = useState(false)
   useEffect(() => {
     if (nearby) return
     // A little less than the gap below the first screen, so even a short

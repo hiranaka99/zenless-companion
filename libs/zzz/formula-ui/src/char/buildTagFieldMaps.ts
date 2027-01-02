@@ -38,8 +38,6 @@ export function buildTagFieldMaps() {
           value: {
             title: field.title,
             fieldRef: ref,
-            subtitle: field.subtitle,
-            icon: field.icon,
           },
         })
       }

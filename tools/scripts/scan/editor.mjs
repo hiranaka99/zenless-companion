@@ -80,7 +80,6 @@ export async function runEditor(build, run) {
     })
     await page.addInitScript(installCapture)
     await page.goto('https://localhost/#/discs')
-    assert.ok(await page.evaluate(() => typeof window.tick === 'function'))
     const button = (name) => page.getByRole('button', { name, exact: true })
     const input = page.locator('#disc-scan-file-input')
     const open = async () => {
@@ -91,7 +90,7 @@ export async function runEditor(build, run) {
       await button('Close disc editor').click()
       await input.waitFor({ state: 'detached' })
     }
-    const capture = async (path, tick = true) => {
+    const capture = async (path) => {
       const url = `https://localhost/capture/${basename(path)}`
       await page.route(url, (route) => route.fulfill({ path }))
       await page.evaluate((url) => {
@@ -99,7 +98,7 @@ export async function runEditor(build, run) {
       }, url)
       await button('Capture screen').click()
       await page.getByText(/Next capture in/).waitFor()
-      if (tick) await page.evaluate(() => window.tick())
+      await page.evaluate(() => window.tick())
     }
     await run({ page, button, input, open, close, capture, browser })
     assert.deepEqual(blobWorkers, [], 'Unexpected blob worker URLs')

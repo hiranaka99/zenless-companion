@@ -1,4 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { toggleArr } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   allDiscSubStatKeys,
@@ -21,7 +22,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CopyPreview } from './CopyPreview'
-import { Choices, SetPicker, toggle } from './DiscChoices'
+import { Choices, SetPicker } from './DiscChoices'
 import { InfoButton } from './InfoButton'
 import { RuleResult, RuleSummary } from './RuleDetails'
 
@@ -259,7 +260,7 @@ function RuleEditor({
           onToggle={(slot) => {
             const mains = { ...draft.mains }
             delete mains[slot]
-            patch({ slots: toggle(draft.slots, slot).sort(), mains })
+            patch({ slots: toggleArr(draft.slots, slot).sort(), mains })
           }}
         />
         {issue === 'slotMissing' && error}
@@ -276,7 +277,7 @@ function RuleEditor({
               label={(key) => <DiscStat statKey={key} />}
               onToggle={(key) => {
                 const mains = { ...draft.mains }
-                const values = toggle(selected, key)
+                const values = toggleArr(selected, key)
                 if (values.length) mains[slotKey] = values
                 else delete mains[slotKey]
                 patch({ mains })
@@ -299,7 +300,7 @@ function RuleEditor({
             onToggle={(key) => {
               const other = kind === 'required' ? 'preferred' : 'required'
               patch({
-                [kind]: toggle(draft[kind], key),
+                [kind]: toggleArr(draft[kind], key),
                 [other]: draft[other].filter((value) => value !== key),
               })
             }}

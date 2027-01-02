@@ -87,15 +87,11 @@ export function InventorySurface({
       {anchor && (
         <TooltipSurface
           id={id}
-          open
-          placement="top"
           title={<Content id={anchor.dataset['inventoryTooltip']!} />}
           anchorEl={anchor}
           onClose={dismiss}
           onContentEnter={cancel}
-        >
-          <span hidden />
-        </TooltipSurface>
+        />
       )}
     </LocationOptionsProvider>
   )

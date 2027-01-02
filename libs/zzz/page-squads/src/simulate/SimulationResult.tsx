@@ -128,11 +128,8 @@ function Gaps({
 }) {
   const { t } = useTranslation('page_simulate')
   const names = useNames()
-  const moveName = useMoveNames(
-    agents.map(({ key }) => key),
-    true
-  )
   const keys = agents.map(({ key }) => key)
+  const moveName = useMoveNames(keys, true)
   const lacking = keys.flatMap((key) => {
     const moves = unavailable.filter(({ id }) => id.startsWith(`${key}.`))
     return moves.length

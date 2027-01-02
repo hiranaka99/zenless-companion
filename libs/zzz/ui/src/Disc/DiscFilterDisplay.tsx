@@ -250,7 +250,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
       </FilterField>
       <FilterField label={t('editor.level')}>
         <LevelRangeSlider
-          gear="disc"
           low={levelLow}
           high={levelHigh}
           onChange={(levelLow, levelHigh) =>

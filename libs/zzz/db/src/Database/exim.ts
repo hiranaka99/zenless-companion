@@ -28,7 +28,6 @@ export function newImportResult(
   ignoreDups: boolean
 ): ImportResult {
   return {
-    type: 'ZZZ',
     source,
     discs: newCounter(),
     wengines: newCounter(),
@@ -149,7 +148,6 @@ export function namesOwner(row: { location?: unknown }) {
 }
 
 export type ImportResult = {
-  type: 'ZZZ'
   source: string
   discs: ImportResultCounter<IDisc>
   wengines: ImportResultCounter<IWengine>

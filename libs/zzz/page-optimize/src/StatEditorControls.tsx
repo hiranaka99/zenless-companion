@@ -4,17 +4,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import { Trash2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ActionMenu } from './ChoiceMenu'
 import { NumberField } from './NumberField'
-
-export function AddStatDropdown<T extends string>(props: {
-  title: string
-  keys: readonly T[]
-  onSelect: (key: T) => void
-  children: (key: T) => ReactNode
-}) {
-  return <ActionMenu {...props} />
-}
 
 // Count equal stats separately so changing a qualifier doesn't remount the input.
 export function createStatRowKey() {

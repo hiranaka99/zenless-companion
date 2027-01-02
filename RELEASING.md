@@ -80,4 +80,4 @@ Say in the notes that the download was withdrawn, why, and what players who have
 This setup is already done. It is recorded here so it can be checked or redone:
 
 - Settings → Pages → Source is **GitHub Actions**. There is no `gh-pages` branch.
-- The `github-pages` environment allows deployments from tags matching `v*`, because the release event runs on the tag.
+- The `github-pages` environment allows deployments from tags matching `v*`, because the release workflow runs on the tag.

@@ -48,7 +48,6 @@ import {
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
-  zzzCalculatorWithValues,
 } from '@zenless-companion/zzz/formula'
 import * as Anby from '@zenless-companion/zzz/formula/meta/char/Anby'
 import * as Aria from '@zenless-companion/zzz/formula/meta/char/Aria'
@@ -502,7 +501,7 @@ test.each([false, true])(
         ),
         allowRainbow,
         characterKey: 'Anby',
-        calc: zzzCalculatorWithValues([]),
+        calc: zzzCalculatorWithEntries([]),
         frames: [
           { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 1 },
         ],
@@ -599,7 +598,7 @@ test('only eligible equipment can appear in the ranked builds', async () => {
   )
   const request = createOptimizeRequest({
     characterKey: 'Anby',
-    calc: zzzCalculatorWithValues([]),
+    calc: zzzCalculatorWithEntries([]),
     frames: [
       {
         tag: {
@@ -844,7 +843,7 @@ test('coordinator requests share identical filter graphs and retain both thresho
   const { nodes, minimum } = structuredClone(
     createOptimizeRequest({
       characterKey: 'Anby',
-      calc: zzzCalculatorWithValues([]),
+      calc: zzzCalculatorWithEntries([]),
       frames: [
         { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 1 },
       ],
@@ -867,7 +866,7 @@ test('coordinator requests share identical filter graphs and retain both thresho
 test('changing worker count reuses the formula, changing the target scores the new objective', async () => {
   const args: OptimizeRequestArgs = {
     characterKey: 'Anby',
-    calc: zzzCalculatorWithValues([]),
+    calc: zzzCalculatorWithEntries([]),
     frames: [
       {
         tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
@@ -923,7 +922,7 @@ test('the only legal 4+2 build survives stronger individual discs in slots 5 and
   const result = await runSearch(
     createOptimizeRequest({
       characterKey: 'Anby',
-      calc: zzzCalculatorWithValues([]),
+      calc: zzzCalculatorWithEntries([]),
       frames: [
         {
           tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
@@ -986,7 +985,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   discsBySlot['1'].push(disc('1', 'ChaoticMetal'))
   const args: SearchInputs = {
     characterKey: 'Anby',
-    calc: zzzCalculatorWithValues([]),
+    calc: zzzCalculatorWithEntries([]),
     frames: [
       {
         tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
@@ -1064,7 +1063,7 @@ test.each([1, 8])(
   async (numWorkers) => {
     const args: SearchInputs = {
       characterKey: 'Anby',
-      calc: zzzCalculatorWithValues([]),
+      calc: zzzCalculatorWithEntries([]),
       frames: [
         {
           tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },

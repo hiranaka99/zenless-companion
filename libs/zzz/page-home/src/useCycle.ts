@@ -1,19 +1,12 @@
+import { useMedia } from '@zenless-companion/common/react-util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
-export const cycleTime = 10_000
+const cycleTime = 10_000
 
 function followHidden(notify: () => void) {
   document.addEventListener('visibilitychange', notify)
   return () => document.removeEventListener('visibilitychange', notify)
-}
-
-const reducedMotion = () =>
-  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-function followReducedMotion(notify: () => void) {
-  const query = reducedMotion()
-  query?.addEventListener('change', notify)
-  return () => query?.removeEventListener('change', notify)
 }
 
 /**
@@ -24,10 +17,7 @@ export function useCycle(agents: readonly CharacterKey[], held: boolean) {
   const [shown, setShown] = useState(agents[0])
   const [wanted, setWanted] = useState<boolean>()
   const hidden = useSyncExternalStore(followHidden, () => document.hidden)
-  const reduced = useSyncExternalStore(
-    followReducedMotion,
-    () => !!reducedMotion()?.matches
-  )
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
 
   // The Agent can leave the roster while it is shown.
   const index = Math.max(agents.indexOf(shown), 0)

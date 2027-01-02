@@ -16,7 +16,6 @@ type WengineRawData = {
   WeaponType: Record<string, string>
   Name: string
   Desc3: string
-  Icon: string
   BaseProperty: {
     Name: 'Base ATK'
     Name2: 'Base ATK'
@@ -43,7 +42,6 @@ export type WengineData = {
   base_statkey: (typeof baseStatMap)[keyof typeof baseStatMap]
   second_statkey: (typeof subStatMap)[keyof typeof subStatMap]
   second_statvalue: number
-  icon: string
   desc3: string
   phase: PhaseData[]
   levelExp: number[]
@@ -72,14 +70,13 @@ export const getWengineDetailedJSONData = cached(
         const data: WengineData = {
           name: raw.Name,
           rarity: wengineRarityMap[raw.Rarity],
-          type: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
+          type: specialtyMap[Object.keys(raw.WeaponType)[0]],
           base_statkey: base_statkey,
           base_statvalue: raw.BaseProperty.Value,
           second_statkey,
           second_statvalue:
             raw.RandProperty.Value /
             (isPercentStat(second_statkey) ? SCALING : 1),
-          icon: raw.Icon,
           desc3: raw.Desc3,
           phase: Object.values(raw.Talents).map(({ Name, Desc }) => ({
             name: Name,

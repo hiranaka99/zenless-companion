@@ -1,5 +1,4 @@
 import {
-  zodArray,
   zodBoolean,
   zodBoundedNumber,
   zodEnumWithDefault,
@@ -35,7 +34,7 @@ export const discSchema = z.object({
   level: zodBoundedNumber(0, 15, 0),
   rarity: zodEnumWithDefault(allDiscRarityKeys, 'S'),
   mainStatKey: zodEnumWithDefault(allDiscMainStatKeys, allDiscMainStatKeys[0]),
-  substats: zodArray(substatSchema),
+  substats: z.array(substatSchema).catch([]),
   location: zodEnumWithDefault(allLocationKeys, ''),
   lock: zodBoolean(),
   trash: zodBoolean(),

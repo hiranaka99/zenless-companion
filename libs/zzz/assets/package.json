@@ -1,12 +1,5 @@
 {
   "name": "@zenless-companion/zzz/assets",
   "sideEffects": false,
-  "version": "0.0.1",
-  "exports": {
-    ".": {
-      "import": "./index.mjs",
-      "require": "./index.js"
-    }
-  },
   "executors": "./executors.json"
 }

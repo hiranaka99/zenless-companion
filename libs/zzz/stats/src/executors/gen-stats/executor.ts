@@ -9,7 +9,6 @@ import {
   allSpecialtyKeys,
 } from '@zenless-companion/zzz/consts'
 import { getCharactersDetailedJSONData } from '@zenless-companion/zzz/dm'
-import type { GenStatsExecutorSchema } from './schema'
 import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'
 import { getEnemyTable, serializeEnemyTable } from './src/enemyData'
@@ -52,7 +51,7 @@ export type AllStats = Omit<
   bangboo: ReturnType<typeof runtimeBangboos>
 }
 
-export default async function runExecutor(_options: GenStatsExecutorSchema) {
+export default async function runExecutor() {
   console.log('Generating ZZZ stats')
   const allStat = getAllStats()
   const files: Record<string, string> = {}

@@ -76,7 +76,7 @@ export function GearMarks({ character }: { character: ICachedCharacter }) {
       {sets.map(([key, count]) => (
         <span key={key} className="flex items-center gap-0.5">
           <GearMark src={discDefIcon(key)} />
-          {count > 1 && count}
+          {count}
         </span>
       ))}
       {!!missing && (

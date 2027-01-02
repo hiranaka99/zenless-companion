@@ -1,7 +1,7 @@
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import type { Tag } from '@zenless-companion/game-opt/engine'
 import type { BaseRead } from '@zenless-companion/pando/engine'
-import { createContext, useCallback, useContext } from 'react'
+import { createContext, useContext } from 'react'
 import { TagContext } from './TagContext'
 
 export type DebugReadTarget = {
@@ -22,11 +22,6 @@ export function useSetDebugTarget():
   | undefined {
   const setTarget = useContext(SetDebugTargetContext)
   const contextTag = useContext(TagContext)
-  const setDebugTarget = useCallback(
-    (read: BaseRead, tag?: Tag) => {
-      setTarget?.({ read, tag: tag ?? contextTag })
-    },
-    [setTarget, contextTag]
-  )
-  return shouldShowDevComponents && setTarget ? setDebugTarget : undefined
+  if (!shouldShowDevComponents || !setTarget) return undefined
+  return (read, tag = contextTag) => setTarget({ read, tag })
 }

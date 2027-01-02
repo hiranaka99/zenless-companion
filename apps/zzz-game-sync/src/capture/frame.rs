@@ -1,5 +1,6 @@
 //! A four-byte LE length, one kind byte, then the payload. The length counts
 //! the kind byte.
+use crate::invalid;
 pub use fetcher_capture::{FrameKind, Loss};
 use std::io;
 
@@ -21,10 +22,6 @@ pub enum Frame {
     /// The capture could not be opened. The helper exits after sending it.
     Unavailable,
     Loss(Loss),
-}
-
-fn invalid() -> io::Error {
-    io::ErrorKind::InvalidData.into()
 }
 
 impl Frame {

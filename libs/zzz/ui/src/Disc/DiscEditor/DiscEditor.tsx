@@ -455,9 +455,7 @@ export function DiscEditorBody({
         closeLabel={t('editor.close')}
         onClose={onCloseModal}
         footer={footer}
-        className={cn(
-          showDetails || allowUpload ? 'sm:max-w-5xl' : 'sm:max-w-xl'
-        )}
+        className={showDetails || allowUpload ? 'sm:max-w-5xl' : 'sm:max-w-xl'}
       >
         <div
           className={cn(

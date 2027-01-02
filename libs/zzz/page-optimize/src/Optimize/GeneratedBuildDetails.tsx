@@ -1,6 +1,7 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import {
   CharStatsDisplay,
   dimReadForDisplay,
@@ -45,15 +46,12 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
   const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
-    (): CompareBuild | null =>
-      base
-        ? {
-            calc: base,
-            name: baseName,
-            currentName: title,
-            has: (tag) => listsFormula(base, tag),
-          }
-        : null,
+    (): CompareBuild => ({
+      calc: base,
+      name: baseName,
+      currentName: title,
+      has: (tag) => listsFormula(base, tag),
+    }),
     [base, baseName, title]
   )
   return (
@@ -86,7 +84,7 @@ const ChangedStats = memo(function ChangedStats({
   equipped,
   pinned,
 }: {
-  equipped: ReturnType<typeof useZzzCalcContext>
+  equipped: Calculator
   /** The name of the build that `equipped` is, if it isn't the equipped one. */
   pinned?: string
 }) {
@@ -95,7 +93,7 @@ const ChangedStats = memo(function ChangedStats({
   const calc = useZzzCalcContext()
   // Only the full sheet needs build-specific skill and W-Engine listings.
   const { ref, statRows } = useContext(EquippedContext)!.target
-  if (!equipped || !calc) return null
+  if (!calc) return null
 
   const changes = statRows.flatMap((row) => {
     const stat = dimReadForDisplay(row, 'final', ref)

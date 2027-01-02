@@ -1,4 +1,3 @@
-import { useMedia } from '@zenless-companion/common/react-util'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import {
   rarityDefIcon,
@@ -26,10 +25,11 @@ import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useBelow } from '../Components/useBelow'
 import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 /** Whether `CharacterFilters` is a button that opens a sheet. */
-export const useNarrowFilters = () => useMedia('(max-width: 767.98px)')
+export const useNarrowFilters = () => useBelow('md')
 
 /** The filters in a row, and on a phone in a sheet behind a button. */
 export function CharacterFilters({

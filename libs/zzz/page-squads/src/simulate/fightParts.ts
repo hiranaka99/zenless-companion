@@ -1,6 +1,9 @@
-import type { SimulationReport } from '@zenless-companion/zzz/simulation'
+import type {
+  Period,
+  SimulationReport,
+} from '@zenless-companion/zzz/simulation'
 
-export type FightPart = { atMs: number; endMs: number; stunned: boolean }
+type FightPart = Period & { stunned: boolean }
 
 /** The Stuns and the times between them. One without a visit is left out. */
 export function fightParts({

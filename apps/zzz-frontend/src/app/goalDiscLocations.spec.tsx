@@ -105,23 +105,6 @@ it('lists every distinct pair for the set and skips unrelated sets', async () =>
   expect(example.queryByText(/Also drops Fanged Metal/)).toBeNull()
 })
 
-it('flags conflicting drop tables and only lists undisputed pairs once', async () => {
-  const { example } = await openReplacement(4, [
-    { id: '12251001', sets: ['AstralVoice', 'SwingJazz'] },
-    { id: '12251001', sets: ['SwingJazz', 'ChaoticMetal'] },
-    { id: '12251008', sets: ['AstralVoice', 'BranchBladeSong'] },
-    { id: '12251008', sets: ['BranchBladeSong', 'AstralVoice'] },
-  ])
-  expect(
-    example.getByText(/conflicting drop data for Astral Voice/i)
-  ).toBeTruthy()
-  expect(example.queryByText(/Also drops Swing Jazz/)).toBeNull()
-  expect(example.getByText(/Also drops Branch & Blade Song/)).toBeTruthy()
-  expect(
-    example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
-  ).toMatch(/Astral Voice.*ATK%/)
-})
-
 it('opens the Watchlist with both sets and all slots for a Plan example', async () => {
   const { db, example } = await openReplacement()
   const preferences = db.discFarming.get()

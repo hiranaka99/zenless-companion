@@ -1,4 +1,3 @@
-import { useMedia } from '@zenless-companion/common/react-util'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
@@ -33,6 +32,7 @@ import {
 } from '@zenless-companion/zzz/stats/recommended-discs'
 import { DiscStat } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
+import { useBelow } from '@zenless-companion/zzz/ui/inventory-grid'
 import { type Ref, useId } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -48,24 +48,8 @@ export type GuideProfile = {
 export function useGuide(saved: DiscRule[]) {
   const { agents: watched, goals, guides } = useDiscWatches()
   const locations = useDiscLocations()
-  const [search] = useSearchParams()
-  const params = new URLSearchParams(search)
+  const [params] = useSearchParams()
   const exampleSet = params.get('example')?.split('.')[0]
-  // Bookmarks and older Plan links identified a pair by its quest ID.
-  if (params.has('stage') && !params.has('set')) {
-    const stage = allDiscSetKeys
-      .flatMap((key) => locations(key).locations)
-      .find(({ id }) => id === params.get('stage'))
-    if (stage) {
-      const set =
-        isDiscSetKey(exampleSet) && stage.sets.includes(exampleSet)
-          ? exampleSet
-          : stage.sets[0]
-      params.set('set', set)
-      params.set('paired', pairedDiscSet(stage, set))
-    }
-  }
-  params.delete('stage')
   const set = params.get('set')
   const partners = isDiscSetKey(set)
     ? locations(set).locations.map((stage) => pairedDiscSet(stage, set))
@@ -169,7 +153,7 @@ export function GuideFilters({
     else next.delete(key)
     setParams(next, { preventScrollReset: true })
   }
-  const phone = useMedia('(max-width: 639.95px)')
+  const phone = useBelow('sm')
   const controls = (
     <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
       {filters.map(({ key, label, options }) => (
@@ -181,7 +165,6 @@ export function GuideFilters({
             {label}
           </label>
           <Select
-            disabled={!options.length}
             value={
               options.find(({ value }) => value === params.get(key))?.value ??
               'all'

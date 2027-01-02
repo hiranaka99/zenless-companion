@@ -41,7 +41,6 @@ i18n
       languages.map((language) => [language, { ui, header }])
     ),
     partialBundledLanguages: true,
-    returnNull: false,
     detection: {
       // An outdated tab must leave the newer version's preference alone.
       caches: demoMode || isOutdated() ? [] : ['localStorage'],
@@ -56,13 +55,6 @@ i18n
       skipOnVariables: false,
     },
   })
-
-i18n.services.formatter?.add('percent', (value, _lng, options) => {
-  return (value * 100).toFixed(options.fixed)
-})
-i18n.services.formatter?.add('fixed', (value, _lng, options) => {
-  return value.toFixed(options.fixed)
-})
 
 // Mark bundled namespaces ready for the active locale and its English
 // fallback before React renders the route. Other locales load on switching.

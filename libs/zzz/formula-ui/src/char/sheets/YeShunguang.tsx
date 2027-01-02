@@ -15,7 +15,6 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('verdictEntry'),
         metadata: YeShunguang.conditionals.verdictEntry,
-        fields: [],
       },
     },
     {
@@ -23,7 +22,6 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('outsideVerdict'),
         metadata: YeShunguang.conditionals.outsideVerdict,
-        fields: [],
       },
     },
     {

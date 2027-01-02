@@ -27,6 +27,7 @@ import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import {
   atSkillLevel,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
   summonHitOverride,
 } from '../util'
@@ -155,12 +156,10 @@ const sheet = register(
     ownBuff.combat.crit_dmg_.add(prod(focused, focusedCritDmg))
   ),
   // Display the squad bonus here. Only the named hits in catsGaze apply it.
-  registerBuff(
+  listHitBonus(
     'm6_catsGazeDmg_',
     teamBuff.combat.common_dmg_.add(focusedGazeBonus),
-    cmpGE(own.char.mindscape, 6, 'infer', ''),
-    true,
-    false
+    6
   )
 )
 export default sheet

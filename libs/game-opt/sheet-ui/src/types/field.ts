@@ -10,7 +10,6 @@ export type TagField = {
   title: ReactNode
   fieldRef: Tag
   subtitle?: ReactNode // appears after title
-  icon?: ReactNode
   /** Overrides unit inferred from `fieldRef.q` (`%` from keys ending `_`). */
   unit?: Unit
   /** Decimal places for fractional values, overriding the unit default. */
@@ -22,17 +21,11 @@ export type TagField = {
 export type MultiTagField = {
   title: ReactNode
   fieldRefs: Array<{ label?: ReactNode; ref: Tag }>
-  subtitle?: ReactNode
-  icon?: ReactNode
 }
 
 export type TextField = {
-  variant?: string
   title: ReactNode
-  subtitle?: ReactNode
-  icon?: ReactNode
   fieldValue: ReactNode
-  toFixed?: number
   unit?: ReactNode
   /** Set if `fieldValue` is a control for a conditional */
   metadata?: IConditionalData

@@ -1,4 +1,3 @@
-import type { IconProps } from '@zenless-companion/common/svgicons'
 import { allAttributeKeys } from '@zenless-companion/zzz/consts'
 import type { ReactNode } from 'react'
 import {
@@ -17,15 +16,9 @@ import {
 } from '../icons'
 import { getElementIcon } from './ElementIcon'
 
-export function StatIcon({
-  statKey,
-  iconProps,
-}: {
-  statKey: string
-  iconProps?: IconProps
-}) {
+export function StatIcon({ statKey }: { statKey: string }) {
   const Icon = getStatIcon(statKey)
-  return Icon ? <Icon {...iconProps} /> : null
+  return Icon ? <Icon /> : null
 }
 
 /** Keep a stat's existing label, including its units and localized wording. */

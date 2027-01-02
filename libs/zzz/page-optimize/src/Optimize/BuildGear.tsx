@@ -13,12 +13,7 @@ import {
   wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
-import {
-  useCharacterContext,
-  useDiscSets,
-  useDiscs,
-  useWengine,
-} from '@zenless-companion/zzz/db-ui'
+import { useDiscSets, useDiscs, useWengine } from '@zenless-companion/zzz/db-ui'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import {
   discMainValue,
@@ -488,9 +483,4 @@ export function ChangedVsPinned({
           : t('unchangedSlots')}
     </p>
   )
-}
-
-export const useWornPieces = () => {
-  const { equippedDiscs, equippedWengine } = useCharacterContext()!
-  return useBuildPieces({ discIds: equippedDiscs, wengineId: equippedWengine })
 }

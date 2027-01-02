@@ -22,9 +22,6 @@ export function simplify<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
 }
 
 /** Combine nested `sum`/`prod`/`min`/`max`, e.g., turn `sum(..., sum(...))` into `sum(...)` */
-export function flatten<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
-export function flatten<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
-export function flatten<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
 export function flatten<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
   return mapBottomUp(n, (n) => {
     const { op } = n
@@ -44,9 +41,6 @@ export function flatten<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
 }
 
 /** Combine constants in `sum`/`prod`/`min`/`max`, e.g., turn `sum(1, 2, ...)` into `sum(3, ...)` */
-export function combineConst<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
-export function combineConst<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
-export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
 export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
   return mapBottomUp(n, (n) => {
     const { op } = n

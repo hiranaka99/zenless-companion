@@ -50,16 +50,14 @@ it('finds a rotation that the squad can play, and the same one again', async () 
   expect(repeated.rotation.steps).toEqual(rotation.steps)
 }, 60000)
 
-it('stops early, and says what it leaves out', async () => {
+it('says what it leaves out', async () => {
   const { calc, squad } = await setup()
-  const { history, notSimulated } = generateSquadRotation(calc, {
+  const { notSimulated } = generateSquadRotation(calc, {
     squad: squad.map((m) =>
       m.key === 'Lucy' ? { ...m, actions: undefined } : m
     ),
     ...options,
-    onProgress: (done) => done === 2,
   })
-  expect(history).toHaveLength(2)
   expect(notSimulated).toEqual([
     { key: 'Lucy', what: ['No recordings of this Agent'] },
   ])

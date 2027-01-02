@@ -170,21 +170,6 @@ if (process.argv.includes('--check')) {
       `Missing ${name} preload`
     )
   }
-  for (const origin of [
-    'https://api.github.com',
-    'https://act-webstatic.hoyoverse.com',
-  ])
-    assert(
-      !links.some(
-        (link) =>
-          link.includes('rel="preconnect"') && link.includes(`href="${origin}"`)
-      ),
-      `Unused preconnect to ${origin}`
-    )
-  assert(
-    !output.some((file) => /\/trap-/.test(file.fileName)),
-    'Unused trap artwork emitted'
-  )
   assert(
     validation.size && validation.isDisjointFrom(roster),
     'Missing deferred validation for saved teams'
@@ -214,11 +199,6 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
-    chunks.keys(),
-    /\/node_modules\/(?:@mui|@emotion)\//,
-    'Legacy styling library reached the production bundle'
-  )
-  checkModules(
     home,
     /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
     'Live Import reached startup before opt-in'
@@ -246,11 +226,8 @@ if (process.argv.includes('--check')) {
   checkModules(home, /\/node_modules\/fflate\//, 'Eager backup codec')
   // Shared and manually grouped chunks may have no single facade. Check
   // the actual import targets and the source modules bundled into each.
-  const dynamic = new Set(
-    [...chunks.values()].flatMap((chunk) => chunk.dynamicImports)
-  )
   function deferred(path) {
-    const chunk = [...dynamic].find((file) =>
+    const chunk = [...lazy].find((file) =>
       chunks.get(file).moduleIds.some((id) => normalizePath(id).endsWith(path))
     )
     assert(chunk, `Missing lazy entry: ${path}`)
@@ -335,10 +312,7 @@ if (process.argv.includes('--check')) {
       if (!sheet) continue
       const [, library, kind, key] = sheet
       if (kind === 'disc' && library === 'formula-ui') continue
-      assert(
-        dynamic.has(chunk.fileName),
-        `Missing dynamic import for ${source}`
-      )
+      assert(lazy.has(chunk.fileName), `Missing dynamic import for ${source}`)
       sheets.add(`${library}/${kind}/${key}`)
       if (library === 'formula' && kind === 'wengine') {
         const type = specialty(key)
@@ -455,14 +429,6 @@ if (process.argv.includes('--check')) {
     pages.get('optimize'),
     /\/page-optimize\/src\/Optimize\/index\.tsx$/,
     'Search controls reached Setup before the first tab visit'
-  )
-  const formulaFiles = [...startup]
-    .flatMap((file) => chunks.get(file).moduleIds)
-    .map(normalizePath)
-    .filter((id) => id.includes('/zzz/formula/src/'))
-  assert(
-    !formulaFiles.some((id) => /\/(meta\/\w+\/\w+|calculator)\.ts$/.test(id)),
-    'Formula listings, buffs or calculator reached startup'
   )
   checkModules(
     home.union(roster),

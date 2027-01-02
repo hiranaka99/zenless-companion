@@ -30,7 +30,6 @@ const { rotation, result, visits, notSimulated, unavailable } =
 | `tries`      | How many rotations to replay exactly. Defaults to 45. More take longer and find better ones.                                     |
 | `enemy`      | Daze, Stun length, Anomaly thresholds and the squad's `bangboo`. Defaults to the boss of the recorded fights, without a Bangboo. |
 | `seed`       | The same seed gives the same rotation. Another one searches in another order.                                                    |
-| `onProgress` | Gets the number of tries and the best damage so far. Return `true` to stop.                                                      |
 
 - **`rotation`** is plain JSON. `replaySquadRotation` accepts it, so you can test a gear change on the same rotation.
 - **`result`** has the damage per Agent and per row, and the Stuns, Anomalies and Disorders in `caused`.
@@ -77,7 +76,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 [enemy.ts](../formula/src/combat/enemy.ts) has the numbers of the Newborn Dead End Butcher, the boss of all 659 recorded fights:
 
-- 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
+- 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts [about 16.1 seconds](enemy-reactions.md#stuns).
 - An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
 - Windswept lasts 30 seconds, Miyabi's Frost 20 and the others 10, plus what the squad's kits add.
 - An Anomaly counts for the member who did most of its buildup. Disorder, Vortex, Abloom, Polarity Disorder and Remielle's Luminize follow from the Anomalies. [What Anomalies do](enemy-reactions.md) has the rules and compares them with recordings.

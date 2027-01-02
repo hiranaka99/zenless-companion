@@ -22,17 +22,6 @@
       "!apps/zzz-frontend/DESIGN.md"
     ]
   },
-  "plugins": [
-    {
-      "path": "./plugin/biome/typographyColor.grit",
-      "includes": [
-        "libs/zzz/**/*.tsx",
-        "apps/zzz-frontend/src/**/*.tsx",
-        "!**/*.test.tsx",
-        "!**/*.spec.tsx"
-      ]
-    }
-  ],
   "formatter": {
     "enabled": true,
     "formatWithErrors": false,

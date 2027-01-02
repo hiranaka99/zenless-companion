@@ -146,19 +146,18 @@ const copiers: readonly {
 const copierOf = (formula: FormulaRef) =>
   copiers.find(({ isRow }) => isRow(formula))
 
-/** The settings that hits bring along, by condition */
+/** The IDs of the conditions that hits set */
 function settingsOf({ events }: CombatTrial) {
-  const found = new Map<string, CombatSetting>()
+  const found = new Set<string>()
   const values = new Set<string>()
   for (const event of events)
     if (event.type === 'hit')
       for (const setting of event.settings ?? []) {
-        const id = conditionId(setting)
         const value = settingKey(setting)
         if (values.has(value)) continue
         validateSetting(setting, 0)
         values.add(value)
-        found.set(id, setting)
+        found.add(conditionId(setting))
       }
   return found
 }
@@ -488,7 +487,7 @@ export function squadReplayer(
       ...trial.events.flatMap((e) =>
         e.type === 'effect' && e.atMs < trial.durationMs ? [conditionId(e)] : []
       ),
-      ...settingsOf(trial).keys(),
+      ...settingsOf(trial),
     ])
     // Disorders bring their own time.
     const timesDisorder = trial.events.some(

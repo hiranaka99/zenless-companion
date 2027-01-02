@@ -40,7 +40,7 @@ export function pairedDiscSet({ sets }: DiscStage, set: DiscSetKey) {
 type DiscLocations = {
   version: string
   locations: DiscStage[]
-  issue?: 'unknown' | 'stale' | 'conflict'
+  issue?: 'unknown' | 'stale'
 }
 
 export function useDiscLocations() {
@@ -52,30 +52,12 @@ export function useDiscLocations() {
   )
   return useCallback(
     (set: DiscSetKey): DiscLocations => {
-      const matches = new Map(
-        stages
-          .filter((stage) => stage.sets.includes(set))
-          .map((stage) => [stage.id, stage])
-      )
-      if (!matches.size) return { version, locations: [], issue: 'unknown' }
+      const locations = stages.filter((stage) => stage.sets.includes(set))
+      if (!locations.length) return { version, locations, issue: 'unknown' }
       // Accounts without version metadata see the explicit scope of the source.
       if (gameVersion !== undefined && gameVersion !== version)
         return { version, locations: [], issue: 'stale' }
-      // A second stage for a set is fine. Multiple sources for the same
-      // quest must agree on its drops, including rows that omit this set.
-      let issue: DiscLocations['issue']
-      for (const { id, sets } of stages) {
-        const match = matches.get(id)
-        if (!match || match.sets === sets) continue
-        if (
-          sets.some((key) => !match.sets.includes(key)) ||
-          match.sets.some((key) => !sets.includes(key))
-        ) {
-          issue = 'conflict'
-          matches.delete(id)
-        }
-      }
-      return { version, locations: [...matches.values()], issue }
+      return { version, locations }
     },
     [gameVersion, stages]
   )

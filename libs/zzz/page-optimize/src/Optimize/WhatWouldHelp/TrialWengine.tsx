@@ -159,7 +159,6 @@ function PickedWengine({
     <>
       <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-11">
         <LevelSelect
-          focusMenu
           level={wengine.level}
           milestone={wengine.modification}
           setBoth={({
@@ -168,7 +167,6 @@ function PickedWengine({
           }) => edit({ level, modification: milestone })}
         />
         <PhaseDropdown
-          focusMenu
           phase={wengine.phase}
           setPhase={(phase) => edit({ phase })}
         />
@@ -257,7 +255,6 @@ function ComparedWith({ wengine }: Pick<SquadMember, 'wengine'>) {
           : level,
         phase,
       }}
-      components={{ strong: <strong /> }}
     />
   )
 }

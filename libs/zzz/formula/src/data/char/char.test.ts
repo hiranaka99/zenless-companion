@@ -2100,10 +2100,9 @@ describe('Remielle', () => {
       for (const mate of ['Yanagi', 'Jane'] as const) {
         expect(off.final(mate, 'anomEffect_'), mate).toEqual(0)
         for (const name of Object.keys(formulas[mate]))
-          expect(
-            off.formula(mate, name as 'anomalyDmgInst'),
-            `${mate} ${name}`
-          ).toEqual(plain.formula(mate, name as 'anomalyDmgInst'))
+          expect(off.formula(mate, name), `${mate} ${name}`).toEqual(
+            plain.formula(mate, name)
+          )
       }
     })
   })
@@ -2115,7 +2114,7 @@ describe('Remielle', () => {
       ['ult_luminize_dmg', 3.255],
       ['basic_rainbowsEnd_luminize_dmg', 1.55],
       ['basic_fleetingGrace_luminize_dmg', 3.1],
-    ] as const satisfies readonly (readonly [string, number])[]
+    ] as const
 
     it.each([0, 1])(
       'deals no ordinary Luminize damage without a contributor at M%i',
@@ -2935,7 +2934,7 @@ describe('Remielle', () => {
         'basic_fleetingGrace_luminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ],
-    ] as const satisfies readonly (readonly [string, string, string])[]
+    ] as const
     const jane = characterId('Jane')
     const sources = { entry: 0, fourthHit: 1, refill: 2, spent: 3 } as const
 
@@ -3451,10 +3450,9 @@ describe('Remielle', () => {
           for (const name of Object.keys(formulas[key]).filter((name) =>
             name.includes('standardDmg')
           ))
-            expect(
-              m2.formula(key, name as 'standardDmgInst'),
-              `${key} ${name}`
-            ).toEqual(m1.formula(key, name as 'standardDmgInst'))
+            expect(m2.formula(key, name), `${key} ${name}`).toEqual(
+              m1.formula(key, name)
+            )
       })
 
       it('changes nothing below Mindscape 2 or once the buff expires', () => {

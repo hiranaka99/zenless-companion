@@ -187,7 +187,7 @@ const sheet = register(
   ...anomalyCritBuff(
     'm1_anom_crit_dmg_',
     teamBuff.combat.anom_crit_dmg_,
-    cmpGE(char.mindscape, 1, sear.ifOn(prod(dm.m1.anom_crit_dmg_)))
+    cmpGE(char.mindscape, 1, sear.ifOn(percent(dm.m1.anom_crit_dmg_)))
   ),
   registerBuff(
     'm2_common_dmg_',

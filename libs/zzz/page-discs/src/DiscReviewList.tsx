@@ -3,7 +3,6 @@ import {
   useDataManagerSize,
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
-import { useMedia } from '@zenless-companion/common/react-util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
@@ -51,6 +50,7 @@ import {
   useDiscAdvice,
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
+import { useBelow } from '@zenless-companion/zzz/ui/inventory-grid'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
@@ -140,7 +140,7 @@ function CombinationLimit() {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const { combinationLimit } = useDataEntryBase(database.discFarming)
-  const phone = useMedia('(max-width: 639.95px)')
+  const phone = useBelow('sm')
   const hint = t('combinations.limitHint', { seconds: combinationSeconds })
   const control = (
     <label className="flex flex-wrap items-center gap-2">

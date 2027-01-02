@@ -166,7 +166,7 @@ function SquadRow({ conditionals }: { conditionals: number }) {
               {teammates.map((teammate) => (
                 <Portrait key={teammate} src={characterSelections[teammate]} />
               ))}
-              {bangboo && <Portrait src={bangbooAsset(bangboo.key, 'icon')} />}
+              {bangboo && <Portrait src={bangbooAsset(bangboo.key)} />}
             </span>
           )}
           <span className="min-w-0">

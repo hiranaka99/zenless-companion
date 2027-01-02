@@ -12,8 +12,6 @@ export type Conditional = {
   badge?: ReactNode | ((calc: Calculator, value: number) => ReactNode)
   header?: Header
   fields?: Field[]
-  /** Show this conditional on teammate team-buff panels. */
-  teamBuff?: boolean
   /**
    * The list option that unset stands for. The menu then offers that option
    * once instead of a separate unset entry, and choosing it unsets the value.

@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@zenless-companion/zzz/kit/dialog'
+import { ReturnFocus } from '@zenless-companion/zzz/kit/return-focus'
 import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import {
@@ -13,7 +14,6 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ReturnFocus } from './ReturnFocus'
 
 /**
  * A dialog for one task. Its head and foot stay in view, and it gives the

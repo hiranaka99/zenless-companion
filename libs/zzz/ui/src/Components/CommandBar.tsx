@@ -161,8 +161,6 @@ export function FilterDrawerButton({
   children,
   className,
 }: {
-  /** Has no effect. Pages that still use Material UI pass it. */
-  buttonSx?: unknown
   title?: ReactNode
   /** Shown on a phone, where the panel covers the count in the bar. */
   count?: ReactNode

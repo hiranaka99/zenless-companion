@@ -130,8 +130,6 @@ export const sheets = [
   ...allDiscSetKeys,
   ...allBangbooKeys,
   'char',
-  'wengine',
-  'disc',
   'dyn',
   'custom',
   ...commonSheets,

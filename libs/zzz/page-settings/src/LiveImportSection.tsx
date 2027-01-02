@@ -184,7 +184,7 @@ export function LiveImportContent() {
           )}
         </p>
       )}
-      {accountId && status === 'reviewRequired' && snapshot && (
+      {status === 'reviewRequired' && snapshot && (
         <Review
           key={`${database.dbIndex}:${snapshot.account.id}`}
           snapshot={snapshot}

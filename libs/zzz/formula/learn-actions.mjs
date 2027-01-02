@@ -59,7 +59,7 @@ function sharesOf(hits, average) {
 const mostlyHeavy = (hits) =>
   hits.filter((h) => h.heavy).length > hits.length / 2
 
-export const total = (hits) => hits.reduce((sum, h) => sum + h.power, 0)
+const total = (hits) => hits.reduce((sum, h) => sum + h.power, 0)
 const mid = (time) => time.ms ?? time
 /** Two frames */
 export const SLACK = 34
@@ -313,7 +313,7 @@ function learnAction(all) {
 }
 
 /** The part of ATK, HP or DEF that a whole row deals at Lv. 12 */
-export const rowPower = (key, name) => {
+const rowPower = (key, name) => {
   const { terms } = Object.values(skillRows(key))
     .flat()
     .find((r) => r.name === name)

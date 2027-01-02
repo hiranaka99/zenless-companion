@@ -55,9 +55,6 @@ export type ICachedNamedSquad = NamedSquad & { id: string }
 const characterKeys = new Set<unknown>(allCharacterKeys)
 const bangbooKeys = new Set<unknown>(allBangbooKeys)
 
-export const isSameRoom = (a: EndgameRoom, b: EndgameRoom) =>
-  a.mode === b.mode && a.period === b.period && a.room === b.room
-
 export class NamedSquadDataManager extends DataManager<
   string,
   'namedSquads',

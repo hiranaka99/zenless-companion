@@ -16,19 +16,8 @@ import {
   weeklyFights,
 } from './farming'
 import { Materials } from './Materials'
-import { useMaterialName, useNumberFormat } from './names'
+import { useMaterialName, useRange } from './names'
 import type { Stock } from './usePlans'
-
-type Range = { min: number; max: number }
-
-function useRange() {
-  const { t } = useTranslation('page_plan')
-  const number = useNumberFormat()
-  return ({ min, max }: Range) =>
-    min === max
-      ? number(min)
-      : t('farming.range', { min: number(min), max: number(max) })
-}
 
 export const Total = memo(function Total({
   materials,

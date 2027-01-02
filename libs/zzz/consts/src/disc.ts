@@ -92,7 +92,7 @@ export const discMaxLevel: Record<DiscRarityKey, number> = {
   S: 15,
   A: 12,
   B: 9,
-} as const
+}
 
 // A B-rank disc can start with one substat (#798).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RobotConfigTemplateTb.json#L20288-L20311
@@ -104,7 +104,7 @@ export const discSubstatRollData: Record<
   S: { low: 3, high: 4, numUpgrades: 5 },
   A: { low: 2, high: 3, numUpgrades: 4 },
   B: { low: 1, high: 2, numUpgrades: 3 },
-} as const
+}
 
 export const discSlotToMainStatKeys: Record<DiscSlotKey, DiscMainStatKey[]> = {
   '1': ['hp'],
@@ -170,8 +170,7 @@ export function getDiscMainStatVal(
   mainStatKey: DiscMainStatKey,
   level: number
 ): number {
-  const maxVal = (mainData as any)[mainStatKey][rarity]
-  if (!maxVal) return 0
+  const maxVal = mainData[mainStatKey][rarity]
   // the lvl0 value is always 0.25 of the max value, with linear increments per level
   return maxVal * (0.25 + (0.75 * level) / discMaxLevel[rarity])
 }

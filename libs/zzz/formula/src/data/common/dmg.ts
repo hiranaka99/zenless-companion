@@ -68,7 +68,7 @@ export function resMult(...resIgn_: NumNode[]) {
 }
 
 /**
- * CRIT Multiplier of standard and sheer dmg
+ * CRIT Multiplier of standard, sheer and Anomaly DMG
  * @param critMode How to count CRITs, one of `critMode`'s values
  * @param crit_ CRIT Rate, from 0 to 1
  */
@@ -312,15 +312,11 @@ const data: TagMapNodeEntries = [
   ownBuff.dmg.anom_base_mult_.add(sum(percent(1), own.final.anom_base_)),
 
   ownBuff.dmg.anomaly_crit_mult_.add(
-    lookup(own.common.critMode, {
-      crit: sum(percent(1), own.final.anom_crit_dmg_),
-      nonCrit: percent(1),
-      avg: sum(
-        percent(1),
-        prod(own.common.anom_cappedCrit_, own.final.anom_crit_dmg_)
-      ),
-      doubleCrit: sum(percent(1), own.final.anom_crit_dmg_), // fallback, should not be possible to pick this option
-    })
+    critMult(
+      own.common.critMode,
+      own.common.anom_cappedCrit_,
+      own.final.anom_crit_dmg_
+    )
   ),
   // Direct DMG Multiplier, of standard, sheer and sharp dmg only. Windswept's
   // bonus belongs here, apart from the DMG Taken Multiplier (#283):

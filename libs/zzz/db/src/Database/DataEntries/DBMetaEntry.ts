@@ -130,12 +130,7 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
     }
     const valid = this.validate(parsed)
     if (!valid || valid.optCharKey === this.data.optCharKey) return
-    const next = this.toCache({
-      ...this.deCache(this.data),
-      optCharKey: valid.optCharKey,
-    })
-    if (!next) return
-    deepFreeze(next)
+    const next = deepFreeze({ ...this.data, optCharKey: valid.optCharKey })
     this.data = next
     this.trigger('update', next)
   }

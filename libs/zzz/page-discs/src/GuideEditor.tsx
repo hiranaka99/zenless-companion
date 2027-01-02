@@ -1,3 +1,4 @@
+import { toggleArr } from '@zenless-companion/common/util'
 import {
   allDiscSubStatKeys,
   type CharacterKey,
@@ -23,7 +24,7 @@ import { useDiscTrials } from '@zenless-companion/zzz/ui/disc-advice'
 import { PencilIcon, XIcon } from 'lucide-react'
 import { type Ref, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Choices, SetPicker, toggle } from './DiscChoices'
+import { Choices, SetPicker } from './DiscChoices'
 
 type Props = { agent: CharacterKey; picks: DiscGuide; manual?: boolean }
 const slots = ['4', '5', '6'] as const
@@ -60,7 +61,7 @@ export function GuideEditor({ agent, picks, manual }: Props) {
           if (!manual || !manualStart.current) return
           event.preventDefault()
           manualStart.current.focus()
-          manualStart.current.scrollIntoView?.({ block: 'center' })
+          manualStart.current.scrollIntoView({ block: 'center' })
         }}
       >
         <div className="space-y-1 border-b p-4 pr-14">
@@ -133,7 +134,7 @@ function Draft({
               selected={draft[field]}
               label={(key) => <DiscStat statKey={key} />}
               onToggle={(key) =>
-                setDraft({ ...draft, [field]: toggle(draft[field], key) })
+                setDraft({ ...draft, [field]: toggleArr(draft[field], key) })
               }
             />
           )
@@ -159,7 +160,7 @@ function Draft({
               selected={useful}
               label={(key) => <DiscStat statKey={key} />}
               onToggle={(key) =>
-                setDraft({ ...draft, useful: toggle(useful, key) })
+                setDraft({ ...draft, useful: toggleArr(useful, key) })
               }
             />
           )}

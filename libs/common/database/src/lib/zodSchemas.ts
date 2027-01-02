@@ -1,14 +1,10 @@
 import { z } from 'zod'
 
-export function zodEnum<T extends string>(values: readonly T[]) {
-  return z.enum(values as unknown as [T, ...T[]])
-}
-
 export function zodEnumWithDefault<T extends string>(
   values: readonly T[],
   defaultValue: T
 ) {
-  return z.enum(values as unknown as [T, ...T[]]).catch(defaultValue)
+  return z.enum(values).catch(defaultValue)
 }
 
 export function zodBoundedNumber(min: number, max: number, fallback: number) {
@@ -40,16 +36,6 @@ export function zodFilteredArray<T>(
   >
 }
 
-export function zodNumericLiteral<T extends readonly number[]>(values: T) {
-  return z.number().refine((val): val is T[number] => values.includes(val), {
-    message: `Must be one of: ${values.join(', ')}`,
-  })
-}
-
-export function zodString(fallback = '') {
-  return z.string().catch(fallback)
-}
-
 /** An object with the same value schema for each of `keys`. */
 export function zodTypedRecord<K extends string, V extends z.ZodTypeAny>(
   keys: readonly K[],
@@ -65,14 +51,7 @@ export function zodNumericLiteralWithDefault<T extends readonly number[]>(
   values: T,
   defaultValue: T[number]
 ) {
-  return zodNumericLiteral(values).catch(defaultValue)
-}
-
-export function zodArray<T extends z.ZodTypeAny>(
-  schema: T,
-  fallback: z.infer<T>[] = []
-) {
-  return z.array(schema).catch(fallback)
+  return z.literal(values).catch(defaultValue)
 }
 
 /** A list without the rows that can't be read, so that the others stay. */

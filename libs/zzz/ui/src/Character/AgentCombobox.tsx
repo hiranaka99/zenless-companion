@@ -6,7 +6,6 @@ import {
 import { cn } from 'cn'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   useCallback,
@@ -56,7 +55,6 @@ export function AgentCombobox<Key extends string>({
   onBlur,
   disabled,
   className,
-  style,
   'aria-label': ariaLabel,
 }: {
   getOptions: () => readonly ComboboxOption<Key>[]
@@ -74,7 +72,6 @@ export function AgentCombobox<Key extends string>({
   onBlur?: () => void
   disabled?: boolean
   className?: string
-  style?: CSSProperties
   'aria-label'?: string
 }) {
   const multiple = chips !== undefined
@@ -90,15 +87,9 @@ export function AgentCombobox<Key extends string>({
     () => (query ? matching(options, query) : options),
     [options, query]
   )
-  const start = useMemo(
-    () =>
-      value === undefined
-        ? 0
-        : Math.max(
-            0,
-            shown.findIndex(({ key }) => key === value)
-          ),
-    [shown, value]
+  const start = Math.max(
+    0,
+    shown.findIndex(({ key }) => key === value)
   )
   const active = Math.min(moved ?? start, shown.length - 1)
 
@@ -123,7 +114,7 @@ export function AgentCombobox<Key extends string>({
   function move(index: number) {
     const next = (index + shown.length) % shown.length
     setMoved(next)
-    document.getElementById(`${id}-${next}`)?.scrollIntoView?.({
+    document.getElementById(`${id}-${next}`)?.scrollIntoView({
       block: 'nearest',
     })
   }
@@ -185,7 +176,6 @@ export function AgentCombobox<Key extends string>({
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a press anywhere in the field reaches its input */}
         <div
           ref={fieldRef}
-          style={style}
           onMouseDown={(event) => {
             if (event.button !== 0 || disabled) return
             if ((event.target as HTMLElement).closest('button')) return

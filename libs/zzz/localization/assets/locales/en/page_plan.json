@@ -168,7 +168,6 @@
   },
   "discLocations": {
     "unknown": "No verified pair for {{set}}.",
-    "conflict": "Conflicting drop data for {{set}}. We’ve hidden the disputed pair.",
     "stale": "Your game version differs. Pairs for {{set}} were only verified for ZZZ {{version}}.",
     "paired": "Also drops {{set}} (ZZZ {{version}})"
   },

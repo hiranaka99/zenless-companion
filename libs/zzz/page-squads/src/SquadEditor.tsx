@@ -190,11 +190,7 @@ export function SquadEditorContent({
                       key={key}
                       value={key}
                     >
-                      <img
-                        src={bangbooAsset(key, 'icon')}
-                        alt=""
-                        className="size-6"
-                      />
+                      <img src={bangbooAsset(key)} alt="" className="size-6" />
                       {names.bangboo(key)}
                     </SelectItem>
                   ))}
@@ -291,7 +287,7 @@ const AgentChoice = memo(function AgentChoice({
   const searching = !!search
   useLayoutEffect(() => {
     // On a short display leave room below the input for the first result.
-    if (searching) searchInput.current?.scrollIntoView?.({ block: 'nearest' })
+    if (searching) searchInput.current?.scrollIntoView({ block: 'nearest' })
   }, [searching])
   const owned = useMemo(() => new Set(keys), [keys])
   const matches = sorted.filter((agent) => agent.search.includes(search))

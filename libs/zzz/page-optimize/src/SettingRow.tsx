@@ -128,7 +128,7 @@ const iconStyle =
 
 /** The editor opens below the row, which can be at the end of what is in view. */
 const showWhole = (editor: HTMLElement | null) =>
-  editor?.parentElement?.scrollIntoView?.({ block: 'nearest' })
+  editor?.parentElement?.scrollIntoView({ block: 'nearest' })
 
 function InlineRow({
   labelId,

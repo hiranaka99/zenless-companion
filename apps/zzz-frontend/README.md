@@ -22,7 +22,7 @@ The navigation test opens every page by its address and from the header and veri
 
 Other tests restore a downloaded backup, use the keyboard in long inventories, scan example screenshots and check OCR worker shutdown. The Live Import test uses two loopback origins with empty databases and simulated WebSockets. The capture test uses a canvas stream. Neither needs a running Fetcher or access to the desktop.
 
-The shared site fixture fails on missing files, failed requests, uncaught errors and console errors. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#deployment) are only deployed if it passes.
+The shared site fixture fails on missing files, failed requests, uncaught errors and console errors. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#publish-both-platforms) are only deployed if it passes.
 
 The tests are in `e2e`.
 

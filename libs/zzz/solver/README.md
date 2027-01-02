@@ -53,13 +53,13 @@ code explain each step. These rules span several files:
 - **Both ends of the encoding match.** [codec.ts](src/wasm/codec.ts) follows
   the field and variant order of the Rust types. Change them together.
 
-| Bound                                 | What it uses                                                                 |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| [Interval](wasm/src/bounds.rs)        | The lowest and highest value of every stat                                   |
-| [Set budget](wasm/src/budget.rs)      | Six slots hold at most three pairs, or a four and two pairs with its own     |
-| [Product](wasm/src/product.rs)        | AM-GM for products, a secant for fractions and a McCormick envelope for terms of two stats, so competing main stats come from the same disc |
-| [Dominance](wasm/src/dominance.rs)    | A disc that is no better than another in any way, after rounding             |
-| [Equal W-Engines](wasm/src/engines.rs) | Copies share one score and get their inventory order back at the end        |
+| Bound                                  | What it uses                                                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Interval](wasm/src/bounds.rs)         | The lowest and highest value of every stat                                                                                                  |
+| [Set budget](wasm/src/budget.rs)       | Six slots hold at most three pairs, or a four and two pairs with its own                                                                    |
+| [Product](wasm/src/product.rs)         | AM-GM for products, a secant for fractions and a McCormick envelope for terms of two stats, so competing main stats come from the same disc |
+| [Dominance](wasm/src/dominance.rs)     | A disc that is no better than another in any way, after rounding                                                                            |
+| [Equal W-Engines](wasm/src/engines.rs) | Copies share one score and get their inventory order back at the end                                                                        |
 
 ## Rust WASM Search
 

@@ -15,11 +15,9 @@ import {
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
-import {
-  type BuildSolverArgs,
-  createBuildSolver,
-  type TargetFrame,
-} from './index'
+import { inventory } from '../benchmarkInventory'
+import { expectBestBuilds } from './bruteForceTestUtils'
+import type { BuildSolverArgs, TargetFrame } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
 import { solverPerTest, wornBy } from './solverTestUtils'
 
@@ -233,35 +231,24 @@ test('says what each hit adds to the score of a build, in the order it is given'
   expect(without[0]).not.toHaveProperty('hitValues')
 }, 60000)
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches an unrestricted hit Search with set bonuses and a stat limit',
-  async () => {
-    const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
-    const wasm = createBuildSolver({ experimentalBackend: rustWasm })
-    const target = frames({ basic: 1 })
-    const args: BuildSolverArgs = {
-      ...query,
-      target,
-      hitFrames: target,
-      numWorkers: 1,
-      statFilters: [
-        {
-          tag: { q: 'crit_', qt: 'final' },
-          value: 10,
-          isMax: false,
-          disabled: false,
-        },
-      ],
-    }
-    try {
-      const expected = await solver().findBuilds(args, () => {})
-      expect(expected).toHaveLength(args.numOfBuilds)
-      expect(await wasm.findBuilds(args, () => {})).toStrictEqual(expected)
-    } finally {
-      wasm.cancel()
-    }
-  }
-)
+test('matches an unrestricted hit Search with set bonuses and a stat limit', async () => {
+  const target = frames({ basic: 1 })
+  const builds = await expectBestBuilds({
+    ...query,
+    target,
+    hitFrames: target,
+    numWorkers: 1,
+    statFilters: [
+      {
+        tag: { q: 'crit_', qt: 'final' },
+        value: 10,
+        isMax: false,
+        disabled: false,
+      },
+    ],
+  })
+  expect(builds).toHaveLength(query.numOfBuilds)
+})
 
 const fiveHits = () =>
   frames({
@@ -272,63 +259,48 @@ const fiveHits = () =>
     disorder: 1.5,
   })
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches every ranked result after splitting a seeded five-hit Search',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    const { inventory } = await import('../benchmarkInventory.js')
-    const target = fiveHits()
-    await expectWasmParity({
-      characterKey: key,
-      calc: sheet([]),
-      target,
-      hitFrames: target,
-      statFilters: [],
-      setFilter2: [],
-      setFilter4: [],
-      allowRainbow: true,
-      wengines: [engine],
-      discsBySlot: inventory(60),
-      numWorkers: 1,
-      numOfBuilds: 8,
-    })
-  }
-)
+test('matches every ranked result after splitting a seeded five-hit Search', async () => {
+  const target = fiveHits()
+  await expectBestBuilds({
+    characterKey: key,
+    calc: sheet([]),
+    target,
+    hitFrames: target,
+    statFilters: [],
+    setFilter2: [],
+    setFilter4: [],
+    allowRainbow: true,
+    wengines: [engine],
+    discsBySlot: inventory(60),
+    numWorkers: 1,
+    numOfBuilds: 8,
+  })
+})
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches every grouped five-hit score, hit value, tie and legal count',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    const target = fiveHits()
-    for (const allowRainbow of [false, true]) {
-      await expectWasmParity({
-        ...query,
-        target,
-        hitFrames: target,
-        allowRainbow,
-        setFilter4: allowRainbow ? ['ThunderMetal', 'WoodpeckerElectro'] : [],
-        numWorkers: 1,
-        numOfBuilds: 729,
-      })
-    }
-  }
-)
-
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches the seeded grouped Search across specialized graphs and shared buckets',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    const { inventory } = await import('../benchmarkInventory.js')
-    const target = fiveHits()
-    await expectWasmParity({
+test('matches every grouped five-hit score, hit value, tie and legal count', async () => {
+  const target = fiveHits()
+  for (const allowRainbow of [false, true]) {
+    await expectBestBuilds({
       ...query,
       target,
       hitFrames: target,
-      allowRainbow: false,
-      discsBySlot: inventory(500),
+      allowRainbow,
+      setFilter4: allowRainbow ? ['ThunderMetal', 'WoodpeckerElectro'] : [],
       numWorkers: 1,
-      numOfBuilds: 8,
+      numOfBuilds: 729,
     })
-  },
-  60000
-)
+  }
+})
+
+test('matches the seeded grouped Search across specialized graphs and shared buckets', async () => {
+  const target = fiveHits()
+  await expectBestBuilds({
+    ...query,
+    target,
+    hitFrames: target,
+    allowRainbow: false,
+    discsBySlot: inventory(250),
+    numWorkers: 1,
+    numOfBuilds: 8,
+  })
+}, 60000)

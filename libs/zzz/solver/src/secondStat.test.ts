@@ -7,6 +7,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import { Read, type Tag } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test, vi } from 'vitest'
+import { expectBestBuilds } from './bruteForceTestUtils'
 import type { BuildSolverArgs, SolvedBuild } from './index'
 import type { OptimizeRequest } from './request'
 import { solverPerTest } from './solverTestUtils'
@@ -479,49 +480,37 @@ test('cancelling the second step gives nothing', async () => {
   expect(requests).toHaveLength(2)
 })
 
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches the two-pass teammate Search and hit values',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    await expectWasmParity({
+test('matches the two-pass teammate Search and hit values', async () => {
+  await expectBestBuilds({
+    ...searchArgs(),
+    numWorkers: 1,
+    numOfBuilds: 5,
+    secondStat: enerRegen,
+    hitFrames: severalHits,
+  })
+})
+
+test('reads W-Engine tables across configurations and keeps the original copy order', async () => {
+  await expectBestBuilds({
+    ...searchArgs(),
+    numWorkers: 1,
+    numOfBuilds: 8,
+    wengines: [engine, otherEngine, { ...engine, id: 'copy' }],
+  })
+})
+
+test('matches grouped teammate hits and the Second stat under both set rules', async () => {
+  for (const allowRainbow of [true, false])
+    await expectBestBuilds({
       ...searchArgs(),
+      allowRainbow,
+      setFilter4: ['AstralVoice'],
+      wengines: allowRainbow
+        ? [engine]
+        : [engine, otherEngine, { ...engine, id: 'copy' }],
       numWorkers: 1,
       numOfBuilds: 5,
       secondStat: enerRegen,
       hitFrames: severalHits,
     })
-  }
-)
-
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM reads W-Engine tables across configurations and keeps the original copy order',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    await expectWasmParity({
-      ...searchArgs(),
-      numWorkers: 1,
-      numOfBuilds: 8,
-      wengines: [engine, otherEngine, { ...engine, id: 'copy' }],
-    })
-  }
-)
-
-test.runIf(process.env['ZZZ_WASM'] === '1')(
-  'Rust WASM matches grouped teammate hits and the Second stat under both set rules',
-  async () => {
-    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
-    for (const allowRainbow of [true, false])
-      await expectWasmParity({
-        ...searchArgs(),
-        allowRainbow,
-        setFilter4: ['AstralVoice'],
-        wengines: allowRainbow
-          ? [engine]
-          : [engine, otherEngine, { ...engine, id: 'copy' }],
-        numWorkers: 1,
-        numOfBuilds: 5,
-        secondStat: enerRegen,
-        hitFrames: severalHits,
-      })
-  }
-)
+})

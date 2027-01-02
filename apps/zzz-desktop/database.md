@@ -33,10 +33,6 @@ yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts database.window
 
 The [Windows tests](../zzz-frontend/e2e/database.windows.mts) use disposable profiles, a synthetic browser database and intercepted Fetcher messages. They save JSON downloads under `dist/e2e-windows` and compare every exported field except the last edit time, sorting ID-keyed collections while preserving IDs and ordered lists. The quota check fills only the disposable origin's WebView2 storage.
 
-On Windows 11 build 26300 with WebView2 159.0.4402.78, the transfer, replacement and Pre-sync recovery checks passed. Playwright supplies the file chooser selection, HTML drop and paste-field text.
+The crashes behind the RivaTuner warning above were access violations in `RTSSHooks64.dll`, which RivaTuner Statistics Server loads into WebView2. They happened on a file drop and on a save after storage was full, and not without that module.
 
-The WebView2 crash reports for a file drop and a same-session quota failure both recorded an access violation (`0xC0000005`) in `RTSSHooks64.dll+0x1490af` with RivaTuner Statistics Server 7.3.5.28314. Software rendering still loaded the overlay. The files downloaded before the crash still contained the inventory. In six trials with the database reopened before the failed save, the current inventory and previous Saved copy survived.
-
-In an offline Windows Sandbox with the same WebView2 version, a standard account and no RivaTuner module loaded, all nine checks passed. Three runs each covered HTML file drop and recovery after exhausting storage with same-session and previously saved edits. A separate run pasted synthetic Fetcher JSON from the Sandbox clipboard with Ctrl+V and verified both slots through replacement and Restore.
-
-Choosing the synthetic browser download through the native Open dialog also showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer and a physically full disk remain unverified.
+[The desktop guide](README.md#not-covered-by-a-test) lists what no test covers.

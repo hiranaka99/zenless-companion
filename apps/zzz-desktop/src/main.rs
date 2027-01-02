@@ -1,6 +1,5 @@
 #![windows_subsystem = "windows"]
 
-#[cfg(feature = "game-sync")]
 mod sync;
 
 use std::process::ExitCode;
@@ -85,7 +84,6 @@ fn runtime_error() {
 
 /// The window shows web content and decodes network traffic. Neither may run
 /// as an administrator.
-#[cfg(feature = "game-sync")]
 fn administrator_error() {
     // Both strings are static, NUL-terminated UTF-16. No owner window exists yet.
     unsafe {
@@ -102,11 +100,9 @@ fn administrator_error() {
 
 fn main() -> ExitCode {
     // First, so that the elevated copy never reaches a window or WebView2.
-    #[cfg(feature = "game-sync")]
     if let Some(code) = game_sync::capture::run_if_requested() {
         return code;
     }
-    #[cfg(feature = "game-sync")]
     if game_sync::capture::started_as_administrator() {
         administrator_error();
         return ExitCode::SUCCESS;
@@ -115,10 +111,7 @@ fn main() -> ExitCode {
         runtime_error();
         return ExitCode::SUCCESS;
     }
-    let builder = tauri::Builder::default();
-    #[cfg(feature = "game-sync")]
-    let builder = sync::bind(builder);
-    builder
+    sync::bind(tauri::Builder::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
@@ -137,16 +130,14 @@ fn main() -> ExitCode {
                 .on_new_window(move |url, _| {
                     offer_external_link(&handle, &url);
                     NewWindowResponse::Deny
+                })
+                .initialization_script(if cfg!(feature = "synthetic") {
+                    "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'synthetic'})"
+                } else {
+                    "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'real'})"
                 });
-            #[cfg(feature = "game-sync")]
-            let window = window.initialization_script(if cfg!(feature = "synthetic") {
-                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'synthetic'})"
-            } else {
-                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'real'})"
-            });
-            if let Ok(_window) = window.build() {
-                #[cfg(feature = "game-sync")]
-                sync::install(app, &_window)?;
+            if let Ok(window) = window.build() {
+                sync::install(app, &window)?;
             } else {
                 runtime_error();
                 app.handle().exit(1);

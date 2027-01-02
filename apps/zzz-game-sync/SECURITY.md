@@ -2,50 +2,21 @@
 
 Release builds include Game sync. Repeat the affected checks below when [the capture changes](../../RELEASING.md#game-sync).
 
-## Checked before the first release
+## Checks to repeat
 
-Done on 31 December 2026 for [#151](https://github.com/hiranaka99/zenless-companion/issues/151):
+Each has its latest result, from 31 December 2026 and 1 January 2027 ([#151](https://github.com/hiranaka99/zenless-companion/issues/151)). They came before the move [below](#checked-with-fetchers-capture). Sandbox means Windows Sandbox (Windows 11 build 26100), with Smart App Control off.
 
-- [x] The owner accepted the review and the limits below. An automated reviewer read this folder and `apps/zzz-desktop/src/sync` twice and advised shipping after fixes, which are made. The last ones, such as the game filter, were not reviewed again.
-- [x] A run with the real game with the game and server filters: inventory, pull history, an equipment change, an export that **Upload** accepted, sleep during a run, and a run next to standalone Fetcher. Reported by the owner, on a Windows 11 PC that approves administrators without asking. An earlier run without the filters also covered stop, restart and close.
-- [x] In Windows Sandbox (Windows 11 build 26100), with Smart App Control off for the prompt checks:
-  - The prompt declined, accepted, and approved from a standard account with another administrator's password. Only the capture copy ran as that administrator.
-  - A downloaded copy opened past SmartScreen and started Game sync.
-  - No elevated copy was left after turning Game sync off, closing or killing the app, or closing it while the PC was locked.
-  - The app refused to open as an administrator, and to start Game sync while port 23314 was taken.
-  - Made-up game traffic passed through a real elevated capture. A stranger's login was ignored, and so was a login that belonged to a program other than the game.
-- [x] Smart App Control blocks the unsigned app. The user guide says so.
+- [x] **The real game**, reported by the owner: inventory after a login, pull history, an equipment change, an export that **Upload** accepted, sleep, a VPN that reconnected, and a run next to standalone Fetcher. After sleep and the VPN, updates came back only with a new login.
+- [x] **The prompt**, in Sandbox: declined, accepted, and approved from a standard account with another administrator's password. Only the capture copy ran as that administrator.
+- [x] **A downloaded copy**, in Sandbox, opened past SmartScreen and started Game sync. Smart App Control blocks the unsigned app, as the user guide says.
+- [x] **No elevated copy is left**, in Sandbox, after turning Game sync off, closing or killing the app, or closing it while the PC is locked. An unclaimed copy ended after 10 seconds, and one whose reader had stalled after 5.5 seconds.
+- [x] **The app refuses** to open as an administrator, reported by the owner, and to start Game sync while port 23314 is taken.
+- [x] **Made-up game traffic**, in Sandbox, passed through a real elevated capture. A stranger's login, one of another program and traffic without an owner were ignored.
+- [x] **A flood**, in Sandbox from a second machine: while another program sent 30,000 to 90,000 packets of 1,200 bytes per second, from 2, 80 or 2,000 ports, the inventory arrived in all 8 runs. At 104,000 to 167,000 per second, an earlier version lost 8 of 15 logins in PktMon's own buffer before the filters.
+- [x] **Network changes**, in Sandbox: a removed address lost its reader within 3 seconds, and got a new one when it returned. The default firewall showed no prompt and got no rule.
+- [x] **Automated reviews** of this folder and `apps/zzz-desktop/src/sync` advised shipping after fixes, which are made. They found no memory-safety problem or way to gain rights in the elevated code. Nobody reviewed the last fixes of these rounds again: those to `apps/zzz-desktop/src/sync` from the first one, and two small ones to the timing of the filters.
 
-## Checked with raw sockets
-
-The raw sockets came after the checks above. On 1 January 2027 another automated reviewer read them and repeated checks in Windows Sandbox (Windows 11 build 26100), with Smart App Control off after it had blocked the unsigned app. It advised shipping after fixes.
-
-- [x] Turning Game sync off and on, and closing or killing the app, left no elevated copy. An unclaimed copy ended after 10 seconds, and one whose reader had stalled after 5.5 seconds.
-- [x] The app refused to start Game sync while port 23314 was taken.
-- [x] Made-up game traffic passed through a real elevated capture. A stranger's login, one of another program and traffic without an owner were ignored. Not repeated after the fixes.
-- [x] The default firewall showed no prompt and got no rule.
-- [x] Fixed after the review, and not reviewed again: readers of removed addresses stayed open, up to 256 MiB of packets could wait for the relay, and packets that were outgoing, incomplete or too large were passed on.
-- [x] With the fixes, in Windows Sandbox: a removed address lost its reader within 3 seconds, and got a new one when it returned.
-- [x] With the fixes, a run with the real game: a new login arrived and the inventory stayed up to date. Reported by the owner.
-- [x] The owner accepted the limits below, as reworded for the filters in the elevated copy.
-- [x] The rest of a run with the real game: pull history, an equipment change, an export that **Upload** accepted, sleep, a VPN that reconnected, and a run next to standalone Fetcher. After sleep and the VPN, updates came back only with a new login. Reported by the owner, with the filters already in the elevated copy.
-- [x] In Windows Sandbox (Windows 11 build 26100), with Smart App Control off and the filters already in the elevated copy: the prompt declined, accepted, and approved from a standard account with another administrator's password. Only the capture copy ran as that administrator. A downloaded copy opened past SmartScreen and started Game sync. Turning Game sync off, and closing or killing the app, left no elevated copy.
-- [x] With the filters in the elevated copy: closing the app while the PC was locked left no elevated copy, and the app refused to open as an administrator. The refusal was reported by the owner.
-
-## Checked with the filters in the elevated copy
-
-The game and server filters used to run in the app. They now run before anything waits for it. The checks above came before that, unless they say otherwise.
-
-- [x] In tests, made-up floods of other traffic cost the game no packet.
-- [x] The run with the real game above, on 1 January 2027.
-- [x] Made-up game traffic passed through a real elevated capture in Windows Sandbox. A stranger's login, one of another program and traffic without an owner were ignored.
-- [x] The same while another program sent 23,000 to 34,000 packets of 1,200 bytes per second to the port: the inventory still arrived, in two of two runs. In one run with the filters still in the app, it never did.
-- [x] An automated reviewer read the elevated code, which now also reads packet headers, the process list, and Windows' lists of ports and addresses. It found no memory-safety problem or way to gain rights, and advised merging after fixes.
-- [x] Fixed after four reviews: other programs' traffic could delay the lookup of the game's port or of a new address of this PC, which lost the first packets of a login. Packets now wait for a newer answer instead. Packets for other machines also passed, and a server could stay trusted after its port had changed hands.
-- [x] With the fixes, the made-up traffic again in Windows Sandbox, now from a second machine and with a port opened during the capture. While another program sent 30,000 to 90,000 packets of 1,200 bytes per second, from 2, 80 or 2,000 ports, the inventory arrived in all 8 runs. An earlier version of the fixes lost 8 of 15 logins at 104,000 to 167,000 per second, in PktMon's own buffer before the filters.
-- [x] The fourth review asked for two small timing fixes, which are made. Its own tests pass with them, and nobody reviewed them again.
-- [x] With the fixes, a run with the real game on 1 January 2027: the inventory arrived after a login, and an equipment change followed. Reported by the owner.
-- [x] The owner accepted the limits added after the review: a port that changes hands, and replies pushed out before the game's first packet.
+The owner accepted the limits below, including those added after the last review: a port that changes hands, and replies pushed out before the game's first packet.
 
 ## Checked with Fetcher's capture
 

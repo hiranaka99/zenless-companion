@@ -32,13 +32,12 @@ export type Pulls =
   | { state: 'unsupported' | 'waiting' | 'failed' }
   | { state: 'reading' | 'read'; count: number }
 type DesktopWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
+  __COMPANION_GAME_SYNC__: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke(command: 'game_sync', args: { action: Action }): Promise<Panel>
   }
 }
 
-/** Undefined in desktop builds without Game sync. */
 export function gameSyncBuild() {
   return (window as DesktopWindow).__COMPANION_GAME_SYNC__
 }

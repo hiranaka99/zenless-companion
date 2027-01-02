@@ -98,59 +98,6 @@ fn finish_saves_a_standalone_zod_file_and_protects_the_previous_export() {
 }
 
 #[test]
-fn finish_rejects_unsafe_destinations_before_writing_files() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut client = Client::synthetic();
-    let path = dir.path().join("gear.json");
-    std::fs::write(&path, "original").unwrap();
-    for bad in [
-        dir.path().join("gear.log"),
-        dir.path().join("gear.json:stream.json"),
-        dir.path().join("NUL.json"),
-        dir.path()
-            .join("..")
-            .join(dir.path().file_name().unwrap())
-            .join("gear.json"),
-        dir.path().join("gear.json").join(""),
-    ] {
-        client.start().unwrap();
-        let Finish::Backup(backup) = client.finish().unwrap() else {
-            panic!("no backup")
-        };
-        assert_eq!(
-            backup.save(&bad).unwrap_err().kind(),
-            std::io::ErrorKind::InvalidInput
-        );
-    }
-    assert_eq!(std::fs::read(path).unwrap(), b"original");
-    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-}
-
-#[test]
-fn finish_reports_access_denied_without_changing_a_read_only_file() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("gear.json");
-    std::fs::write(&path, "original").unwrap();
-    let original = path.metadata().unwrap().permissions();
-    let mut readonly = original.clone();
-    readonly.set_readonly(true);
-    std::fs::set_permissions(&path, readonly).unwrap();
-    let mut client = Client::synthetic();
-    client.start().unwrap();
-    let Finish::Backup(backup) = client.finish().unwrap() else {
-        panic!("no backup")
-    };
-    let result = backup.save(&path);
-    std::fs::set_permissions(&path, original).unwrap();
-    assert_eq!(
-        result.unwrap_err().kind(),
-        std::io::ErrorKind::PermissionDenied
-    );
-    assert_eq!(std::fs::read(path).unwrap(), b"original");
-    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-}
-
-#[test]
 fn finish_offers_the_current_verified_inventory_once_even_without_a_subscriber() {
     let mut client = Client::synthetic();
     client.start().unwrap();

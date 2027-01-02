@@ -200,31 +200,6 @@ test('builds name their gear and keep the solver order for ties, with progress',
   expect(progress!.computed).toBeLessThanOrEqual(total / 2)
 })
 
-test('the experimental coordinator handles Cancel, a fresh Search and Stop independently of the default', async () => {
-  vi.stubGlobal('Worker', SolverWorker)
-  const entry = pathToFileURL(
-    join(__dirname, 'fixtures/alternateCoordinator.mts')
-  )
-  solver = createBuildSolver({
-    experimentalBackend: () => new Worker(entry, { type: 'module' }),
-  })
-  const query = args()
-  await expect(
-    solver.findBuilds(query, () => solver.cancel())
-  ).rejects.toMatchObject({ name: 'AbortError' })
-  const result = await solver.findBuilds(query, () => solver.stop())
-  expect(result).toMatchObject([{ value: 42 }])
-
-  const standard = createBuildSolver()
-  try {
-    await expect(standard.findBuilds(query, () => {})).resolves.toMatchObject([
-      { value: 6 },
-    ])
-  } finally {
-    standard.cancel()
-  }
-})
-
 test('Ellen’s default search pairs her best discs, though the game doesn’t recommend their set', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   solver = createBuildSolver()

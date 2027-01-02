@@ -10,9 +10,5 @@ export default defineConfig({
     name: 'zzz-page-plan',
     watch: false,
     globals: true,
-    environment: 'node',
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/zzz/page-plan',
-    },
   },
 })

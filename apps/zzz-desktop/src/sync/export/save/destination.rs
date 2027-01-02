@@ -10,8 +10,8 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 pub(super) type Version = Option<(u64, u64, u64)>;
 
-// Backup::save validates its staging path. Enforce the pinned 0.3.0
-// destination rules on the player's path too, before reading any old data.
+// The player chose this path. Accept only an ordinary .json file on a drive,
+// and check it before reading any old data. Backup::save checks nothing.
 pub(super) fn version(path: &Path) -> io::Result<Version> {
     let invalid = || io::Error::from(io::ErrorKind::InvalidInput);
     let mut parts = path.components();

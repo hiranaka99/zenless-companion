@@ -58,11 +58,3 @@ it('follows a run from Search History to the finished read', async () => {
     new Set(invoke.mock.calls.map((call) => JSON.stringify(call)))
   ).toEqual(new Set([JSON.stringify(['game_sync', { action: 'read' }])]))
 })
-
-it('says nothing in the ordinary desktop build', () => {
-  const invoke = vi.fn()
-  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-  openPulls()
-  expect(screen.queryByRole('status')).toBeNull()
-  expect(invoke).not.toHaveBeenCalled()
-})

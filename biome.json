@@ -12,7 +12,6 @@
     "includes": [
       "**",
       "!!dist",
-      "!!coverage",
       "!!.yarn",
       "!!libs/zzz/dm/HakushinData",
       "!!.nx/cache",

@@ -22,6 +22,11 @@ The navigation test opens every page by its address and from the header and veri
 
 Other tests restore a downloaded backup, use the keyboard in long inventories, scan example screenshots and check OCR worker shutdown. The Live Import test uses two loopback origins with empty databases and simulated WebSockets. The capture test uses a canvas stream. Neither needs a running Fetcher or access to the desktop.
 
+To run one test against an existing production build, name its file: `yarn playwright test -c apps/zzz-frontend/e2e/playwright.config.mts live-import.spec.mts`. The unit tests of this app run from `apps/zzz-frontend`, for example:
+
+- Pending dialogs, confirmations and backups of Live Import: `node ../../node_modules/vitest/vitest.mjs run liveImport.spec.tsx databases.spec.ts optimizeEquip.spec.tsx`
+- Drops and marks during farming: `node ../../node_modules/vitest/vitest.mjs run discReviewLive.spec.tsx discDecisions.spec.tsx discFarming.spec.tsx`
+
 The shared site fixture fails on missing files, failed requests, uncaught errors and console errors. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#publish-both-platforms) are only deployed if it passes.
 
 The tests are in `e2e`.

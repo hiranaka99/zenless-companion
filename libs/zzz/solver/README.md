@@ -6,16 +6,9 @@ sheets, runs the search in a worker and names the gear of each build.
 thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
 for the solver and its tests.
 
-`createBuildSolver()` and `new OptimizeRunner()` use the Rust WebAssembly
-coordinator by default. The browser fetches the compiled module on the first
-Search. See [Rust WASM Search](#rust-wasm-search) for setup. To supply a custom
-worker, pass either entry point `{ experimentalBackend: createWorker }`.
-The runner calls `createWorker` lazily and reuses the coordinator until idle
-timeout, cancellation or failure. Each call must return a fresh worker that
-accepts `OptimizeRequest | StopRequest` and sends `OptimizeResponse`. Keep
-`new Worker(new URL('./example.ts', import.meta.url), { type: 'module' })`
-inside the factory so Vite can bundle the worker. The Node test adapter
-resolves child worker URLs relative to the module that creates them.
+Searches run in the [Rust WebAssembly engine](#rust-wasm-search), which the
+browser fetches on the first Search. Tests can pass another worker as
+`experimentalBackend`.
 
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is the total of these formulas, each times
@@ -36,50 +29,37 @@ of the first search fill the list.
 `gearCanChange` says whether any choice between the eligible gear changes the
 score at all. It compares bounds, so it needs no search.
 
-When several W-Engine configurations are eligible, the coordinator bounds
-each configuration over all eligible discs. It expands configurations in
-descending bound order as workers request work, skipping those strictly below
-the current cutoff. Identical copies share a slot list. The original slot
-order determines ties even when those copies are separated in the inventory.
+## Rules the engine keeps
 
-With rainbow enabled and a four-piece filter, each build belongs to the
-assignment of its first four matching slots. Only slots after the fourth
-match can contribute a fifth or sixth piece. A required two-piece set must
-fill both off-slots unless the four-piece set itself satisfies that filter.
-Matching off-slots form ordinary 4+2 groups. Five and six matches have
-their own groups. All remaining builds share one 4+1+1 group per assignment.
-The evaluator checks that the two set IDs differ as soon as both are known.
-Progress excludes equal pairs even when a worker skips an entire prefix.
+The [coordinator](wasm/src/coordinator.rs) splits a Search into groups and
+hands them to [workers](wasm/src/worker.rs), best bound first. Comments in the
+code explain each step. These rules span several files:
 
-For one-hot set columns across six slots, a sum can include at most three
-pair bonuses, or one four-piece bonus and two pairs including its own.
-The coordinator and compiled worker use this limit without reordering
-additions. For deferred W-Engines the coordinator also maximizes weighted
-stats and bonuses together over disjoint subsets of the six slots.
+- **Bounds only rule out what can't matter.** They round outward and reject
+  work strictly below the cutoff or a stat limit. Equal bounds stay eligible,
+  and NaN means unknown. The original formula scores every surviving build.
+- **Order decides ties and rounding.** Traversal, skipping and work stealing
+  may change, but additions and ties follow the original slot and inventory
+  order. Which terms are combined in advance also affects rounding. Ordinary
+  groups choose that from their original gear, and with rainbow or several
+  W-Engines one choice covers the whole Search. If a score can be NaN, one
+  traversal keeps JavaScript's insertion order.
+- **Every build belongs to one group.** With rainbow and a four-piece filter,
+  its first four matching slots decide which. Only slots after the fourth match
+  can add a fifth or sixth piece.
+- **Shared lists are read-only.** Groups and workers refer to the same gear
+  lists and graphs by ID. A stolen group keeps its origin, so the new worker
+  rebuilds the same arithmetic.
+- **Both ends of the encoding match.** [codec.ts](src/wasm/codec.ts) follows
+  the field and variant order of the Rust types. Change them together.
 
-For products of nonnegative factors, the coordinator uses AM-GM with
-midpoint anchors. It maximizes the resulting linear combination once per
-shared bucket and formula, so competing main stats must come from the same
-disc. A secant bounds positive fractions and a McCormick envelope bounds
-bilinear terms. For a sum of hits, Rust bounds each product separately,
-including the rounding of every multiplication and any outer hit count.
-It adds the upper bounds in scoring order, rounding outward. Affine terms
-and unsupported products keep their interval maxima. Negative factors,
-nonfinite ranges, unsafe anchors and oversized expressions can disable a
-projection. The original scorer decides all surviving builds.
-
-Workers check these bounds on grouped, shared and unrestricted subtrees.
-A finite minimum on a later root can reject work independently of the
-ranking cutoff, including the score minimum in a Second stat Search.
-Shared groups can check those products before dispatch. Ordinary groups
-wait until the worker has chosen its local affine columns for these checks.
-
-For cursor prefixes, each projected hit stores a scalar contribution per
-candidate, a running prefix sum and a suffix of slot maxima. One lookup
-and two outward-rounded additions update the linear bound per hit. Unfixed
-set bonuses are charged in full here. The subtree check can use the tighter
-subset calculation. Donating a suffix leaves conservative maxima for the
-donor. Only bounds strictly below the relevant minimum reject a prefix.
+| Bound                                  | What it uses                                                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Interval](wasm/src/bounds.rs)         | The lowest and highest value of every stat                                                                                                  |
+| [Set budget](wasm/src/budget.rs)       | Six slots hold at most three pairs, or a four and two pairs with its own                                                                    |
+| [Product](wasm/src/product.rs)         | AM-GM for products, a secant for fractions and a McCormick envelope for terms of two stats, so competing main stats come from the same disc |
+| [Dominance](wasm/src/dominance.rs)     | A disc that is no better than another in any way, after rounding                                                                            |
+| [Equal W-Engines](wasm/src/engines.rs) | Copies share one score and get their inventory order back at the end                                                                        |
 
 ## Rust WASM Search
 
@@ -112,110 +92,17 @@ a clean target directory. For a single manual build, run
 `libs/zzz/solver/wasm`. The [production profiler](../../../docs/zzz-performance.md#comparing-two-builds-of-search)
 compares two revisions in Chrome.
 
-The Rust backend runs grouped, rainbow and unrestricted Searches with up
-to `numWorkers` child workers. Without a four-piece filter, rainbow uses
-the unrestricted product and a two-piece filter remains a formula constraint.
-The worker supports numeric reads, constants, sums, products, min, max,
-sumfrac, threshold, match, lookup and subscript. Interned strings and
-missing table entries retain their types through comparisons.
-Unsupported modes reject the Search.
+The engine runs grouped, rainbow and unrestricted Searches with up to
+`numWorkers` child workers. Without a four-piece filter, rainbow uses the
+unrestricted product and a two-piece filter remains a formula constraint.
+It supports numeric reads, constants, sums, products, min, max, sumfrac,
+threshold, match, lookup and subscript. Strings and missing table entries keep
+their types through comparisons, as in JavaScript. Anything else rejects the
+Search.
 
-Preparation folds branches, projects affine expressions into candidate
-columns, and filters infeasible and dominated choices. Multiple W-Engine
-configurations share a basis chosen before filtering. The worker splits
-large products and bounds prefixes of smaller ones, including one-hot set
-bonuses. The cursor packs nonzero stat columns in candidate order. Each
-batch contains up to four adjacent legal choices for the innermost slot.
-A change of prefix or a forbidden rainbow partner ends the batch. The
-worker keeps the same cutoff for pruning until the original four builds
-or slice budget are exhausted.
-
-The scorer compiles a flat instruction list on first use and evaluates
-each batch with two WebAssembly f64x2 vectors. Numeric comparisons select
-lanes directly. Graphs with strings or tables also track each lane's JS
-type for comparisons and lookups. Native tests use scalar f64 lanes.
-
-Traversal can change, while addition and tie-breaking keep the original
-slot order. Each read caches the longest prefix fixed in that order. If
-the inner slot comes before a fixed contribution, the worker adds that
-contribution after loading the inner lanes. A remaining range can be
-added in one step for a single term or an exact sum of small integers.
-Otherwise bounds replay the remaining terms in order to preserve rounding
-at the cutoff.
-
-For grouped Searches the coordinator constructs legal products from numeric
-set IDs. Each assignment references shared slot lists and graphs specialized
-by set counts. Stat limits filter the union once. Dominance compares
-positive weighted sums together and requires exact input bits for stats
-with conflicting directions. A later disc can replace an earlier one only
-when its score gain survives rounding. Cached decisions include directions,
-weights and rounding margins. Distinct rainbow off-slots use a separate
-cache and compare only discs from the same set, preserving every legal
-partner. Ordinary 4+2 groups choose affine columns using their original
-ranges before pruning. Rainbow partitions and multiple W-Engine configurations
-share a basis chosen across the eligible union. Workers count only compatible
-partners when skipping a prefix, regardless of traversal order.
-
-The Rust coordinator bounds each W-Engine configuration over the eligible
-union and expands the most promising one when a worker requests work.
-Identical copies share one score. The coordinator restores their original
-inventory ranks before updating the cutoff, counting the saved evaluations
-as skipped. Each assignment carries that cutoff and any new graphs or lists
-the worker needs.
-
-The coordinator splits normalized unrestricted products into up to four
-partitions per worker. In parallel grouped Searches each worker first takes
-one of the highest-bound groups. Later batches follow the same order and
-target a budget of combinations. Idle workers take queued work first, then
-request a donation from the busiest worker. A worker can give up pending
-groups, split branches or an unvisited suffix of a live traversal. A stolen
-subtree retains its original group so the receiving worker reconstructs the
-same arithmetic before narrowing the rows. Raised cutoffs prune queued,
-deferred and active work. Equal bounds stay eligible. The coordinator checks
-the score bounds for each W-Engine configuration and the reachable cells of
-integer-indexed tables. If NaN is still possible, one traversal preserves
-JavaScript insertion order.
-
-Children check a six-millisecond deadline between 2,048-step chunks and
-yield to control messages. They send progress when idle, on a new best
-score, after about 30 ms or when draining Stop. The coordinator reports
-progress at 50 ms intervals and sends a final snapshot on completion or
-Stop. During compilation, Stop reports zero progress and returns immediately.
-The next Search shares the pending compilation or retries if it failed.
-After preparation, Stop freezes assignments and collects each started
-child's last scores. Children still loading rejoin the pool only after
-acknowledging Stop. Cancel and replacement terminate the coordinator and
-its children.
-
-The coordinator reuses its compiled module and instance, tags child messages
-by Search and starts fresh Rust state on reuse. It starts cold child scripts
-during preparation. Switching Geared Agents keeps idle workers available in
-the same Optimize session. The coordinator and surplus children expire after
-30 seconds idle.
-
-For ordinary 4+2 groups, the coordinator rounds the tighter of the interval
-and product bounds outward before using it to skip work. The allowance uses
-absolute contributions before cancellation to cover the worker's local
-affine projection. If the projection error cannot be bounded, the estimate
-only orders work. The worker checks surviving groups against its actual
-scoring graph. Below the candidate probing threshold, groups large enough
-for prefix checks visit the slots with the widest relative stat ranges
-first. Only feasible scores that pass the cutoff need original gear ranks
-for comparison.
-
-The coordinator converts gear with the stat helpers in `request.ts`. It
-keeps string IDs in inventory order and sends numeric columns and a detached
-graph to the Rust coordinator. For grouped Searches Rust restores one-hot
-set columns from the disc set IDs before normalization. The Postcard
-encoding in `src/wasm/codec.ts` follows the Rust field and variant order
-and preserves f64 bits. Keep both ends in sync when changing `Search`,
-`SetRules`, `Node`, `Progress` or `Build`.
-The coordinator sends each worker only the graphs and lists it references,
-once per Search. Only rainbow workers need disc set IDs. Assignment and
-update buffers transfer between workers. The coordinator uses structured
-cloning to share the compiled module and copy the same initialization
-buffer to each child. No shared memory or special hosting headers are
-required.
+Canceling or replacing a running Search ends the coordinator with its workers.
+Stop keeps the best builds found so far. Idle workers wait a while for the next
+Search. No shared memory or special hosting headers are required.
 
 ## Benchmarking whole searches (#756)
 

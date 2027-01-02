@@ -256,8 +256,5 @@ export default defineConfig(({ mode }) => ({
     setupFiles: 'src/test-setup.ts',
     testTimeout: 70_000,
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    coverage: {
-      reportsDirectory: '../../coverage/apps/zzz-frontend',
-    },
   },
 }))

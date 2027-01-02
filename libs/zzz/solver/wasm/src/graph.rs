@@ -273,16 +273,7 @@ impl Graph {
                 continue;
             }
             node.remap_inputs(&ids);
-            let key = match &node {
-                Node::Const(x) => x.to_bits(),
-                Node::Read(k) => *k as u64,
-                Node::Text(id) => *id as u64,
-                Node::Subscript(..) | Node::Lookup(..) => i as u64,
-                _ => 0,
-            };
-            let id = *known
-                .entry((discriminant(&node), key, node.inputs().to_vec()))
-                .or_insert(self.nodes.len());
+            let id = *known.entry(node.clone()).or_insert(self.nodes.len());
             ids[i] = id;
             if id == self.nodes.len() {
                 self.nodes.push(node)

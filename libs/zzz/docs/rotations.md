@@ -90,10 +90,6 @@ Add two times in seconds and an output path to save the hits in between as a [te
 
 [Rotation tests](../formula/src/combat/rotation.test.ts) cover the format. [Replay tests](../formula/src/combat/playRotation.test.ts) cover all four squad types, an impossible spend and a missing formula.
 
-## Next
-
-[Recorded Agent actions](agent-actions.md) replaced hits written by hand, and [generated rotations](generated-rotations.md) choose the actions.
-
 [a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json
 [b]: https://assets.analytics.moe/runs/run_1791770115104_r4uc9j0/combat-log.json
 [c]: https://assets.analytics.moe/runs/run_1795431427477_8os76il/combat-log.json

@@ -31,7 +31,7 @@ A failed run stays failed until `stop()` or `finish()`. Nothing retries. `Resour
 
 Call `read_pull_history(true)` before `start()` only if the player asked for it. The run then takes the access key the game receives when the player opens Search History and asks HoYoverse for the pulls. `pull_history()` says how far that got, and `request_account_data()` includes the pulls.
 
-`finish()` ends the run and returns at most one backup, which `Backup::save` writes as a ZOD file. An existing file is copied to `<stem>-previous.json` first. Only ordinary absolute `.json` paths on a drive are accepted.
+`finish()` ends the run and returns at most one backup, which `Backup::save` writes as a ZOD file. An existing file is copied to `<stem>-previous.json` first. It doesn't check the path. The desktop app only passes ordinary absolute `.json` paths on a drive ([destination.rs](../zzz-desktop/src/sync/export/save/destination.rs)).
 
 PktMon can deliver the game's acknowledgement before the update it belongs to. The decoder gives late packets 500 ms to fill such a gap. A connection first seen after its beginning waits up to three seconds for earlier packets.
 

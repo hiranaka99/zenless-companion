@@ -435,12 +435,9 @@ if (process.argv.includes('--check')) {
     /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|\w+\/\w+)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
-  // Post-#780 baseline after trimming Settings upload/copy and Optimize default
-  // tables from startup (796,607 raw / 254,733 gzipped) while keeping
-  // intentional startup features (#692, #701, #704, #705, #707, #708, #711,
-  // #712, #774/#775).
-  assert(entrySize.bytes < 805_000, 'Startup raw byte budget exceeded')
-  assert(entrySize.gzip < 258_000, 'Startup gzip byte budget exceeded')
+  // 697,671 raw and 227,916 gzipped on 2 January 2027.
+  assert(entrySize.bytes < 705_000, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 231_000, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

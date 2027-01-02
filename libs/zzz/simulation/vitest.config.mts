@@ -8,9 +8,5 @@ export default defineConfig({
     name: 'zzz-simulation',
     watch: false,
     globals: true,
-    environment: 'node',
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/zzz/simulation',
-    },
   },
 })

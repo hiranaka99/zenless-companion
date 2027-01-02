@@ -111,18 +111,9 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 - **Untested**, with one fight: Anton and Soukaku.
 - **Missing**: Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan.
 
-**Whole fights.** Here the engine got only the button presses, Anomalies and Stuns of a fight. The hits came from actions learned in other fights and the buffs from the rules. The error compares it with a replay of the recorded hits, both at average crits.
+**Whole fights.** The [benchmark](simulation-benchmark.md) plays recorded fights from their button presses. The largest known causes of its error are hits that depend on more than the action:
 
-| Fight        |  Squad | Members                                     |
-| ------------ | -----: | ------------------------------------------- |
-| [Armorer][c] |  +5.6% | Sunbringer +2.7%, Norma +27.4%, Rina −4.0%  |
-| [Rupture][r] | −11.1% | Yixuan −10.8%, Dialyn −5.0%, Ju Fufu −21.2% |
-| [Attack][a]  |  −3.7% | Soldier 11 −2.5%, Norma −8.5%, Lucy −0.2%   |
-| [Anomaly][b] |  −5.3% | Phoenix −1.2%, Piper +0.5%, Lucy −17.9%     |
-
-Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 471. The largest known causes are hits that depend on more than the action:
-
-- **Norma's turrets** fire at an average rate. No button fires them. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
+- **Norma's turrets** fire at an average rate. No button fires them. In 27 fights they landed about 0.43 rows per second on average. Two fights had 0.36 and 0.47.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.
 
 So the definitions suit the question of what a gear change does within the same rotation. They aren't good enough to rank squads that are close.
@@ -145,7 +136,7 @@ So the definitions suit the question of what a gear change does within the same 
 
 ## Updating them
 
-The definitions come from public combat logs on [analytics.moe](https://analytics.moe), recorded on beta clients from 3.3.4 to 3.5.3. The files hold derived timings and cite each run. Keep the logs themselves out of the repo, download them slowly, and check the site's terms first: they allow personal, non-commercial use.
+The definitions come from public combat logs on [analytics.moe](https://analytics.moe), recorded on beta clients from 3.3.4 to 3.5.3. The files hold derived timings and cite each run. Keep the logs themselves out of the repo, download them slowly, and check the site's terms first: they allow personal, non-commercial use. Don't copy data from [ZSim](https://github.com/ZSim-Dev/ZSim) either. It is licensed under GPL-3.0 and this repo under MIT.
 
 Save each log as `<run id>.json` in one directory. Then bundle and run [record-actions.mjs](../formula/record-actions.mjs) from the repo root. [learn-actions.mjs](../formula/learn-actions.mjs) does the learning, also for the benchmark.
 
@@ -157,8 +148,3 @@ node "$HOME/.cache/record-actions.mjs" <logs> <directory> <run id>              
 ```
 
 To play a whole fight from its button presses, pass that last directory to `validate-recording.mjs` with `--actions`. [Rotations](rotations.md#running-it) explains how to run it.
-
-[a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json
-[b]: https://assets.analytics.moe/runs/run_1791770115104_r4uc9j0/combat-log.json
-[c]: https://assets.analytics.moe/runs/run_1795431427477_8os76il/combat-log.json
-[r]: https://assets.analytics.moe/runs/run_1794513172918_ge300ip/combat-log.json

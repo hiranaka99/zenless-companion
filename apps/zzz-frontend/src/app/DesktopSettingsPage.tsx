@@ -20,7 +20,6 @@ function exportMessage(result: string) {
 }
 
 export default function DesktopSettingsPage() {
-  if (!gameSyncBuild()) return <PageSettings />
   return (
     <PageSettings>
       <GameSync />

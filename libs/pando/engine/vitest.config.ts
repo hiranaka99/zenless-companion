@@ -7,9 +7,5 @@ export default defineConfig({
   test: {
     name: 'pando-engine',
     globals: true,
-    environment: 'node',
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/pando/engine',
-    },
   },
 })

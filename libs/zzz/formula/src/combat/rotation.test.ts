@@ -39,10 +39,8 @@ const rotation: Rotation = {
     { action: 'slash' },
   ],
 }
-const line = (r: Rotation, ...args: [Parameters<typeof compileRotation>[1]?]) =>
-  compileRotation(r, ...args).trial.events.map(
-    ({ atMs, type }) => `${atMs} ${type}`
-  )
+const line = (r: Rotation) =>
+  compileRotation(r).trial.events.map(({ atMs, type }) => `${atMs} ${type}`)
 
 it('keeps hits that land after a swap and makes a returning member finish first', () => {
   const { trial, steps, origins, assumed, cutOff } = compileRotation(rotation)
@@ -97,7 +95,7 @@ it('opens a window before the hits at the same time', () => {
   ])
 })
 
-it('moves only the chosen range and lists the ones in use', () => {
+it('plays a range at its usual time', () => {
   const ranged: Rotation = {
     ...rotation,
     actions: {
@@ -107,26 +105,14 @@ it('moves only the chosen range and lists the ones in use', () => {
         durationMs: { ms: 1000, min: 900, max: 1100 },
         events: [hitAt({ ms: 200, min: 150, max: 200 })],
       },
-      unused: { ...cast, durationMs: { ms: 5, min: 1, max: 9 } },
     },
     steps: [{ action: 'slash' }, { action: 'slash' }],
   }
-  const { ranges } = compileRotation(ranged)
-  expect(ranges).toEqual([
-    'actions.slash.durationMs',
-    'actions.slash.events.0.atMs',
-  ])
   expect(line(ranged)).toEqual([
     '0 action',
     '200 hit',
     '1000 action',
     '1200 hit',
-  ])
-  expect(line(ranged, (path) => (path === ranges[0] ? 'max' : 'ms'))).toEqual([
-    '0 action',
-    '200 hit',
-    '1100 action',
-    '1300 hit',
   ])
 })
 

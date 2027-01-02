@@ -45,7 +45,7 @@ export interface TraceSource {
 export interface TraceMath {
   type: 'math'
   val: number
-  op: 'sum' | 'prod' | 'min' | 'max' | 'sumfrac' | 'custom'
+  op: 'sum' | 'prod' | 'min' | 'max' | 'sumfrac'
   terms: Trace[]
 }
 
@@ -126,7 +126,6 @@ export class TraceCalculator extends BaseCalculator<Trace> {
       case 'min':
       case 'max':
       case 'sumfrac':
-      case 'custom':
         return { type: 'math', val, op: n.op, terms }
       default:
         return { type: 'const', val }
@@ -182,9 +181,7 @@ function isMemberless(trace: Trace) {
 /** The one term a trace passes on unchanged, if it does nothing else. */
 function onlyTerm(trace: Trace): Trace | undefined {
   if (trace.type !== 'stat' && trace.type !== 'math') return undefined
-  return trace.op !== 'custom' && trace.terms.length === 1
-    ? trace.terms[0]
-    : undefined
+  return trace.terms.length === 1 ? trace.terms[0] : undefined
 }
 
 /** The term that a highest or lowest of several values takes its value from. */

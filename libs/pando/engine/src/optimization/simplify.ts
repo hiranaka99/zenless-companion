@@ -144,7 +144,6 @@ function interner<I extends OP>(options?: DedupOptions) {
         key = `${op}:${field(n.ex)}`
         break
       case 'thres':
-      case 'custom':
       case 'sumfrac':
       case 'lookup':
       case 'subscript':

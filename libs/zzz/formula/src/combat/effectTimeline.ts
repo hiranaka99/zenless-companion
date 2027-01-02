@@ -1,7 +1,6 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { getConditional } from '../conditionalUtil'
 import type { Sheet } from '../data/util'
-import type { RotationResult } from './compare'
 import { countedResources, enemyEvents } from './enemy'
 import {
   conditionId,
@@ -9,6 +8,7 @@ import {
   type squadReplayer,
 } from './formulas'
 import { kitFollowUps } from './kitRules'
+import type { RotationResult } from './playRotation'
 import {
   type AnomalyStrength,
   type CombatEvent,

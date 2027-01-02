@@ -144,7 +144,6 @@ function restWith(key: CharacterKey, unlocks: Unlocks) {
       case 'tag':
         return rest(node.x[0])
       case 'dtag':
-      case 'custom':
         return open([...node.br, ...node.x].map(rest))
       case 'vtag':
         return { conditionals: none }

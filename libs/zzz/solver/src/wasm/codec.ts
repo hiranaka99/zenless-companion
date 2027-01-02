@@ -1,3 +1,4 @@
+import { assertUnreachable } from '@zenless-companion/common/util'
 import { type AnyTagFree, traverse } from '@zenless-companion/pando/engine'
 import {
   allDiscSetKeys,
@@ -163,7 +164,7 @@ export function encode(request: OptimizeRequest) {
         for (const arg of node.x) out.uint(ids.get(arg)!)
         break
       default:
-        throw new Error(`Unsupported Rust WASM operation: ${node.op}`)
+        assertUnreachable(node)
     }
   }
   refs(nodes)

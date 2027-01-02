@@ -4,7 +4,6 @@ import {
   cmpGE,
   compile,
   constant,
-  custom,
   lookup,
   max,
   min,
@@ -14,7 +13,7 @@ import {
   sum,
   sumfrac,
 } from '../node'
-import { addCustomOperation, type Monotonicity, type Range } from '../util'
+import type { Monotonicity, Range } from '../util'
 import {
   type Candidate,
   computeCndRanges,
@@ -79,32 +78,8 @@ test('min and max preserve a potentially missing lookup arm', () => {
   expect(state.nodes).toEqual(nodes)
 })
 
-addCustomOperation('sqrt', {
-  range: ([r]) => {
-    const candidates = [r.min * r.min, r.max * r.max]
-    if (r.min <= 0 && 0 <= r.max) candidates.push(0)
-    return { min: Math.min(...candidates), max: Math.max(...candidates) }
-  },
-  monotonicity: ([r]) => {
-    const result = { inc: true, dec: true }
-    if (r.min < 0) result.inc = false
-    if (r.max > 0) result.dec = false
-    return [result]
-  },
-  calc: ([x]) => (x as number) * (x as number),
-})
-
-test('a stat shared by every candidate in the slot is evaluated once per prepare', () => {
-  let calls = 0
-  addCustomOperation('fixedStat', {
-    range: ([x]) => {
-      calls++
-      return x
-    },
-    monotonicity: () => [{ inc: true, dec: false }],
-    calc: ([x]) => x,
-  })
-  const score = sum(custom('fixedStat', r0), r1)
+test('a stat shared by every candidate in the slot is added in slot order', () => {
+  const score = sum(r0, r1)
   const plan = new RangePlan([score], 'q')
   const index = plan.indices.get(score)!
   plan.prepare(
@@ -119,7 +94,6 @@ test('a stat shared by every candidate in the slot is evaluated once per prepare
   expect(plan.maxs[index]).toBe(0.6000000000000001)
   plan.evaluate({ c0: 0.2, c1: 1 })
   expect(plan.maxs[index]).toBe(1.6)
-  expect(calls).toBe(1)
 })
 
 test('a range plan reuses invariant table bounds and refreshes them when the slot changes', () => {
@@ -339,17 +313,8 @@ describe('pruning', () => {
     pruneRange(state)
     expect(state.candidates).toEqual([[slots[0][0]], slots[1], slots[2]])
   })
-  test('splitting a simplified result reuses the final dominance analysis', () => {
-    let analyses = 0
-    addCustomOperation('increasing', {
-      range: ([x]) => x,
-      monotonicity: () => {
-        analyses++
-        return [{ inc: true, dec: false }]
-      },
-      calc: ([x]) => x,
-    })
-    const target = custom('increasing', r0)
+  test('splits a result that simplifies to a single node', () => {
+    const target = sumfrac(r0, 1)
     const result = prune([sum(0, target)], candidates, 'q', [0], 1, [
       new Map([
         [1, 0],
@@ -359,7 +324,6 @@ describe('pruning', () => {
     ])
     expect(result.nodes).toEqual([target])
     expect(result.monotonicities.get('c0')).toEqual({ inc: true, dec: false })
-    expect(analyses).toBe(1)
   })
   test('opposite uses of separate reads for one stat cannot dominate each other', () => {
     const target = sum(min(r0, 9), sumfrac(1, read({ q: 'c0' })))
@@ -368,14 +332,8 @@ describe('pruning', () => {
     expect(result.candidates[0]).toEqual(candidates[0])
   })
   test('an active filter rejects invalid inputs before narrowing an unconstrained objective', () => {
-    addCustomOperation('positiveDomain', {
-      range: ([x]) => {
-        if (x.max <= 0) throw new RangeError('positive input required')
-        return x
-      },
-      monotonicity: () => [{ inc: true, dec: false }],
-      calc: ([x]) => x,
-    })
+    // 0 / (0 + 0) has no value.
+    const objective = sumfrac(r0, 0)
     const slots = [
       [
         { id: 1, c0: 0 },
@@ -383,7 +341,7 @@ describe('pruning', () => {
       ],
     ]
     const result = prune(
-      [custom('positiveDomain', r0), r0],
+      [objective, r0],
       slots,
       'q',
       [Number.NEGATIVE_INFINITY, 1],
@@ -418,7 +376,6 @@ describe('state', () => {
     sumfrac(r0, r1),
     subscript(r0, [44, 2, 3, 4, 5, 22, 7, 8]),
     lookup(subscript(r0, ['a', 'b', 'c']), { a: r1, b: r2, c: 6 }),
-    custom('sqrt', sum(r0, -3)),
   ]
 
   const candidates: Candidate[][] = [
@@ -483,7 +440,6 @@ describe('state', () => {
       min: Number.NaN,
       max: Number.NaN,
     })
-    expect(nodeRanges.get(nodes[9])).toEqual({ min: 0, max: 16 }) // (r0 - 3)^2
   })
   describe('monotonicity', () => {
     // False negative is fine (inc/dec is `false` when it should be `true`).
@@ -688,22 +644,6 @@ describe('state', () => {
           const n2 = subscript(r0, [33, 44, 4, 3, 5])
           const m2 = getMonotonicity(flip(n2, inc))
           expect(m2.get('c0')).toEqual({ inc: false, dec: false })
-        })
-    })
-    describe('custom', () => {
-      for (const inc of [true, false])
-        test(inc ? 'inc' : 'dec', () => {
-          const pos = custom('sqrt', r0)
-          const mpos = getMonotonicity(flip(pos, inc))
-          expect(mpos.get('c0')).toEqual({ inc, dec: !inc })
-
-          const neg = custom('sqrt', sum(r0, -8))
-          const mneg = getMonotonicity(flip(neg, inc))
-          expect(mneg.get('c0')).toEqual({ inc: !inc, dec: inc })
-
-          const zero = custom('sqrt', sum(r0, -4))
-          const mzero = getMonotonicity(flip(zero, inc))
-          expect(mzero.get('c0')).toEqual({ inc: false, dec: false })
         })
     })
   })

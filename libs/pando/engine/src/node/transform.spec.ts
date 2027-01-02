@@ -1,11 +1,9 @@
 import { compileTagMapKeys, TagMapSubsetValues } from '../tag'
-import { addCustomOperation } from '../util'
 import { Calculator } from './calc'
 import {
   cmpEq,
   cmpGE,
   constant,
-  custom,
   lookup,
   max,
   min,
@@ -18,26 +16,6 @@ import {
 } from './construction'
 import type { AnyTagFree, NumTagFree } from './transform'
 import { compile, detach, mapBottomUp } from './transform'
-
-const unused = () => {
-  throw new Error('unused')
-}
-addCustomOperation('foo', {
-  range: unused,
-  monotonicity: unused,
-  calc: (args) => {
-    const [a, b, _, d] = args as number[]
-    return a + b + d
-  },
-})
-addCustomOperation('bar', {
-  range: unused,
-  monotonicity: unused,
-  calc: (args) => {
-    const [a, b, c, d] = args as string[]
-    return [d, c, b, a].join('/')
-  },
-})
 
 describe.each([false, true])('optimization with no-eval mode %s', (noEval) => {
   beforeEach(() => {
@@ -168,10 +146,6 @@ describe.each([false, true])('optimization with no-eval mode %s', (noEval) => {
       expect(runCompile(lookup('X', { a: 1, b: 2, c: 3, d: 4 }))).toEqual(
         Number.NaN
       )
-    })
-    test('custom computation', () => {
-      expect(runCompile(custom('foo', 1, 2, 3, 4))).toEqual(7)
-      expect(runCompile(custom('bar', 'a', 'b', 'c', 'd'))).toEqual('d/c/b/a')
     })
   })
 })

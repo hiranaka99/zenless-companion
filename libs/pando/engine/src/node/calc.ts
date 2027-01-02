@@ -1,13 +1,7 @@
 import type { DebugCalculator } from '../debug'
 import type { DedupTag, RawTagMapKeys, Tag, TagMapEntry } from '../tag'
 import { DedupTags, TagMapKeys, TagMapSubsetValues } from '../tag'
-import {
-  assertUnreachable,
-  customOps,
-  extract,
-  isDebug,
-  tagString,
-} from '../util'
+import { assertUnreachable, isDebug, tagString } from '../util'
 import type { arithmetic } from './formula'
 import type { AnyNode, BaseRead, NumNode, ReRead, StrNode } from './type'
 
@@ -178,10 +172,6 @@ export class Calculator<M = any> {
           throw new Error(`Ill-form read for ${tagString(newCache.tag)}`)
         const val = accumulate(ex, pre)
         return (computed[ex] = this.result(n, val, pre, empty, newCache.tag))
-      }
-      case 'custom': {
-        const x = this.operands(n.x, cache)
-        return this.result(n, customOps[n.ex].calc(extract(x, 'val')), x)
       }
       default:
         assertUnreachable(op)

@@ -1,6 +1,6 @@
 # Squad combat replay
 
-To write a rotation or compare two builds, start with [rotations](rotations.md). This page covers the engine underneath.
+To write a rotation, start with [rotations](rotations.md). This page covers the engine underneath.
 
 Phase 2 answers a conditional question. Given a squad, its builds, one enemy and an explicit history, what damage do the listed events deal? A completed replay means that every in-window event resolved under those inputs. The rotation still needs independent validation before anyone uses it to rank squads.
 

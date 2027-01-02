@@ -32,7 +32,7 @@ const { rotation, result, visits, notSimulated, unavailable } =
 | `seed`       | The same seed gives the same rotation. Another one searches in another order.                                                    |
 | `onProgress` | Gets the number of tries and the best damage so far. Return `true` to stop.                                                      |
 
-- **`rotation`** is plain JSON. `replaySquadRotation` and `compareSquadRotation` accept it, so you can test a gear change on the same rotation.
+- **`rotation`** is plain JSON. `replaySquadRotation` accepts it, so you can test a gear change on the same rotation.
 - **`result`** has the damage per Agent and per row, and the Stuns, Anomalies and Disorders in `caused`.
 - **`visits`** lists who did what and when.
 - **`notSimulated`** names larger parts of kits that are missing. Always show it next to the damage.

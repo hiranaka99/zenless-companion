@@ -1,5 +1,5 @@
 name: Set up workspace
-description: Installs Node and restores or installs node_modules without re-caching the git-tracked .yarn/cache.
+description: Installs Node and restores or installs node_modules.
 
 runs:
   using: composite

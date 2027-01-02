@@ -34,9 +34,7 @@ yarn-error.log
 testem.log
 /typings
 
-# Yarn zero-install
 .yarn/*
-!.yarn/cache
 !.yarn/patches
 !.yarn/plugins
 !.yarn/releases

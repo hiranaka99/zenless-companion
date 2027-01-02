@@ -60,6 +60,12 @@ it('keeps the Farming guide available while waiting for login, drops or a fresh 
   expect(screen.getByText(guide)).toBeTruthy()
 })
 
+function buttons(row: HTMLElement) {
+  return within(row)
+    .getAllByRole('button')
+    .map((button) => button.title)
+}
+
 it('follows individual game marks and upgrades in Review through a disconnect and ID reuse', async () => {
   const { db, baseline } = await linkedInventory()
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -118,7 +124,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   })
   expect(other.textContent).toContain('Marked for discard')
   expect(row.textContent).toContain('Game lock confirmed')
-  expect(within(row).queryByRole('button')).toBeNull()
+  expect(buttons(row)).toEqual(['Dismiss'])
   expect(
     db.discs.values.find((disc) => db.liveImport.gameId(disc.id) === first.id)
       ?.lock
@@ -160,5 +166,5 @@ it('follows individual game marks and upgrades in Review through a disconnect an
     .find((item) => item !== other)!
   expect(replacement.textContent).toContain('New')
   expect(replacement.textContent).toContain('Lock unknown')
-  expect(within(replacement).queryByRole('button')).toBeNull()
+  expect(buttons(replacement)).toEqual(['Dismiss'])
 })

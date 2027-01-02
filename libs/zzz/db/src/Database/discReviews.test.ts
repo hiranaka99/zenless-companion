@@ -312,3 +312,49 @@ it('ignores a contradictory observation in a backup without losing the review', 
   expect(copy.source).toBe('upgraded')
   expect(copy.preceding).toBeUndefined()
 })
+
+it('dismisses only the chosen copies until their stats change, across reloads and imports', () => {
+  const db = newDatabase()
+  importFile(db, inventory)
+  const [first, second] = db.discs.keys
+  db.discReviews.select([first, second])
+  db.discReviews.dismiss([first])
+  importFile(db, inventory)
+  db.discs.set(first, { location: 'Anby', lock: true })
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.discs.keys).toEqual([first, second])
+  expect(reloaded.discReviews.get().rows).toMatchObject([{ id: second }])
+  reloaded.discs.set(first, {
+    level: 3,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+  })
+  expect(reloaded.discReviews.get().rows).toMatchObject([
+    { id: first, source: 'upgraded' },
+    { id: second, source: 'selected' },
+  ])
+})
+
+it('undoes a dismissal in place without replacing newer reviews or reviving deleted discs', () => {
+  const db = newDatabase()
+  importFile(db, inventory)
+  const [first, second] = db.discs.keys
+  const third = db.discs.new({ ...disc, setKey: 'AstralVoice' })
+  const fourth = db.discs.new({ ...disc, setKey: 'PufferElectro' })
+  db.discReviews.select([first, second, third, fourth])
+  const before = db.discReviews.get().rows
+  db.discReviews.dismiss([second])()
+  expect(db.discReviews.get().rows).toEqual(before)
+
+  const undo = db.discReviews.dismiss([first, second, third])
+  db.discs.remove(third)
+  db.discs.set(second, {
+    level: 3,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+  })
+  undo()
+  expect(db.discReviews.get().rows).toMatchObject([
+    { id: second, source: 'upgraded' },
+    { id: first, source: 'selected' },
+    { id: fourth, source: 'new' },
+  ])
+})

@@ -8,8 +8,9 @@ import {
 } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
-import { astralVoiceDisc } from './gearTestUtils'
+import { addDisc, astralVoiceDisc } from './gearTestUtils'
 import Header from './Header'
 import { i18n, page } from './inventoryTestUtils'
 
@@ -167,4 +168,103 @@ it('resumes in the right database and reopens only a real upgrade while Review i
     db.discs.remove(id)
   })
   expect(screen.queryByRole('article')).toBeNull()
+})
+
+it('dismisses discs one by one or by filter, keeps them in Inventory and moves the focus along', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  const ids = [
+    db.discs.new(astralVoiceDisc),
+    addDisc(db, '1'),
+    addDisc(db, '2'),
+  ]
+  db.discReviews.select(ids)
+  const added = addDisc(db, '3')
+  render(page(db, <PageDiscs />, i18n, '/discs?view=review'))
+  const listed = () => db.discReviews.get().rows.map(({ id }) => id)
+  const dismissals = () => screen.getAllByTitle('Dismiss')
+  await screen.findAllByRole('article')
+  expect(listed()).toEqual([added, ...ids])
+
+  const [firstButton, nextButton] = dismissals()
+  act(() => firstButton.focus())
+  fireEvent.click(firstButton)
+  expect(listed()).toEqual(ids)
+  expect(document.activeElement).toBe(nextButton)
+  expect(
+    screen.getByText(/Dismissed 1 disc\. It stays in Inventory\./)
+  ).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(listed()).toEqual([added, ...ids])
+  expect(screen.queryByText(/Dismissed/)).toBeNull()
+
+  const filter = screen.getByRole('combobox', { name: 'Show discs' })
+  act(() => filter.focus())
+  fireEvent.keyDown(filter, { key: 'Enter' })
+  fireEvent.keyDown(await screen.findByRole('option', { name: 'Selected' }), {
+    key: 'Enter',
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss 3 discs' }))
+  expect(listed()).toEqual([added])
+
+  fireEvent.keyDown(filter, { key: 'Enter' })
+  fireEvent.keyDown(await screen.findByRole('option', { name: 'All discs' }), {
+    key: 'Enter',
+  })
+  const last = screen.getByRole('button', { name: 'Dismiss 1 disc' })
+  act(() => last.focus())
+  fireEvent.click(last)
+  expect(await screen.findByText('No discs to review')).toBeTruthy()
+  expect(db.discs.keys).toHaveLength(4)
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  expect(document.activeElement).toBe(undo)
+  fireEvent.click(undo)
+  expect(listed()).toEqual([added])
+  expect(document.activeElement).toBe(
+    screen.getByRole('region', { name: 'Disc Review' })
+  )
+})
+
+it('returns to the list after dismissing the disc opened from Home', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  const id = db.discs.new(astralVoiceDisc)
+  const other = addDisc(db, '1')
+  db.discReviews.select([id, other])
+  const copy = db.discReviews.copyKey(db.discReviews.get().rows[0])
+  render(page(db, <PageDiscs />, i18n, `/discs?view=review&copy=${copy}`))
+  fireEvent.click(await screen.findByTitle('Dismiss'))
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(screen.queryByText(/no longer available/)).toBeNull()
+  expect(db.discReviews.get().rows).toMatchObject([{ id: other }])
+})
+
+it('dismisses only the discs without a farming match from their section', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Ellen')
+  db.teams.getOrCreate('Ellen')
+  addDisc(db, '1', { location: 'Ellen' })
+  db.discFarming.set({ manual: ['Ellen'] })
+  // Shared in-game recommendations, see discAdvice.spec.tsx.
+  const match = addDisc(db, '4', {
+    setKey: 'WoodpeckerElectro',
+    mainStatKey: 'crit_dmg_',
+    substats: astralVoiceDisc.substats,
+  })
+  const unmatched = addDisc(db, '4', {
+    mainStatKey: 'hp_',
+    level: 15,
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'def_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+      { key: 'pen', upgrades: 5 },
+    ],
+  })
+  db.discReviews.select([match, unmatched])
+  render(page(db, <PageDiscs />, i18n, '/discs?view=review'))
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Dismiss all without a farming match',
+    })
+  )
+  expect(db.discReviews.get().rows).toMatchObject([{ id: match }])
 })

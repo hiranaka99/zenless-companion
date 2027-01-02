@@ -40,6 +40,7 @@ import {
   pendingDiscActions,
 } from '@zenless-companion/zzz/solver/disc-advice'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { NoticeSnackbar } from '@zenless-companion/zzz/ui/components'
 import {
   discMainValue,
   discSubstats,
@@ -50,10 +51,11 @@ import {
   useDiscAdvice,
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
+import { NoticeButton } from '@zenless-companion/zzz/ui/gear-move'
 import { useBelow } from '@zenless-companion/zzz/ui/inventory-grid'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
-import { ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { ChevronDownIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
@@ -127,7 +129,7 @@ export function Review({
           <CombinationProvider>
             <ConnectionStatus />
             <PinProvider>
-              <DiscReviewList />
+              <DismissibleReviews />
             </PinProvider>
           </CombinationProvider>
         )}
@@ -200,7 +202,67 @@ function shownChance({ primary }: DiscAdvice) {
   )
 }
 
-function DiscReviewList() {
+/** Offers to undo the last dismissal, even once the list is empty. */
+function DismissibleReviews() {
+  const { t } = useTranslation(['disc', 'header'])
+  const { database } = useDatabaseContext()
+  const region = useRef<HTMLElement>(null)
+  const notice = useRef<HTMLDivElement>(null)
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const [last, setLast] = useState<{
+    database: typeof database
+    count: number
+    undo: () => void
+  }>()
+  // Another database can open in the same slot.
+  const dismissed = last?.database === database ? last : undefined
+  useEffect(() => {
+    // The button that dismissed the last disc is gone.
+    if (dismissed && document.activeElement === document.body)
+      undoButton.current?.focus()
+  }, [dismissed])
+  function close() {
+    if (notice.current?.contains(document.activeElement))
+      region.current?.focus({ preventScroll: true })
+    setLast(undefined)
+  }
+  return (
+    <section
+      ref={region}
+      tabIndex={-1}
+      aria-label={t('header:tabs.review')}
+      className="outline-none"
+    >
+      <DiscReviewList
+        onDismiss={(ids) =>
+          setLast({
+            database,
+            count: ids.length,
+            undo: database.discReviews.dismiss(ids),
+          })
+        }
+      />
+      <div aria-live="polite" aria-atomic="true">
+        {dismissed && (
+          <NoticeSnackbar ref={notice} role="presentation" onClose={close}>
+            {t('review.dismissed', { count: dismissed.count })}{' '}
+            <NoticeButton
+              ref={undoButton}
+              onClick={() => {
+                dismissed.undo()
+                close()
+              }}
+            >
+              {t('review.undo')}
+            </NoticeButton>
+          </NoticeSnackbar>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function DiscReviewList({ onDismiss }: { onDismiss: (ids: string[]) => void }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen', 'header'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
@@ -280,6 +342,8 @@ function DiscReviewList() {
   const matches: { key: string; chance: number; row: ReactNode }[] = []
   const incomplete: ReactNode[] = []
   const unmatched: ReactNode[] = []
+  const dismissible: string[] = []
+  const dismissibleUnmatched: string[] = []
   for (const row of selected ? [selected] : rows) {
     const key = database.discReviews.copyKey(row)
     const disc = database.discs.get(row.id)
@@ -305,6 +369,11 @@ function DiscReviewList() {
       group === unmatched
         ? !showUnmatched
         : group === incomplete && filter !== 'assess' && !showIncomplete
+    const canDismiss = database.discReviews.canDismiss(row)
+    if (canDismiss) {
+      dismissible.push(row.id)
+      if (group === unmatched) dismissibleUnmatched.push(row.id)
+    }
     const item = (
       <ReviewRow
         key={key}
@@ -313,6 +382,14 @@ function DiscReviewList() {
         hidden={folded && focused !== key}
         references={references}
         setFocused={setFocused}
+        onDismiss={
+          canDismiss
+            ? () => {
+                onDismiss([row.id])
+                if (selected) setFilter(filter)
+              }
+            : undefined
+        }
       />
     )
     if (group) group.push(item)
@@ -351,24 +428,36 @@ function DiscReviewList() {
       </>
     )
     visible.push(
-      <h3 key={label} className="border-t">
-        {filter === 'assess' ? (
-          <span className="block py-3 font-semibold">{title}</span>
-        ) : (
-          <button
-            type="button"
-            className="flex min-h-11 w-full items-center gap-2 py-3 text-left font-semibold text-heading hover:text-primary"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
+      <div key={label} className="flex items-center gap-2 border-t">
+        <h3 className="grow">
+          {filter === 'assess' ? (
+            <span className="block py-3 font-semibold">{title}</span>
+          ) : (
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-2 py-3 text-left font-semibold text-heading hover:text-primary"
+              aria-expanded={open}
+              onClick={() => toggle(!open)}
+            >
+              <ChevronDownIcon
+                aria-hidden
+                className={open ? 'size-4' : 'size-4 -rotate-90'}
+              />
+              {title}
+            </button>
+          )}
+        </h3>
+        {group === unmatched && dismissibleUnmatched.length > 0 && (
+          <Button
+            variant="ghost"
+            aria-label={t('review.dismissUnmatched')}
+            className="max-md:h-11 pointer-coarse:h-11"
+            onClick={() => onDismiss(dismissibleUnmatched)}
           >
-            <ChevronDownIcon
-              aria-hidden
-              className={open ? 'size-4' : 'size-4 -rotate-90'}
-            />
-            {title}
-          </button>
+            {t('review.dismissAll')}
+          </Button>
         )}
-      </h3>,
+      </div>,
       ...group
     )
   }
@@ -418,6 +507,15 @@ function DiscReviewList() {
               </SelectContent>
             </Select>
           )}
+          {!selected && dismissible.length > 0 && (
+            <Button
+              variant="outline"
+              className="max-md:h-11 pointer-coarse:h-11"
+              onClick={() => onDismiss(dismissible)}
+            >
+              {t('review.dismissCount', { count: dismissible.length })}
+            </Button>
+          )}
           <CombinationLimit />
         </div>
       </div>
@@ -426,13 +524,28 @@ function DiscReviewList() {
   )
 }
 
+/** Keyboard players can dismiss several discs in a row. */
+function focusNextDismiss(button: HTMLElement) {
+  let next = button.closest('article')?.nextElementSibling
+  while (next) {
+    const dismiss =
+      next instanceof HTMLElement &&
+      !next.hidden &&
+      next.querySelector<HTMLElement>(':scope > [data-dismiss]')
+    if (dismiss) return dismiss.focus({ preventScroll: true })
+    next = next.nextElementSibling
+  }
+}
+
 function ReviewRow({
   row,
   advice,
   hidden,
   references,
   setFocused,
+  onDismiss,
 }: {
+  onDismiss?: () => void
   setFocused: (key?: string) => void
   row: DiscReview
   advice: DiscAdvice
@@ -464,7 +577,7 @@ function ReviewRow({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
       }}
       aria-label={identity}
-      className="grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr]"
+      className="relative grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 pr-12 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr]"
     >
       <div className="flex items-start gap-3">
         <img src={discDefIcon(setKey)} alt="" className="size-12 shrink-0" />
@@ -519,6 +632,22 @@ function ReviewRow({
         row={row}
         references={references}
       />
+      {onDismiss && (
+        <Button
+          data-dismiss
+          variant="ghost"
+          size="icon"
+          className="absolute top-3 right-0 max-md:size-11 pointer-coarse:size-11"
+          aria-label={`${t('review.dismiss')} · ${identity}`}
+          title={t('review.dismiss')}
+          onClick={(event) => {
+            focusNextDismiss(event.currentTarget)
+            onDismiss()
+          }}
+        >
+          <XIcon aria-hidden />
+        </Button>
+      )}
     </article>
   )
 }

@@ -204,6 +204,39 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         ],
       })
   }
+  /**
+   * Live Import finds a copy that lost its game ID through its review. Without
+   * the review, the next snapshot could add that copy again.
+   */
+  canDismiss({ id, source }: DiscReview) {
+    const { liveImport } = this.database
+    return (
+      source !== 'ambiguous' || !liveImport.accountId || !!liveImport.gameId(id)
+    )
+  }
+  /** Takes the discs off the list until their stats change. Returns an undo. */
+  dismiss(ids: Iterable<string>) {
+    const dismissed = new Set(ids)
+    const before = this.data.rows
+    const kept = before.filter(
+      (row) => !dismissed.has(row.id) || !this.canDismiss(row)
+    )
+    this.replace({ ...this.data, rows: kept })
+    return () => {
+      // A disc that changed since then keeps its newer review.
+      const current = new Map(this.data.rows.map((row) => [row.id, row]))
+      const removed = new Set(before.filter((row) => !kept.includes(row)))
+      const restored = before.flatMap((row) => {
+        const now = current.get(row.id)
+        if (now === row) current.delete(row.id)
+        return now === row || (!now && removed.has(row)) ? [row] : []
+      })
+      this.replace({
+        ...this.data,
+        rows: [...current.values(), ...this.restoreRows(restored)],
+      })
+    }
+  }
 
   // Coalesce all the writes of an upload or snapshot into one update.
   // A file can establish which stats survived without identifying the copy.

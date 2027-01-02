@@ -206,7 +206,7 @@ Each database slot holds a separate account. Changes may not be saved when the b
 
 ## Companion for Windows
 
-The Windows app has the same pages as the website and can read your inventory from the game itself. It works offline, except for the enemies and recommended teams of the current Endgame. It needs **Windows 11 on an x64 PC**. On Windows 10, use the website with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher).
+The Windows app has the same pages as the website and can read your inventory from the game itself. It works offline, except for update checks and the enemies and recommended teams of the current Endgame. It needs **Windows 11 on an x64 PC**. On Windows 10, use the website with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher).
 
 ### Download and open it
 
@@ -239,15 +239,15 @@ Turn the switch off to stop. Closing Companion stops it too. Minimizing doesn’
 - **Save pull history** is off by default. Turn it on before Game sync, then open **Signal Search → Search History** in the game. Companion asks HoYoverse for your pulls with the game’s temporary access key. The key stays in memory and goes only to HoYoverse.
 - **Export JSON on stop** saves the last complete inventory to a file that **Upload** can import. It has no plans, squads or saved builds. Use **Download** to back those up.
 
-| What you see | What to do |
-| --- | --- |
-| **Permission declined** | Turn Game sync on again and approve the Windows prompt. |
-| **Capture unavailable** | Windows refused the capture. Export a JSON file with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory) and **Upload** it instead. |
-| **Capture interrupted** | Turn Game sync on again, then log in to the game again. |
-| **No inventory yet** | Return to the login screen and log in to ZZZ again. This can help after your PC wakes from sleep. |
-| **Port 23314 busy** | Close ZZZ-Fetcher or turn off its Live Import, then turn Game sync on again. |
-| **Out of date** | Log in to the game again. |
-| Nothing arrives after a game update | Game sync may need an update. Check for a [new release](https://github.com/hiranaka99/zenless-companion/releases/latest). |
+| What you see                        | What to do                                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Permission declined**             | Turn Game sync on again and approve the Windows prompt.                                                                                                        |
+| **Capture unavailable**             | Windows refused the capture. Export a JSON file with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory) and **Upload** it instead. |
+| **Capture interrupted**             | Turn Game sync on again, then log in to the game again.                                                                                                        |
+| **No inventory yet**                | Return to the login screen and log in to ZZZ again. This can help after your PC wakes from sleep.                                                              |
+| **Port 23314 busy**                 | Close ZZZ-Fetcher or turn off its Live Import, then turn Game sync on again.                                                                                   |
+| **Out of date**                     | Log in to the game again.                                                                                                                                      |
+| Nothing arrives after a game update | Game sync may need an update. Choose **Check for updates** in Settings.                                                                                        |
 
 ### ZZZ-Fetcher
 
@@ -255,7 +255,13 @@ Game sync updates only the databases in the Windows app, never the website. It r
 
 ### Update or remove it
 
-To update, close the app and replace the file with the one from the latest release. Your data stays, because it is in `%LOCALAPPDATA%\io.github.hiranaka99.zenless-companion`, not next to the file. Download a backup first.
+The app checks GitHub for a new version when it opens and then daily. To stop that, turn off **Settings → Updates → Check for updates automatically**. **Check for updates** still works. Dismissing the message hides it until the next version.
+
+1. Download a backup of your databases in **Settings**.
+2. Choose **Download** in the message and confirm the link. Your browser downloads the new file. You can also get it from the [latest release](https://github.com/hiranaka99/zenless-companion/releases/latest).
+3. Close Companion, replace the old file with the new one and open it. Windows may show the same warning as the first time.
+
+Your data stays, because it is in `%LOCALAPPDATA%\io.github.hiranaka99.zenless-companion`, not next to the file.
 
 To remove the app, delete the file. Delete that folder too if you want to erase your databases, plans and settings. That can’t be undone.
 

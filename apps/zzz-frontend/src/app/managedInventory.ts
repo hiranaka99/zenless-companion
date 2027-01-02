@@ -104,3 +104,5 @@ export function loadSettingsPage() {
 export function loadPullsPage() {
   return import('./DesktopPullsPage.js')
 }
+
+export { UpdateNotice } from './UpdateNotice'

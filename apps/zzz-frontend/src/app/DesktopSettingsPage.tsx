@@ -8,6 +8,7 @@ import { SettingsSection } from '@zenless-companion/zzz/ui/settings'
 import { FileJsonIcon } from 'lucide-react'
 import { useId } from 'react'
 import { gameSyncBuild, pullsMessage, useGameSyncPanel } from './gameSyncPanel'
+import { UpdateSettings } from './UpdateSettings'
 
 // A completed result survives restarts and runs with export turned off.
 // Keep native warnings (including a backup taken before a gap) intact.
@@ -23,6 +24,7 @@ export default function DesktopSettingsPage() {
   return (
     <PageSettings>
       <GameSync />
+      <UpdateSettings />
     </PageSettings>
   )
 }

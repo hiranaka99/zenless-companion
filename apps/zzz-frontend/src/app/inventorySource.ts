@@ -10,3 +10,8 @@ export function loadSettingsPage() {
 export function loadPullsPage() {
   return import('@zenless-companion/zzz/page-pulls')
 }
+
+/** The site is always current. */
+export function UpdateNotice() {
+  return null
+}

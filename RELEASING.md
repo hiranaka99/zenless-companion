@@ -64,7 +64,7 @@ If Pages fails after publication, the download remains available. Rerun failed j
 
 ## Withdraw a Windows download
 
-The site doesn't use these files, so removing them leaves it untouched.
+The site doesn't use these files, so removing them leaves it untouched. The Windows app stops offering the version at its next update check. It finds downloads by their `-windows-x64.exe` ending, so keep that name.
 
 ```sh
 tag=v1.2.3

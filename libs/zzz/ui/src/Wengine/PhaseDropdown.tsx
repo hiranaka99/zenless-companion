@@ -1,6 +1,6 @@
 import { allPhaseKeys, type PhaseKey } from '@zenless-companion/zzz/consts'
+import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
 import { useTranslation } from 'react-i18next'
-import { GearMenu } from '../Components/GearMenu'
 
 export function PhaseDropdown({
   phase,
@@ -12,12 +12,12 @@ export function PhaseDropdown({
   const { t } = useTranslation('ui')
   const label = (value: PhaseKey) => t('phase', { value })
   return (
-    <GearMenu
+    <MenuButton
       value={phase}
       onSelect={setPhase}
       choices={allPhaseKeys.map((value) => ({ value, label: label(value) }))}
     >
       {label(phase)}
-    </GearMenu>
+    </MenuButton>
   )
 }

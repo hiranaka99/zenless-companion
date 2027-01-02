@@ -1,10 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { TagContext } from '@zenless-companion/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@zenless-companion/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
   allAttributeKeys,
@@ -16,16 +11,10 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import {
-  CharacterContext,
   DatabaseContext,
   useCharacter,
-  useTargetSetting,
   useTeam,
 } from '@zenless-companion/zzz/db-ui'
-import {
-  CharCalcProvider,
-  useSetConditionals,
-} from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
@@ -34,6 +23,7 @@ import { testDatabaseContext } from '../../../../tools/testing/testDatabaseConte
 import pageLabels from '../../localization/assets/locales/en/page_optimize.json'
 import { BonusStatsSection } from './BonusStats'
 import { EnemyStatsSection } from './EnemyStats'
+import { SetupProvider } from './SetupProvider'
 
 beforeAll(() => {
   i18n.addResourceBundle('en', 'page_optimize', pageLabels)
@@ -42,31 +32,10 @@ beforeAll(() => {
 function Wrapper({ children }: { children: ReactNode }) {
   const character = useCharacter('Anby')!
   const team = useTeam('Anby')!
-  const conditionals = useTargetSetting('Anby', 'conditionals')
-  const set = useSetConditionals('Anby')
   return (
-    <CharacterContext.Provider value={character}>
-      <TagContext.Provider
-        value={{ src: 'Anby', dst: 'Anby', preset: 'preset0' }}
-      >
-        <CharCalcProvider
-          character={character}
-          team={team}
-          wengineId={character.equippedWengine}
-          discIds={character.equippedDiscs}
-        >
-          <ConditionalValuesContext.Provider value={conditionals}>
-            <SetConditionalContext.Provider
-              value={(sheet, condKey, src, dst, condValue) =>
-                set([{ sheet, condKey, src, dst, condValue }])
-              }
-            >
-              {children}
-            </SetConditionalContext.Provider>
-          </ConditionalValuesContext.Provider>
-        </CharCalcProvider>
-      </TagContext.Provider>
-    </CharacterContext.Provider>
+    <SetupProvider character={character} team={team}>
+      {children}
+    </SetupProvider>
   )
 }
 

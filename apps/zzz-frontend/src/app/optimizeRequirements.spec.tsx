@@ -396,7 +396,7 @@ it('opens the setting that rules out the discs of a slot', async () => {
   await adjust()
   expect(settingRow('Disc levels').getAttribute('aria-expanded')).toBe('true')
   expect(
-    screen.getByRole('textbox', { name: 'Minimum disc level' })
+    screen.getByRole('spinbutton', { name: 'Minimum disc level' })
   ).toBeTruthy()
 })
 
@@ -441,7 +441,7 @@ it('says below Optimize what blocks a search and opens the setting to change', a
   await follow()
   expect(
     document
-      .querySelector('#opt-section-eq button[aria-expanded]')
+      .querySelector('#opt-setting-eq button[aria-expanded]')
       ?.getAttribute('aria-expanded')
   ).toBe('true')
 

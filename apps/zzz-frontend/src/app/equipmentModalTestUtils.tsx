@@ -13,7 +13,7 @@ import page_characters from '../../../../libs/zzz/localization/assets/locales/en
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
-import { addDisc } from './gearTestUtils'
+import { astralVoiceDisc } from './gearTestUtils'
 
 const i18n = createInstance()
 beforeAll(async () => {
@@ -52,14 +52,5 @@ export function addEditorDisc(
   id: string,
   change: Partial<ICachedDisc> = {}
 ) {
-  addDisc(db, '4', {
-    id,
-    setKey: 'AstralVoice',
-    substats: [
-      { key: 'atk_', upgrades: 1 },
-      { key: 'def_', upgrades: 1 },
-      { key: 'crit_', upgrades: 1 },
-    ],
-    ...change,
-  })
+  db.discs.set(id, { ...astralVoiceDisc, ...change })
 }

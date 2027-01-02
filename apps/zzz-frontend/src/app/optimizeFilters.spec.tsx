@@ -164,7 +164,7 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
     screen.getByLabelText('Eligible discs by slot').textContent
   await openSetting('Disc levels')
   for (const name of ['Minimum disc level', 'Maximum disc level']) {
-    expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
     expect(screen.getByRole('slider', { name })).toBeTruthy()
   }
   await openSetting('Main stats')
@@ -227,10 +227,10 @@ it('enables W-Engine filters with optimization and preserves the selected option
   fireEvent.click(optimize)
   expect(optimize.getAttribute('aria-checked')).toBe('true')
   for (const name of ['Minimum W-Engine level', 'Maximum W-Engine level']) {
-    expect(screen.getByRole('textbox', { name })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
     expect(screen.getByRole('slider', { name })).toBeTruthy()
   }
-  const maximum = screen.getByRole<HTMLInputElement>('textbox', {
+  const maximum = screen.getByRole<HTMLInputElement>('spinbutton', {
     name: 'Maximum W-Engine level',
   })
   const upperBound = screen

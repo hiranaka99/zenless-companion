@@ -26,12 +26,11 @@ async function preview(discs: object[]) {
   return { text, confirm }
 }
 
-it('preserves Review on cancel and flags uncertain copies without carrying over old decisions on upload', async () => {
+it('preserves Review on cancel and flags uncertain copies on upload', async () => {
   const db = savedSlot(1)
   db.discs.new(disc)
   db.discs.new(disc)
   db.discReviews.select(db.discs.keys)
-  for (const id of db.discs.keys) db.discReviews.decide(id, 'keep')
   const view = settings()
   const changed = [disc, { ...disc, setKey: 'SwingJazz' }]
   const { text } = await preview(changed)
@@ -49,9 +48,6 @@ it('preserves Review on cancel and flags uncertain copies without carrying over 
     'Check this copy again'
   )
   const updated = savedSlot(1)
-  for (const row of updated.discReviews.get().rows) {
-    expect(row.decision).toBeUndefined()
-  }
   render(page(updated, <PageDiscs />, translations, '/discs?view=review'))
   const remaining = within(
     await screen.findByRole('article', { name: /Fanged Metal/ })

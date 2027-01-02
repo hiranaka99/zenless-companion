@@ -1,6 +1,4 @@
-import { handleMultiSelect } from '@zenless-companion/common/util'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
-import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -13,28 +11,23 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { Toggle } from '@zenless-companion/zzz/kit/toggle'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import {
   type CharacterSortKey,
   characterSortKeys,
   useCharacterQuery,
 } from '@zenless-companion/zzz/ui/character'
 import {
+  CharSpecialtyToggle,
+  ElementToggle,
+} from '@zenless-companion/zzz/ui/toggles'
+import {
   ArrowDownIcon,
   ArrowUpIcon,
   BanIcon,
   SlidersHorizontalIcon,
 } from 'lucide-react'
-import {
-  memo,
-  type ReactNode,
-  Suspense,
-  useDeferredValue,
-  useMemo,
-  useState,
-} from 'react'
+import { memo, Suspense, useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceMenu } from './ChoiceMenu'
 import { PickerBody, PickerDialog } from './PickerDialog'
@@ -93,8 +86,6 @@ const everything = {
   specialtyType: [...allSpecialtyKeys],
   attribute: [...allAttributeKeys],
 }
-const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
-const toggleAttribute = handleMultiSelect([...allAttributeKeys])
 
 function AgentList({ onSelect, current, teammateOf }: AgentPickerProps) {
   const { t } = useTranslation(['page_optimize', 'page_characters', 'ui'])
@@ -206,55 +197,20 @@ function AgentList({ onSelect, current, teammateOf }: AgentPickerProps) {
           </div>
           {showFilters && (
             <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <FilterGroup label={t('page_wengine:specialty.label')}>
-                {allSpecialtyKeys.map((key) => (
-                  <FilterToggle
-                    key={key}
-                    name={t(`page_wengine:specialty.${key}`)}
-                    tally={charSpecialtyTotals[key]}
-                    pressed={
-                      filters.specialtyType.length < allSpecialtyKeys.length &&
-                      filters.specialtyType.includes(key)
-                    }
-                    onToggle={() =>
-                      setFilters({
-                        ...filters,
-                        specialtyType: toggleSpecialty(
-                          filters.specialtyType,
-                          key
-                        ),
-                      })
-                    }
-                  >
-                    <img
-                      src={specialtyDefIcon(key)}
-                      alt=""
-                      className="size-6"
-                    />
-                  </FilterToggle>
-                ))}
-              </FilterGroup>
-              <FilterGroup label={t('page_characters:filter.attribute')}>
-                {allAttributeKeys.map((key) => (
-                  <FilterToggle
-                    key={key}
-                    name={t(`sheet:attributes.${key}`)}
-                    tally={attributeTotals[key]}
-                    pressed={
-                      filters.attribute.length < allAttributeKeys.length &&
-                      filters.attribute.includes(key)
-                    }
-                    onToggle={() =>
-                      setFilters({
-                        ...filters,
-                        attribute: toggleAttribute(filters.attribute, key),
-                      })
-                    }
-                  >
-                    <ElementIcon ele={key} />
-                  </FilterToggle>
-                ))}
-              </FilterGroup>
+              <CharSpecialtyToggle
+                compact
+                value={filters.specialtyType}
+                onChange={(specialtyType) =>
+                  setFilters({ ...filters, specialtyType })
+                }
+                totals={charSpecialtyTotals}
+              />
+              <ElementToggle
+                compact
+                value={filters.attribute}
+                onChange={(attribute) => setFilters({ ...filters, attribute })}
+                totals={attributeTotals}
+              />
             </div>
           )}
           {(filtered || (!matches.length && search.query)) && (
@@ -362,46 +318,3 @@ const AgentOption = memo(function AgentOption({
     </span>
   )
 })
-
-function FilterGroup({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-1 text-muted-foreground text-sm">{label}</legend>
-      <div className="flex flex-wrap gap-1">{children}</div>
-    </fieldset>
-  )
-}
-
-function FilterToggle({
-  name,
-  tally,
-  pressed,
-  onToggle,
-  children,
-}: {
-  name: string
-  tally: number
-  pressed: boolean
-  onToggle: () => void
-  children: ReactNode
-}) {
-  const { t } = useTranslation('page_characters')
-  return (
-    <Toggle
-      variant="outline"
-      pressed={pressed}
-      onPressedChange={onToggle}
-      aria-label={t('filter.option', { name, tally })}
-      className="h-11 min-w-11 gap-1.5 px-2 text-lg lg:h-9"
-    >
-      {children}
-      <span className="text-sm tabular-nums">{tally}</span>
-    </Toggle>
-  )
-}

@@ -1252,17 +1252,7 @@ describe('in a tab that is older than the saved data', () => {
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })
-    localStorage.setItem(
-      'zzz_liveImport',
-      JSON.stringify({
-        slot: 1,
-        accountId: 'Europe:10000001',
-        runId: 'run',
-        captureSession: 1,
-        seq: 1,
-      })
-    )
-    localStorage.setItem('zzz_liveImport_ids', '{}')
+    localStorage.setItem('zzz_liveImport', linked(1))
     localStorage.setItem('zzzLiveImportBackup_1', '"original"')
     const update = await openOlderTab()
     const names = screen.getAllByDisplayValue(/^Inventory [12]$/)

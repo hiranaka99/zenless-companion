@@ -1,13 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { objKeyMap } from '@zenless-companion/common/util'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import type { FunctionComponent } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addLeveledDiscs } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   confirmEquip,
@@ -49,30 +45,12 @@ function setup() {
     useEquipped: true,
     useEquippedWengine: true,
   })
-  const addDiscs = (level: number, location: 'Anby' | '') =>
-    objKeyMap(allDiscSlotKeys, (slotKey) =>
-      database.discs.new({
-        slotKey,
-        setKey: Number(slotKey) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-        rarity: 'S',
-        level,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
-        substats: [
-          { key: 'pen', upgrades: 1 },
-          { key: 'def_', upgrades: 1 },
-          { key: 'crit_dmg_', upgrades: 1 + level / 3 },
-        ],
-        location,
-        lock: false,
-        trash: false,
-      })
-    )
   const wengineId = database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const worn = addDiscs(0, 'Anby')
-  const better = addDiscs(15, '')
+  const worn = addLeveledDiscs(database, 0, 'Anby')
+  const better = addLeveledDiscs(database, 15, '')
   return { database, worn, better, wengineId }
 }
 

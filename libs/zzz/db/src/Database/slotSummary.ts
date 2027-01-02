@@ -20,10 +20,10 @@ export type SlotSummary = {
   numWatchedAgents?: number
 }
 
-export function saveSlotSummary(db: ZzzDatabase) {
+export function slotSummaryOf(db: ZzzDatabase): SlotSummary {
   const { name, lastEdit } = db.dbMeta.get()
   const { items, bangboo } = db.accountData.get()
-  const summary: SlotSummary = {
+  return {
     accountId: db.liveImport.accountId,
     name,
     lastEdit,
@@ -38,6 +38,10 @@ export function saveSlotSummary(db: ZzzDatabase) {
     numGoals: db.optimizationGoals.size || undefined,
     numWatchedAgents: db.discFarming.watches.agents.length || undefined,
   }
+}
+
+export function saveSlotSummary(db: ZzzDatabase) {
+  const summary = slotSummaryOf(db)
   const key = slotSummaryKey(db.dbIndex)
   const value = JSON.stringify(summary)
   if (!isOutdated() && localStorage.getItem(key) !== value) {

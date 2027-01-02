@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { test } from './desktop.mjs'
-import { discs, seed } from './seed.mjs'
+import { discs, openWith, seed } from './seed.mjs'
 
 // Synthetic PEN target, as in discRules.spec. Only a fourth line of PEN
 // can improve on the equipped copy, and it needs at least one upgrade.
@@ -62,13 +62,7 @@ test('Disc Review shows the range and best fourth substat while Watchlist uses t
   await page.goto(comparison.url)
   await expect(page.getByRole('banner')).toBeVisible()
   for (const target of [page, (await desktop.open()).page]) {
-    await target.evaluate((entries) => {
-      localStorage.clear()
-      for (const [key, value] of Object.entries(entries))
-        localStorage.setItem(key, JSON.stringify(value))
-      history.replaceState(null, '', '#/discs?view=farming')
-    }, inventory)
-    await target.reload()
+    await openWith(target, inventory, '/discs?view=farming')
     await target.getByRole('link', { name: 'Disc Review' }).click()
     await expect(
       target.getByRole('heading', { name: 'No discs to review' })

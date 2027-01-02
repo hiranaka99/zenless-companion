@@ -1,12 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { objKeyMap } from '@zenless-companion/common/util'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
 import { type BuildGear, initialWengine } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addLeveledDiscs } from './gearTestUtils'
 import {
   renderOptimize,
   setupAnby,
@@ -34,23 +30,7 @@ function setup() {
   })
   const addGear = (level: number, location: 'Anby' | ''): BuildGear => ({
     wengineId,
-    discIds: objKeyMap(allDiscSlotKeys, (slotKey) =>
-      database.discs.new({
-        slotKey,
-        setKey: Number(slotKey) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-        rarity: 'S',
-        level,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
-        substats: [
-          { key: 'pen', upgrades: 1 },
-          { key: 'def_', upgrades: 1 },
-          { key: 'crit_dmg_', upgrades: 1 + level / 3 },
-        ],
-        location,
-        lock: false,
-        trash: false,
-      })
-    ),
+    discIds: addLeveledDiscs(database, level, location),
   })
   const worn = addGear(0, 'Anby')
   const good = addGear(12, '')

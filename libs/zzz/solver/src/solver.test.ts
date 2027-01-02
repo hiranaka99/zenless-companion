@@ -64,6 +64,7 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { getWengineStats } from '@zenless-companion/zzz/stats/wengine'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { inventory } from '../benchmarkInventory'
 import { bruteForce, expectSame } from './bruteForceTestUtils'
 import {
   buildDetachedSolverBase,
@@ -1160,30 +1161,7 @@ test.each([false, true])(
   }
 )
 
-// Use the seed and distributions from benchmarkInventory.ts. Damage,
-// set effects and weapon tables come from the registered formula sheets.
-function seededDiscs(
-  size: number,
-  create = (i: number): ICachedDisc => ({ ...randomDevDisc(), id: `d-${i}` })
-) {
-  const slots = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
-  let seed = 42
-  const random = vi
-    .spyOn(Math, 'random')
-    .mockImplementation(
-      () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
-    )
-  try {
-    for (let i = 0; i < size; i++) {
-      const d = create(i)
-      slots[d.slotKey].push(d)
-    }
-    return slots
-  } finally {
-    random.mockRestore()
-  }
-}
-
+// Damage, set effects and weapon tables come from the registered formula sheets.
 async function damageRequest(
   key: 'Anby' | 'Yixuan' | 'Aria',
   discsBySlot: OptimizeRequestArgs['discsBySlot'],
@@ -1239,7 +1217,7 @@ test('two copies of the stronger W-Engine lead a seeded search, in their order',
     modification: 0,
     phase: 1,
   } as const
-  const request = await damageRequest('Anby', seededDiscs(200), [
+  const request = await damageRequest('Anby', inventory(200), [
     strong,
     weak,
     { ...strong, id: 'copy' },
@@ -1259,7 +1237,7 @@ test('two copies of the stronger W-Engine lead a seeded search, in their order',
 test.each(['Anby', 'Yixuan', 'Aria'] as const)(
   '%s 4+2 top five match the complete ranking at an exact filtered cutoff',
   async (key) => {
-    const slots = seededDiscs(100)
+    const slots = inventory(100)
     const sets = [
       'WoodpeckerElectro',
       'BranchBladeSong',
@@ -1299,7 +1277,7 @@ test.each(['Anby', 'Yixuan', 'Aria'] as const)(
 test.each([500, 2000])(
   '%i discs keep exact top scores and input-order ties after grouped and unrestricted pruning',
   async (size) => {
-    const discsBySlot = seededDiscs(size, (i) => {
+    const discsBySlot = inventory(size, (i) => {
       const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
       return {
         ...randomDevDisc(slot),

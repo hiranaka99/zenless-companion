@@ -2,26 +2,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
-import type { IDisc } from '@zenless-companion/zzz/schema'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { renderPage } from './characterTestUtils'
-
-// Same fixture as the inventory tests, including its equipped copy.
-const base: IDisc = {
-  setKey: 'AstralVoice',
-  rarity: 'S',
-  slotKey: '4',
-  mainStatKey: 'hp_',
-  level: 0,
-  substats: [
-    { key: 'atk_', upgrades: 1 },
-    { key: 'def_', upgrades: 1 },
-    { key: 'crit_', upgrades: 1 },
-  ],
-  location: '',
-  lock: false,
-  trash: false,
-}
+import { astralVoiceDisc } from './gearTestUtils'
 
 async function openDuplicates(database: ZzzDatabase) {
   renderPage(database, { route: '/discs', element: <PageDiscs /> })
@@ -34,17 +17,21 @@ async function openDuplicates(database: ZzzDatabase) {
 
 it('shows the disc once, and each saved copy with its own owner, lock and edit action', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  db.discs.set('first', base)
-  db.discs.set('equipped', { ...base, location: 'Nicole', lock: true })
-  db.discs.set('last', base)
+  db.discs.set('first', astralVoiceDisc)
+  db.discs.set('equipped', {
+    ...astralVoiceDisc,
+    location: 'Nicole',
+    lock: true,
+  })
+  db.discs.set('last', astralVoiceDisc)
   db.discs.set('differentOrder', {
-    ...base,
-    substats: [...base.substats].reverse(),
+    ...astralVoiceDisc,
+    substats: [...astralVoiceDisc.substats].reverse(),
   })
   db.discs.set('upgrade', {
-    ...base,
+    ...astralVoiceDisc,
     level: 3,
-    substats: [...base.substats, { key: 'pen', upgrades: 1 }],
+    substats: [...astralVoiceDisc.substats, { key: 'pen', upgrades: 1 }],
   })
   const modal = await openDuplicates(db)
   expect(
@@ -86,7 +73,7 @@ it('shows the disc once, and each saved copy with its own owner, lock and edit a
 
 it('windows a large duplicate group while keeping the final copy reachable', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  for (let i = 0; i < 48; i++) db.discs.new(base)
+  for (let i = 0; i < 48; i++) db.discs.new(astralVoiceDisc)
   const modal = await openDuplicates(db)
   expect(modal.getAllByRole('listitem').length).toBeLessThan(48)
   expect(modal.getByRole('heading', { name: 'Copy 1' })).toBeTruthy()
@@ -98,12 +85,12 @@ it('windows a large duplicate group while keeping the final copy reachable', asy
 
 it('keeps the focused copy when a new duplicate starts windowing the list', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  for (let i = 0; i < 24; i++) db.discs.new(base)
+  for (let i = 0; i < 24; i++) db.discs.new(astralVoiceDisc)
   const modal = await openDuplicates(db)
   const edit = modal.getAllByRole('button', { name: 'Edit disc' })[23]
   act(() => edit.focus())
   act(() => {
-    db.discs.new(base)
+    db.discs.new(astralVoiceDisc)
   })
   expect(document.activeElement).toBe(edit)
   expect(modal.getByText('Copy 23')).toBeTruthy()
@@ -112,8 +99,9 @@ it('keeps the focused copy when a new duplicate starts windowing the list', asyn
 
 it('keeps focus and tab neighbors mounted across duplicate groups', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  for (let i = 0; i < 2; i++) db.discs.new(base)
-  for (let i = 0; i < 30; i++) db.discs.new({ ...base, setKey: 'SwingJazz' })
+  for (let i = 0; i < 2; i++) db.discs.new(astralVoiceDisc)
+  for (let i = 0; i < 30; i++)
+    db.discs.new({ ...astralVoiceDisc, setKey: 'SwingJazz' })
   const modal = await openDuplicates(db)
   const edit = modal.getAllByRole('button', { name: 'Edit disc' })[1]
   act(() => edit.focus())
@@ -130,11 +118,14 @@ it('keeps focus and tab neighbors mounted across duplicate groups', async () => 
 
 it('merges copies linked by partial substats, shows what differs and keeps unrelated groups separate', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  db.discs.set('partial', { ...base, substats: base.substats.slice(0, 2) })
-  db.discs.set('first', base)
-  db.discs.set('last', base)
-  db.discs.set('other', { ...base, setKey: 'SwingJazz' })
-  db.discs.set('otherCopy', { ...base, setKey: 'SwingJazz' })
+  db.discs.set('partial', {
+    ...astralVoiceDisc,
+    substats: astralVoiceDisc.substats.slice(0, 2),
+  })
+  db.discs.set('first', astralVoiceDisc)
+  db.discs.set('last', astralVoiceDisc)
+  db.discs.set('other', { ...astralVoiceDisc, setKey: 'SwingJazz' })
+  db.discs.set('otherCopy', { ...astralVoiceDisc, setKey: 'SwingJazz' })
   const modal = await openDuplicates(db)
   expect(modal.getAllByRole('list')).toHaveLength(2)
   expect(

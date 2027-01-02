@@ -28,6 +28,7 @@ export function MenuButton<Value extends string | number>({
   children,
   icon,
   className,
+  wrapLabel = false,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'value' | 'onSelect'> & {
   choices: readonly MenuChoice<Value>[]
@@ -35,6 +36,8 @@ export function MenuButton<Value extends string | number>({
   value: Value | undefined
   onSelect: (value: Value) => void
   icon?: ReactNode
+  /** Shows a long choice on several lines instead of cutting it off. */
+  wrapLabel?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const entered = useRef(false)
@@ -66,7 +69,12 @@ export function MenuButton<Value extends string | number>({
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className={cn('justify-between', className)}
+          className={cn(
+            'max-w-full justify-between pointer-coarse:h-11',
+            wrapLabel &&
+              'h-auto min-h-9 whitespace-normal text-left pointer-coarse:h-auto pointer-coarse:min-h-11',
+            className
+          )}
           {...props}
           // Radix opens on press, which on a phone is also how a scroll starts.
           onPointerDown={(event) => event.preventDefault()}
@@ -76,14 +84,18 @@ export function MenuButton<Value extends string | number>({
           }}
         >
           {icon}
-          {children}
+          {children && (
+            <span className={cn('mr-auto min-w-0', !wrapLabel && 'truncate')}>
+              {children}
+            </span>
+          )}
           <ChevronDownIcon className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
         onFocus={enter}
-        className="z-[1500] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-(--radix-dropdown-menu-trigger-width)"
+        className="z-[1500] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-(--radix-dropdown-menu-trigger-width) max-w-[calc(100vw-2rem)]"
       >
         {choices.map((choice) => {
           const current = choice.value === value

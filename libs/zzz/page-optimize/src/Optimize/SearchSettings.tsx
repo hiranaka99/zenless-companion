@@ -40,7 +40,11 @@ import {
   useId,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { searchControlsId } from '../optimizeSections'
+import {
+  type SearchSetting,
+  searchControlsId,
+  settingId,
+} from '../optimizeSections'
 import { SettingRow } from '../SettingRow'
 import { useTargetAgent } from '../targetChoice'
 import { DiscSetFilter } from './DiscSetFilter'
@@ -56,15 +60,10 @@ import {
 } from './SecondStat'
 import { SetConditionals } from './SetConditionals'
 import { StatLimits } from './StatLimitControls'
-import {
-  type SearchSetting,
-  settingId,
-  setWorkers,
-  useWorkers,
-} from './settings'
 import { statLimitLabel } from './statLimits'
 import { SearchedGearContext, useSearchedGear } from './useSearchedGear'
 import { WengineFilter } from './WengineFilter'
+import { setWorkers, useWorkers } from './workers'
 
 /** Counts the rows that the player changed, not each slot, set or stat limit. */
 export function GearFiltersJump() {

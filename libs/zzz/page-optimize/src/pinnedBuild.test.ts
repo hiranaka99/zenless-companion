@@ -1,9 +1,5 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
-import {
   goalSetup,
   initialOptConfig,
   initialWengine,
@@ -17,6 +13,7 @@ import {
 } from '@zenless-companion/zzz/formula-ui'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { wearFullSet } from '../../../../tools/testing/wearFullSet'
 import { findPinnedBuild, prepareDiscSearch } from './goalSearch'
 
 afterEach(() => {
@@ -31,18 +28,7 @@ async function inventory(wearer: '' | 'Billy' | 'Ellen' = '', level = 15) {
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  for (const slotKey of allDiscSlotKeys)
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Anby',
-      lock: false,
-      trash: false,
-      substats: [],
-    })
+  wearFullSet(db, 'Anby')
   const worn = db.chars.get('Anby')!.equippedDiscs
   const extra = { ...db.discs.get(worn[1])!, location: '' as const }
   db.discs.new(extra)

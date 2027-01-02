@@ -355,17 +355,17 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(score.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
 })
 
-it('shows empty inventory shortcuts on Setup and before the filters on the results tab', async () => {
+it('leads to the empty inventory below the search button and before the filters on the results tab', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
   await renderOptimize(database, false)
   expect(
     screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
   ).toBe(true)
-  expect(screen.getByRole('link', { name: 'W-Engine inventory' })).toBeTruthy()
-  expect(
-    screen.getByRole('link', { name: 'Drive Disc inventory' })
-  ).toBeTruthy()
+  const missing = screen.getByRole('link', {
+    name: /^No W-Engines in your inventory/,
+  })
+  expect(missing.getAttribute('href')).toBe('/wengines')
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   const inventory = await screen.findByRole('link', {
     name: 'W-Engine inventory',

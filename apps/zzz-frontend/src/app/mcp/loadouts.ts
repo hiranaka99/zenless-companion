@@ -16,7 +16,7 @@ import { readAgentSetup } from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { z } from 'zod'
 import { compare, score } from './calculate'
-import { comparableGain, setsOf } from './gearMetrics'
+import { comparableGain, setsCondition, setsOf } from './gearMetrics'
 import { gameVersion, plain } from './skills'
 import { compareSquads, type SquadOptions } from './squads'
 
@@ -276,18 +276,8 @@ export function summarizeComparison(report: Comparison) {
           ![
             ...assumptions.combat.applied,
             ...(assumptions.combat.derived ?? []),
-          ].some(
-            (a) =>
-              a.agent === c.src &&
-              (a.equipment ?? a.agent) === c.sheet &&
-              a.name === c.condKey
-          ) &&
-          !assumptions.overrides.some(
-            (a) =>
-              a.agent === c.src &&
-              (a.equipment ?? a.agent) === c.sheet &&
-              a.name === c.condKey
-          )
+            ...assumptions.overrides,
+          ].some(setsCondition(c))
       ),
       recommended: trials[0].before.recommended,
       supportObjective: supportLabel(trials[0].before),

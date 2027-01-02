@@ -26,10 +26,10 @@ import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NumberField } from '../NumberField'
 import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'
 import { createStatRowKey } from '../StatEditorControls'
 import { IconButton } from './IconButton'
-import { NumberField } from './NumberField'
 import { statLimitLabel } from './statLimits'
 
 /** Leaves out builds with too little or too much of a stat. */
@@ -145,7 +145,8 @@ function StatLimit({
             })}
             value={value}
             onChange={(value) => update({ value })}
-            className="h-11 text-right"
+            className="flex-1"
+            inputClassName="lg:h-11"
           />
           {unit && <span aria-hidden>{unit}</span>}
         </div>

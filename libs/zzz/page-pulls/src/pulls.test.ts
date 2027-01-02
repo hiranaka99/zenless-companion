@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { otherBangbooIcon } from '@zenless-companion/zzz/assets/bangboos'
 import type { Pull } from '@zenless-companion/zzz/db'
+import { bangbooNames } from '@zenless-companion/zzz/stats/inventory'
 import { pullItem } from './items'
 import {
   affordablePulls,
@@ -260,9 +259,14 @@ describe('pullItem', () => {
     expect(pullItem(54015)).toEqual({
       kind: 'bangboo',
       id: '54015',
+      name: 'Snap',
       key: 'Snap',
     })
-    expect(pullItem(54001)).toEqual({ kind: 'bangboo', id: '54001' })
+    expect(pullItem(54001)).toEqual({
+      kind: 'bangboo',
+      id: '54001',
+      name: 'Sharkboo',
+    })
   })
 
   test('says only what kind of item an unknown ID is', () => {
@@ -273,20 +277,10 @@ describe('pullItem', () => {
     expect(types).toEqual(['agent', 'wengine', 'bangboo', 'item', 'item'])
   })
 
-  const read = (path: string) =>
-    JSON.parse(readFileSync(join(__dirname, path), 'utf8'))
-  const { bangboo } = read(
-    '../../localization/assets/locales/en/page_pulls.json'
-  )
-
-  test('has the Bangboo names of the game data', () => {
-    const rows = read('../../dm/HakushinData/bangboo.json')
-    for (const [id, name] of Object.entries(bangboo))
-      expect(rows[id].EN, id).toBe(name)
-  })
-
-  test('has a picture of every Bangboo that it names', () => {
-    for (const id of Object.keys(bangboo)) {
+  test('has a picture of every Bangboo that can be pulled', () => {
+    for (const id of Object.keys(bangbooNames)) {
+      // Eous accompanies the Proxy and isn't pulled.
+      if (id === '50001') continue
       const item = pullItem(Number(id))
       const hasKey = item.kind === 'bangboo' && !!item.key
       // One with a key has its picture there, so it needs no second one.

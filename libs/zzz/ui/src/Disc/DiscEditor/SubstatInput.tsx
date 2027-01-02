@@ -9,12 +9,12 @@ import {
   getDiscSubStatBaseVal,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
 import { RangeSlider } from '@zenless-companion/zzz/kit/range-slider'
 import type { ISubstat } from '@zenless-companion/zzz/schema'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character/StatDisplay'
-import { GearMenu } from '../../Components/GearMenu'
 
 export default function SubstatInput({
   rarity,
@@ -35,7 +35,7 @@ export default function SubstatInput({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto] sm:gap-x-4">
-      <GearMenu<DiscSubStatKey | ''>
+      <MenuButton<DiscSubStatKey | ''>
         id={labelId}
         wrapLabel
         disabled={!mainStatKey || !isEnabled}
@@ -61,7 +61,7 @@ export default function SubstatInput({
         ) : (
           t('editor.substat.substatFormat', { value: index + 1 })
         )}
-      </GearMenu>
+      </MenuButton>
       {key && (
         <Rolls
           labelId={labelId}

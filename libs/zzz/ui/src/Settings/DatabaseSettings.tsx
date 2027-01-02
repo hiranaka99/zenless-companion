@@ -7,6 +7,7 @@ import {
   getSlotSummary,
   isOutdated,
   type SlotSummary,
+  slotSummaryOf,
 } from '@zenless-companion/zzz/db'
 import {
   downloadDatabase,
@@ -97,36 +98,18 @@ export function DatabaseSettings() {
 
 function useActiveSummary(): SlotSummary {
   const { database } = useDatabaseContext()
-  const { name, lastEdit } = useDataEntryBase(database.dbMeta)
-  const accountId = useDataEntryBase(
-    database.dbMeta,
-    () => database.liveImport.accountId
-  )
-  const numChar = useDataManagerSize(database.chars)
-  const numDiscs = useDataManagerSize(database.discs)
-  const numWengines = useDataManagerSize(database.wengines)
-  const { items, bangboo } = useDataEntryBase(database.accountData)
-  const { pulls } = useDataEntryBase(database.pullHistory)
-  const numSquads = useDataManagerSize(database.namedSquads)
-  const { plans } = useDataEntryBase(database.plans)
+  useDataEntryBase(database.dbMeta)
+  useDataEntryBase(database.dbMeta, () => database.liveImport.accountId)
+  useDataManagerSize(database.chars)
+  useDataManagerSize(database.discs)
+  useDataManagerSize(database.wengines)
+  useDataEntryBase(database.accountData)
+  useDataEntryBase(database.pullHistory)
+  useDataManagerSize(database.namedSquads)
+  useDataEntryBase(database.plans)
   useDataEntryBase(database.discFarming)
   useDataEntryBase(database.optimizationGoals)
-  const numGoals = database.optimizationGoals.size
-  return {
-    name,
-    lastEdit,
-    numChar,
-    numDiscs,
-    numWengines,
-    numItems: items?.length,
-    numBangboo: bangboo?.length,
-    numPulls: pulls.length,
-    numSquads,
-    numPlans: plans.length,
-    numWatchedAgents: database.discFarming.watches.agents.length,
-    numGoals,
-    accountId,
-  }
+  return slotSummaryOf(database)
 }
 
 const hasData = ({

@@ -12,9 +12,12 @@ import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { openSetting } from './Optimize/settings'
 import { SearchedGearContext } from './Optimize/useSearchedGear'
-import { revealSearchFeedback, searchRequirementsId } from './optimizeSections'
+import {
+  openSetting,
+  revealSearchFeedback,
+  searchRequirementsId,
+} from './optimizeSections'
 import { TargetChoiceContext } from './targetChoice'
 
 type Blocker = {

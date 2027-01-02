@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
 import type { SquadSetup } from '@zenless-companion/zzz/simulation'
+import { bangbooNames } from '@zenless-companion/zzz/stats/inventory'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { type ReactNode, type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -131,18 +132,14 @@ function BangbooChoice({
   disabled: boolean
   onChange: (value?: AttackingBangboo) => void
 }) {
-  const { t, i18n } = useTranslation([
-    'page_simulate',
-    'page_squads',
-    'page_pulls',
-  ])
+  const { t, i18n } = useTranslation(['page_simulate', 'page_squads'])
   const id = useId()
   const { compare } = getCollator(i18n.language)
   const options = bangbooChoices
     .map((key) => ({
       key,
       icon: otherBangbooIcon(bangbooAttacks[key].id),
-      name: t(`page_pulls:bangboo.${bangbooAttacks[key].id}`),
+      name: bangbooNames[Number(bangbooAttacks[key].id)] ?? key,
     }))
     .sort((a, b) => compare(a.name, b.name))
   return (

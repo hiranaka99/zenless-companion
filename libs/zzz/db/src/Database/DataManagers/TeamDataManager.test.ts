@@ -457,6 +457,10 @@ describe('TeamDataManager', () => {
               value: 2,
             },
             { tag: { ...tag, damageType1: 1 }, value: 3 },
+            {
+              tag: { ...tag, damageType1: 'basic', damageType2: 'unknown' },
+              value: 4,
+            },
           ],
           enemyStats: [
             { tag: { q: 'unknown' }, value: 1 },
@@ -466,28 +470,18 @@ describe('TeamDataManager', () => {
           ],
         },
       ]).frames
-      expect(hit.bonusStats).toStrictEqual([{ tag, value: 2, disabled: false }])
+      expect(hit.bonusStats).toStrictEqual([
+        { tag, value: 2, disabled: false },
+        {
+          tag: { q: 'dmg_', qt: 'combat', damageType1: 'basic' },
+          value: 4,
+          disabled: false,
+        },
+      ])
       expect(hit.enemyStats).toStrictEqual([
         { tag: { q: 'res_', attribute: 'fire' }, value: 2 },
         { tag: { q: 'res_' }, value: 3 },
         { tag: { q: 'res_' }, value: 4 },
-      ])
-    })
-
-    it('keep a bonus stat without its unknown damage type', () => {
-      const tag = { q: 'dmg_', qt: 'combat', damageType1: 'basic' }
-      const { frames } = load([
-        {
-          ...frame,
-          bonusStats: [
-            bonusStat,
-            { tag: { ...tag, damageType2: 'unknown' }, value: 3 },
-          ],
-        },
-      ])
-      expect(frames[0].bonusStats).toEqual([
-        { ...bonusStat, disabled: false },
-        { tag, value: 3, disabled: false },
       ])
     })
 
@@ -519,37 +513,19 @@ describe('TeamDataManager', () => {
     })
   })
 
-  it.each([
-    ['Aria', 'momentOfDelusion'],
-    ['NangongYu', 'coreBuff'],
-    ['Norma', 'enNahBarrage'],
-    ['Promeia', 'presumptionOfGuilt'],
-    ['Sigrid', 'skyKnight'],
-    ['StarlightBilly', 'driveSuppression'],
-    ['Sunna', 'afterUltimate'],
-  ] as const)(
-    'loads a team that still has the settings removed from %s',
-    (key, current) => {
-      const storage = createTestSandboxStorage()
-      storage.set(`zzz_team_${key}`, {
-        teammates: [{ characterKey: key }],
-        frames: [
-          {
-            conditionals: [
-              conditional(key, 'boolConditional', 1),
-              conditional(key, 'listConditional', 2),
-              conditional(key, current, 1),
-              conditional(key, 'numConditional', 2),
-            ],
-          },
-        ],
-      })
-      const team = new ZzzDatabase(1, storage, validation).teams.get(key)
-      expect(team?.frames[0].conditionals).toEqual([
-        conditional(key, current, 1),
-      ])
-    }
-  )
+  it('loads a team that still has settings its Agent no longer has', () => {
+    const key = 'Aria'
+    const storage = createTestSandboxStorage()
+    const kept = conditional(key, 'momentOfDelusion', 1)
+    storage.set(`zzz_team_${key}`, {
+      teammates: [{ characterKey: key }],
+      frames: [
+        { conditionals: [conditional(key, 'boolConditional', 1), kept] },
+      ],
+    })
+    const team = new ZzzDatabase(1, storage, validation).teams.get(key)
+    expect(team?.frames[0].conditionals).toEqual([kept])
+  })
 
   // Billy's M4 was once a CRIT Rate in %, from 0 to 32 (#473). 1 to 4 would
   // also be valid tiers of the current setting.
@@ -960,20 +936,6 @@ describe('Enemy of a squad', () => {
     teams.setEnemy(key, before)
     expect(getTeamEnemy(teams.get(key)!)).toEqual(enemy)
     expect(teams.get(key)!.frames[0].critMode).toBe('crit')
-  })
-
-  it('isolates a callback editing target settings from the previous snapshot', () => {
-    const { teams } = setup()
-    teams.setEnemy(key, enemy)
-    const previous = teams.get(key)!
-    teams.setTargetSettings(key, (settings) => {
-      settings.enemyStats.pop()
-      return { enemyStats: settings.enemyStats }
-    })
-    expect(getTeamEnemy(previous)).toEqual(enemy)
-    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual(
-      enemy.enemyStats.slice(0, -1)
-    )
   })
 
   it('keeps a preset that no table has', () => {

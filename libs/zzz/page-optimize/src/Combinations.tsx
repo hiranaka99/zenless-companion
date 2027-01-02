@@ -31,20 +31,9 @@ import {
 } from 'react'
 import { queueGoalWork } from './goalQueue'
 import type { GoalSearch } from './ownedBuilds'
-import type { PinnedResult } from './pinnedBuild'
+import type { PinnedResult, PinnedState } from './pinnedBuild'
 
-type Result =
-  | PinnedResult
-  | {
-      status:
-        | 'queued'
-        | 'paused'
-        | 'running'
-        | 'failed'
-        | 'canceled'
-        | 'unavailable'
-    }
-type Check = { result: Result; toggle: () => void }
+type Check = { result: PinnedState; toggle: () => void }
 type Candidate = { agent: CharacterKey; disc: ICachedDisc; copy: string }
 type Cache = WeakMap<DiscAdviceSetup, GoalSearch>
 const keyOf = (disc: ICachedDisc, agent: CharacterKey) => `${agent}/${disc.id}`
@@ -260,7 +249,7 @@ function Search({
   useLayoutEffect(() => {
     if (!setup || !calculation) return
     const key = keyOf(disc, agent)
-    function publish(result: Result) {
+    function publish(result: PinnedState) {
       const busy = ['running', 'queued', 'paused'].includes(result.status)
       report(key, {
         result,

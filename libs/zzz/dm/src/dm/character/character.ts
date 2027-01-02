@@ -106,20 +106,11 @@ type CharacterRawData = {
           Param?: Record<
             string,
             {
-              Main: number
-              Growth: number
-              Format: '%'
               DamagePercentage: number
               DamagePercentageGrowth: number
               StunRatio: number
               StunRatioGrowth: number
-              SpRecovery: number
-              SpRecoveryGrowth: number
-              FeverRecovery: number
-              FeverRecoveryGrowth: number
               AttributeInfliction: number
-              SpConsume: number
-              AttackData: []
             }
           >
         }>
@@ -272,43 +263,23 @@ export const getCharactersDetailedJSONData = cached(
             ),
             skills: objMap(raw.Skill, (skill) => ({
               ...skill,
-              Description: skill.Description.map((desc) => {
-                if ('Param' in desc) {
-                  return {
-                    ...desc,
-                    Param: desc.Param?.map((param) => {
-                      if ('Param' in param) {
-                        return {
-                          ...param,
-                          Param: objMap(param.Param ?? {}, (param2) => ({
-                            ...param2,
-                            Main: param2.Main / FLAT_SCALING,
-                            Growth: param2.Growth / PERCENT_SCALING,
-                            DamagePercentage:
-                              param2.DamagePercentage / PERCENT_SCALING,
-                            DamagePercentageGrowth:
-                              param2.DamagePercentageGrowth / PERCENT_SCALING,
-                            StunRatio: param2.StunRatio / PERCENT_SCALING,
-                            StunRatioGrowth:
-                              param2.StunRatioGrowth / PERCENT_SCALING,
-                            SpRecovery: param2.SpRecovery / FLAT_SCALING,
-                            SpRecoveryGrowth:
-                              param2.SpRecoveryGrowth / PERCENT_SCALING,
-                            FeverRecovery: param2.FeverRecovery / FLAT_SCALING,
-                            FeverRecoveryGrowth:
-                              param2.FeverRecoveryGrowth / PERCENT_SCALING,
-                            AttributeInfliction:
-                              param2.AttributeInfliction / FLAT_SCALING,
-                            SpConsume: param2.SpConsume / FLAT_SCALING,
-                          })),
-                        }
-                      }
-                      return param
-                    }),
-                  }
-                }
-                return desc
-              }),
+              Description: skill.Description.map((desc) => ({
+                ...desc,
+                Param: desc.Param?.map((param) => ({
+                  ...param,
+                  Param:
+                    param.Param &&
+                    objMap(param.Param, (hit) => ({
+                      DamagePercentage: hit.DamagePercentage / PERCENT_SCALING,
+                      DamagePercentageGrowth:
+                        hit.DamagePercentageGrowth / PERCENT_SCALING,
+                      StunRatio: hit.StunRatio / PERCENT_SCALING,
+                      StunRatioGrowth: hit.StunRatioGrowth / PERCENT_SCALING,
+                      AttributeInfliction:
+                        hit.AttributeInfliction / FLAT_SCALING,
+                    })),
+                })),
+              })),
             })),
             cores: raw.Passive,
             mindscapes: raw.Talent,

@@ -41,6 +41,7 @@ import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import { astralVoiceDisc } from './gearTestUtils'
 import {
   i18n,
   inventoryGrid,
@@ -54,37 +55,22 @@ afterEach(() => vi.unstubAllGlobals())
 
 function inventory() {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  const base: IDisc = {
-    setKey: 'AstralVoice',
-    rarity: 'S',
-    slotKey: '4',
-    mainStatKey: 'hp_',
-    level: 0,
-    substats: [
-      { key: 'atk_', upgrades: 1 },
-      { key: 'def_', upgrades: 1 },
-      { key: 'crit_', upgrades: 1 },
-    ],
-    location: '',
-    lock: false,
-    trash: false,
-  }
   db.discs.set('equipped', {
-    ...base,
+    ...astralVoiceDisc,
     level: 3,
     location: 'Nicole',
     lock: true,
-    substats: [...base.substats, { key: 'pen', upgrades: 1 }],
+    substats: [...astralVoiceDisc.substats, { key: 'pen', upgrades: 1 }],
   })
-  db.discs.set('spare', base)
+  db.discs.set('spare', astralVoiceDisc)
   db.discs.set('otherSlot', {
-    ...base,
+    ...astralVoiceDisc,
     rarity: 'A',
     slotKey: '6',
-    substats: base.substats.slice(0, 2),
+    substats: astralVoiceDisc.substats.slice(0, 2),
   })
   db.discs.set('otherSet', {
-    ...base,
+    ...astralVoiceDisc,
     setKey: 'SwingJazz',
     mainStatKey: 'anomProf',
     location: 'Anby',
@@ -461,11 +447,14 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
 })
 
 it('shows the level on a compact card only below the maximum of its rank', () => {
-  const base = inventory().discs.get('spare')!
+  const astralVoiceDisc = inventory().discs.get('spare')!
   const card = (level: number) =>
     page(
       inventory(),
-      <CompactDiscCard slotKey="4" disc={{ ...base, rarity: 'A', level }} />
+      <CompactDiscCard
+        slotKey="4"
+        disc={{ ...astralVoiceDisc, rarity: 'A', level }}
+      />
     )
   const { container, rerender } = render(card(9))
   const hidden = () =>

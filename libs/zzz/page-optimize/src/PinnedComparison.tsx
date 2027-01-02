@@ -17,7 +17,7 @@ import page_optimize from '../../localization/assets/locales/en/page_optimize.js
 import { queueGoalWork } from './goalQueue'
 import { GearArt, useBuildPieces } from './Optimize/BuildGear'
 import { prepareDiscSearch } from './ownedBuilds'
-import { findPinnedBuild, type PinnedResult } from './pinnedBuild'
+import { findPinnedBuild, type PinnedState } from './pinnedBuild'
 
 registerEnglish({ page_optimize })
 
@@ -28,24 +28,12 @@ type Props = {
   calculation: AgentCalculation
 }
 
-type State =
-  | PinnedResult
-  | {
-      status:
-        | 'queued'
-        | 'paused'
-        | 'running'
-        | 'failed'
-        | 'unavailable'
-        | 'canceled'
-    }
-
 export function PinnedComparison({ disc, setup, calculation, maximum }: Props) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const discs = useDataManagerValues(database.discs)
   const engines = useDataManagerValues(database.wengines)
-  const [state, setState] = useState<State>({ status: 'running' })
+  const [state, setState] = useState<PinnedState>({ status: 'running' })
   const [attempt, setAttempt] = useState<number | null>(0)
   useLayoutEffect(() => {
     if (attempt === null) return setState({ status: 'canceled' })

@@ -267,14 +267,10 @@ describe('reading unknown values from storage', () => {
 
     const { importedDatabase } = previewZOOD(
       slot1,
-      {
-        format: 'ZOD',
-        dbVersion: currentDBVersion,
-        version: 1,
-        source: 'Zenless Optimizer',
-        discs: [{ ...disc, id: 'zzz_disc_0' } as IDisc],
+      upload({
+        discs: [{ ...disc, id: 'zzz_disc_0' }],
         wengines: [{ ...initialWengine('TheRestrained'), id: 'zzz_wengine_0' }],
-      },
+      }),
       false,
       false
     )

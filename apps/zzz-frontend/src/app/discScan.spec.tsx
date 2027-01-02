@@ -702,8 +702,6 @@ it('pauses capture for matching copies and upgrades only the chosen one without 
   const spare = database.discs.new(original)
   const worn = database.discs.new({ ...original, location: 'Anby', lock: true })
   database.discReviews.select([spare, worn])
-  database.discReviews.decide(worn, 'level')
-  database.discReviews.decide(spare, 'keep')
   const before = database.discReviews.get()
   setName = 'Swing Jazz'
   await startCapture()
@@ -726,12 +724,12 @@ it('pauses capture for matching copies and upgrades only the chosen one without 
     location: 'Anby',
   })
   expect(database.discReviews.get().rows).toMatchObject([
-    { id: worn, source: 'upgraded', lastReviewed: { level: 0 } },
-    { id: spare, decision: 'keep' },
+    { id: worn, source: 'upgraded', preceding: { level: 0 } },
+    { id: spare, source: 'selected' },
   ])
 })
 
-it('cancels a screenshot without a review, then adds a copy and keeps its decision on a repeat scan', async () => {
+it('cancels a screenshot without a review, then adds a copy and keeps its review on a repeat scan', async () => {
   const database = await openEditor()
   setName = 'Swing Jazz'
   vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -746,18 +744,16 @@ it('cancels a screenshot without a review, then adds a copy and keeps its decisi
   fireEvent.click(button('Add disc'))
   const [id] = database.discs.keys
   expect(database.discReviews.get().rows).toMatchObject([{ id, source: 'new' }])
-  database.discReviews.decide(id, 'reviewed')
+  const added = database.discReviews.get()
   upload()
   await screen.findByText('Duplicate disc detected')
   fireEvent.click(button('Update disc'))
-  expect(database.discReviews.get().rows).toMatchObject([
-    { id, decision: 'reviewed' },
-  ])
+  expect(database.discReviews.get()).toEqual(added)
   upload()
   await screen.findByText('Duplicate disc detected')
   fireEvent.click(button('Add disc'))
   expect(database.discReviews.get().rows).toMatchObject([
     { id: database.discs.keys[1], source: 'new' },
-    { id, decision: 'reviewed' },
+    { id, source: 'new' },
   ])
 })

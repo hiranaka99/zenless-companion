@@ -102,7 +102,6 @@ function fill(db: ZzzDatabase) {
     engine,
   ].map((engine) => db.wengines.new(engine))
   db.discReviews.select([discIds[0], discIds[2]])
-  db.discReviews.decide(discIds[2], 'keep')
   // IDs with gaps, as after deleting gear.
   db.discs.remove(discIds[1])
   db.wengines.remove(wengineIds[1])

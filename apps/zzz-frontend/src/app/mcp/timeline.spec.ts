@@ -1,14 +1,12 @@
 import { SandboxStorage } from '@zenless-companion/common/database'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { getConditional, own } from '@zenless-companion/zzz/formula'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { agentValue, calculateSetup } from '@zenless-companion/zzz/formula-ui'
 import { expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../../tools/testing/SolverWorker'
+import { addDisc } from '../gearTestUtils'
 import type { Comparison } from './loadouts'
 import { query } from './query'
 import { prepareSquad } from './squadSetup'
@@ -175,16 +173,10 @@ it('uses the same timeline for Disc Search and the calculator', async () => {
   const db = fixture()
   db.wengines.new({ ...initialWengine('CloudcleaveRadiance'), location: ye })
   for (const slotKey of allDiscSlotKeys)
-    db.discs.new({
-      slotKey,
+    addDisc(db, slotKey, {
       setKey: 'WhiteWaterBallad',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      rarity: 'S',
-      level: 0,
-      location: ye,
       substats: [],
-      lock: false,
-      trash: false,
+      location: ye,
     })
   const spec = {
     target: 'YeShunguang' as const,

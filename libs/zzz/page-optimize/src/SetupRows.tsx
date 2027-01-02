@@ -41,7 +41,7 @@ import { EnemyStatsSection } from './EnemyStats'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import { SetConditionals } from './Optimize/SetConditionals'
 import { useSetupGear } from './Optimize/useSearchedGear'
-import { type SetupSection, setupSectionId } from './optimizeSections'
+import { type SetupSection, settingId } from './optimizeSections'
 import { SettingRow } from './SettingRow'
 import { TeammatesSection } from './Teammates'
 import { TargetChoiceContext } from './targetChoice'
@@ -54,7 +54,7 @@ function SetupRow({
 }: { id: SetupSection } & Omit<ComponentProps<typeof SettingRow>, 'label'>) {
   const { t } = useTranslation('page_optimize')
   return (
-    <div id={setupSectionId(id)}>
+    <div id={settingId(id)}>
       <SettingRow label={t(`setupRows.${id}`)} {...row}>
         {/* Marks the rows of the target. The editor can be outside the page. */}
         {children && (

@@ -1544,7 +1544,6 @@ it('retires the old equipment identity when a later live addition reuses a remov
     discs: [{ ...disc, lock: true, trash: false }, snapshot.discs[1]],
   })
   db.discReviews.select([second.discId])
-  db.discReviews.decide(second.discId, 'reviewed')
   const oldDisc = db.discs.identity(second.discId)
   const oldEngine = db.wengines.identity(second.wengineId)
   expect(
@@ -1569,7 +1568,6 @@ it('retires the old equipment identity when a later live addition reuses a remov
   expect(db.discReviews.get().rows).toMatchObject([
     { id: second.discId, source: 'new' },
   ])
-  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
   expect(db.discs.identity(second.discId)).not.toBe(oldDisc)
   expect(db.wengines.identity(second.wengineId)).not.toBe(oldEngine)
 })
@@ -1656,7 +1654,6 @@ it('does not repurpose missing linked positions after a partial slot restore', (
 it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switching accounts', async () => {
   const { db, first } = setup()
   db.discReviews.select([first.discId])
-  db.discReviews.decide(first.discId, 'keep')
   const baseline = {
     ...snapshot,
     discs: [...snapshot.discs, { ...disc, id: 'disc:105' }],
@@ -1670,7 +1667,7 @@ it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switch
     false
   ).importedDatabase
   expect(restored.discReviews.get().rows).toMatchObject([
-    { id: first.discId, decision: 'keep' },
+    { id: first.discId, source: 'selected' },
   ])
   expect(db.discReviews.get().rows.some((row) => row.source === 'new')).toBe(
     false
@@ -1687,7 +1684,6 @@ it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switch
     .rows.filter((row) => row.source === 'new')
   expect(added).toHaveLength(1)
   expect(reloaded.liveImport.gameId(added[0].id)).toBe('disc:106')
-  reloaded.discReviews.decide(added[0].id, 'later')
   reloaded.liveImport.unlink()
   await approveMirror(reloaded, {
     ...addition,
@@ -1707,7 +1703,6 @@ it('records only accepted game marks even when every flag matches local inventor
   expect(db.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
   expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
   db.discReviews.select([first.discId, second.discId])
-  db.discReviews.decide(second.discId, 'keep')
   const rows = db.discReviews.get().rows
   const change = validatedDelta.parse({
     ...delta,
@@ -1885,8 +1880,6 @@ it('reopens only the enhanced live copy and preserves its lock across review and
     discs: [{ ...disc, lock: true }, snapshot.discs[1]],
   })
   db.discReviews.select([first.discId, second.discId])
-  for (const id of [first.discId, second.discId])
-    db.discReviews.decide(id, 'reviewed')
   const link = db.discReviews.copyKey(db.discReviews.get().rows[1])
   function enhancement(seq: number, level: number) {
     return {
@@ -1903,7 +1896,6 @@ it('reopens only the enhanced live copy and preserves its lock across review and
     }
   }
   expect(db.liveImport.apply(enhancement(2, 3))).toBe('applied')
-  db.discReviews.decide(second.discId, 'keep')
   const reloaded = new ZzzDatabase(1, db.storage)
   expect(reloaded.liveImport.apply(enhancement(3, 6))).toBe('applied')
   const [changed, untouched] = reloaded.discReviews.get().rows
@@ -1912,8 +1904,7 @@ it('reopens only the enhanced live copy and preserves its lock across review and
     source: 'upgraded',
     preceding: { level: 3 },
   })
-  expect(changed.decision).toBeUndefined()
   expect(reloaded.discReviews.copyKey(changed)).toBe(link)
   expect(reloaded.discReviews.liveFlags(second.discId)?.lock).toBe(true)
-  expect(untouched).toMatchObject({ id: first.discId, decision: 'reviewed' })
+  expect(untouched).toMatchObject({ id: first.discId, source: 'selected' })
 })

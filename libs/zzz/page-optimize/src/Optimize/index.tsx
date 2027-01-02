@@ -47,6 +47,7 @@ import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import {
   focusSearchControls,
+  openSetting,
   revealSearchFeedback,
   searchButtonId,
   searchFeedbackClass,
@@ -75,11 +76,11 @@ import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { SettingRows } from './SearchSettings'
 import { compactCount, LongSearchWarning } from './SearchSize'
 import { EquippedSecondStat, useSecondStat } from './SecondStat'
-import { openSetting, useWorkers } from './settings'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useSearchedGear } from './useSearchedGear'
 import { WhatWouldHelp } from './WhatWouldHelp'
+import { useWorkers } from './workers'
 
 type OptimizeProps = {
   active: boolean

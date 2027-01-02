@@ -409,7 +409,7 @@ export function openSetupRow(
     | 'charSheet'
 ) {
   const row = document.querySelector<HTMLElement>(
-    `#opt-section-${key} button[aria-expanded]`
+    `#opt-setting-${key} button[aria-expanded]`
   )!
   if (row.ariaExpanded !== 'true') fireEvent.click(row)
   return within(document.getElementById(row.getAttribute('aria-controls')!)!)

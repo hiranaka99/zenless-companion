@@ -30,7 +30,6 @@ it('starts with the first complete inventory and tracks each copy after that, ev
   const [first, second] = db.discs.keys
   expect(db.discReviews.get().rows).toEqual([])
   db.discReviews.select([first, second, first])
-  db.discReviews.decide(second, 'keep')
   importFile(db, inventory)
   db.discs.set(second, {
     location: 'Anby',
@@ -42,7 +41,7 @@ it('starts with the first complete inventory and tracks each copy after that, ev
   expect(reloaded.discReviews.get().rows).toMatchObject([
     { id: third, source: 'new' },
     { id: first, source: 'selected' },
-    { id: second, source: 'selected', decision: 'keep' },
+    { id: second, source: 'selected' },
   ])
   reloaded.discs.set(second, {
     level: 3,
@@ -52,9 +51,8 @@ it('starts with the first complete inventory and tracks each copy after that, ev
   expect(upgraded).toMatchObject({
     id: second,
     source: 'upgraded',
-    lastReviewed: { level: 0, substats: disc.substats },
+    preceding: { level: 0, substats: [...disc.substats].reverse() },
   })
-  expect(upgraded.decision).toBeUndefined()
   expect(reloaded.discs.get(second)).toMatchObject({
     location: 'Anby',
     lock: true,
@@ -62,30 +60,25 @@ it('starts with the first complete inventory and tracks each copy after that, ev
   })
 })
 
-it('restores decisions only to the matching backup copies, independently of another slot and its Saved copy', async () => {
+it('restores reviews only to the matching backup copies, independently of another slot and its Saved copy', async () => {
   const db = newDatabase()
   importFile(db, inventory)
   const [first, second] = db.discs.keys
   db.discReviews.select([first, second])
-  db.discReviews.decide(first, 'level')
-  db.discReviews.decide(second, 'later')
   const backup = file(db)
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   importFile(other, backup)
   expect(other.discReviews.get()).toEqual(db.discReviews.get())
-  other.discReviews.decide(first, 'reviewed')
-  expect(db.discReviews.get().rows[0].decision).toBe('level')
+  const added = other.discs.new(disc)
+  expect(db.discReviews.get().rows).toHaveLength(2)
   const empty = other.createStaging()
   expect(await replaceWith(other, empty)).toBe(true)
   expect(empty.discReviews.get().rows).toEqual([])
   const copy = await openCopy(empty, slotCopyHeader(2)!)
   expect(copy?.discReviews.get().rows).toMatchObject([
-    {
-      id: first,
-      decision: 'reviewed',
-      lastReviewed: { level: 0, substats: disc.substats },
-    },
-    { id: second, decision: 'later' },
+    { id: added, source: 'new' },
+    { id: first, source: 'selected' },
+    { id: second, source: 'selected' },
   ])
   expect(await replaceWith(empty, copy!)).toBe(true)
   expect(new ZzzDatabase(2, copy!.storage).discReviews.get()).toEqual(
@@ -97,26 +90,19 @@ it('restores decisions only to the matching backup copies, independently of anot
   expect(legacy.discReviews.get().rows).toEqual([])
 })
 
-it('undoes a changed decision but never carries it over to a replacement with the same ID', () => {
+it('never carries a review over to a replacement with the same ID', () => {
   const db = newDatabase()
   importFile(db, inventory)
   const id = db.discs.keys[1]
   db.discReviews.select([id])
-  db.discReviews.decide(id, 'keep')
-  db.discReviews.decide(id, 'reviewed')
-  db.discReviews.undo(id)
-  expect(db.discReviews.get().rows[0].decision).toBe('keep')
   db.discs.remove(id)
   expect(db.discReviews.get().rows).toEqual([])
   expect(db.discs.new(disc)).toBe(id)
-  db.discReviews.undo(id)
-  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
-  db.discReviews.decide(id, 'later')
+  expect(db.discReviews.get().rows[0].source).toBe('new')
+  db.discReviews.select([id])
   db.discs.set(id, { setKey: 'AstralVoice' })
-  const replacement = new ZzzDatabase(1, db.storage).discReviews.get().rows[0]
-  expect(replacement.source).toBe('new')
-  expect(replacement.decision).toBeUndefined()
-  expect(replacement.lastReviewed).toBeUndefined()
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.discReviews.get().rows[0].source).toBe('new')
 })
 
 it('uses an existing inventory as the baseline for a first upload without visiting Drive Discs', () => {
@@ -140,9 +126,9 @@ it('uses an existing inventory as the baseline for a first upload without visiti
     { id: original, source: 'upgraded' },
     { source: 'new' },
   ])
-  db.discReviews.decide(original, 'keep')
+  const reviewed = db.discReviews.get()
   importFile(db, updated)
-  expect(db.discReviews.get().rows[0].decision).toBe('keep')
+  expect(db.discReviews.get()).toEqual(reviewed)
 })
 
 it('reviews the whole group afresh when an upload upgrades one of two identical copies', () => {
@@ -152,8 +138,6 @@ it('reviews the whole group afresh when an upload upgrades one of two identical 
   db.discs.set(first, { location: 'Anby' })
   db.discs.set(second, { location: 'Nicole' })
   db.discReviews.select([first, second])
-  db.discReviews.decide(first, 'keep')
-  db.discReviews.decide(second, 'level')
   const upgraded = {
     ...disc,
     level: 3,
@@ -162,15 +146,11 @@ it('reviews the whole group afresh when an upload upgrades one of two identical 
   const changed = upload({ discs: [upgraded, disc] }, 'ZZZ-Fetcher')
   importFile(db, changed)
   expect(db.discs.values.find((copy) => copy.level === 3)?.location).toBe('')
-  const rows = db.discReviews.get().rows
-  expect(rows).toHaveLength(2)
-  for (const row of rows) {
-    expect(row.source).toBe('ambiguous')
-    expect(row.decision).toBeUndefined()
-    expect(row.lastReviewed).toBeUndefined()
-  }
-  db.discReviews.decide(first, 'reviewed')
   const reviewed = db.discReviews.get()
+  expect(reviewed.rows.map((row) => row.source)).toEqual([
+    'ambiguous',
+    'ambiguous',
+  ])
   importFile(db, upload({ discs: [disc, upgraded] }, 'ZZZ-Fetcher'))
   expect(db.discReviews.get()).toEqual(reviewed)
   const restored = newDatabase()
@@ -187,7 +167,6 @@ it('starts a new baseline when the file identifies another account, even for ide
   db.accountData.receive(account(1))
   const id = db.discs.new({ ...disc, location: 'Anby', lock: true })
   db.discReviews.select([id])
-  db.discReviews.decide(id, 'level')
   const replacement = upload(
     {
       accountData: account(2),
@@ -207,11 +186,10 @@ it('starts a new baseline when the file identifies another account, even for ide
   expect(db.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
 })
 
-it('does not give a decision or wearer to one of two possible enhancements based on file order', () => {
+it('does not give a review or wearer to one of two possible enhancements based on file order', () => {
   const db = newDatabase()
   const original = db.discs.new({ ...disc, location: 'Anby' })
   db.discReviews.select([original])
-  db.discReviews.decide(original, 'level')
   const upgrades = ['def_', 'crit_dmg_'].map((key) => ({
     ...disc,
     level: 3,
@@ -222,10 +200,8 @@ it('does not give a decision or wearer to one of two possible enhancements based
     'ambiguous',
     'ambiguous',
   ])
-  expect(db.discReviews.get().rows.every((row) => !row.lastReviewed)).toBe(true)
   expect(db.discs.values.map((copy) => copy.location)).toEqual(['', ''])
   expect(db.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
-  db.discReviews.decide(original, 'keep')
   const reviewed = db.discReviews.get()
   importFile(db, upload({ discs: upgrades.reverse() }, 'ZZZ-Fetcher'))
   expect(db.discReviews.get()).toEqual(reviewed)
@@ -237,8 +213,6 @@ it('counts only the extra identical copy when an older file reorders stats and o
   const [first, second] = db.discs.keys
   db.discs.set(first, { location: 'Anby', lock: true })
   db.discReviews.select([first, second])
-  db.discReviews.decide(first, 'level')
-  db.discReviews.decide(second, 'keep')
   const legacy = {
     ...disc,
     substats: [...disc.substats].reverse(),
@@ -249,8 +223,8 @@ it('counts only the extra identical copy when an older file reorders stats and o
   importFile(db, expanded)
   expect(db.discReviews.get().rows).toMatchObject([
     { id: db.discs.keys[2], source: 'new' },
-    { id: first, decision: 'level' },
-    { id: second, decision: 'keep' },
+    { id: first, source: 'selected' },
+    { id: second, source: 'selected' },
   ])
   expect(db.discs.get(first)).toMatchObject({ location: 'Anby', lock: true })
   const before = db.discReviews.get()
@@ -258,7 +232,7 @@ it('counts only the extra identical copy when an older file reorders stats and o
   expect(db.discReviews.get()).toEqual(before)
 })
 
-it('retains the preceding confirmed observation apart from decisions across imports and backups', () => {
+it('retains the preceding confirmed observation across imports and backups', () => {
   const db = newDatabase()
   const load = (level: number, lock = true) =>
     importFile(
@@ -282,7 +256,6 @@ it('retains the preceding confirmed observation apart from decisions across impo
   load(0)
   const [id] = db.discs.keys
   db.discReviews.select([id])
-  db.discReviews.decide(id, 'reviewed')
   load(3)
   load(6)
   const preceding = {
@@ -290,27 +263,15 @@ it('retains the preceding confirmed observation apart from decisions across impo
     substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
   }
   expect(db.discReviews.get().rows).toMatchObject([
-    {
-      id,
-      source: 'upgraded',
-      lastReviewed: { level: 0 },
-      preceding,
-    },
+    { id, source: 'upgraded', preceding },
   ])
-  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
-  db.discReviews.decide(id, 'keep')
   load(6, false)
   load(6, false)
   const restored = newDatabase()
   importFile(restored, file(db))
   expect(restored.discReviews.get().rows).toMatchObject([
-    { decision: 'keep', preceding },
+    { source: 'upgraded', preceding },
   ])
-  restored.discReviews.undo(restored.discs.keys[0])
-  expect(restored.discReviews.get().rows[0]).toMatchObject({
-    lastReviewed: { level: 0 },
-    preceding,
-  })
 })
 
 it('ignores a contradictory observation in a backup without losing the review', () => {
@@ -321,13 +282,12 @@ it('ignores a contradictory observation in a backup without losing the review', 
     level: 3,
     substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
   })
-  db.discReviews.decide(id, 'keep')
   const backup = file(db)
   const [row] = backup.discReviews.rows
   row.preceding.substats[0].upgrades = 2
   const restored = newDatabase()
   importFile(restored, backup)
   const [copy] = restored.discReviews.get().rows
-  expect(copy.decision).toBe('keep')
+  expect(copy.source).toBe('upgraded')
   expect(copy.preceding).toBeUndefined()
 })

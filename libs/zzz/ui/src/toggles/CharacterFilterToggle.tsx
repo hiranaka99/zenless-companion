@@ -91,6 +91,8 @@ type FilterProps<Key extends string> = {
   value: Key[]
   onChange: (value: Key[]) => void
   totals: Record<Key, number | string>
+  /** Keeps the icons in a row on a phone, instead of the names in a grid. */
+  compact?: boolean
 }
 
 function CharacterFilterToggle<Key extends string>({
@@ -101,6 +103,7 @@ function CharacterFilterToggle<Key extends string>({
   value,
   onChange,
   totals,
+  compact = false,
 }: FilterProps<Key> & {
   label: string
   keys: readonly Key[]
@@ -108,7 +111,7 @@ function CharacterFilterToggle<Key extends string>({
   icon: (key: Key) => ReactNode
 }) {
   const { t } = useTranslation('page_characters')
-  const narrow = useNarrowFilters()
+  const narrow = useNarrowFilters() && !compact
   const toggle = handleMultiSelect([...keys])
   return (
     <FilterGroup

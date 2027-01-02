@@ -1,9 +1,5 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@zenless-companion/zzz/consts'
-import {
   hitGoalSetup,
   initialOptConfig,
   initialWengine,
@@ -13,6 +9,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { wearFullSet } from '../../../../tools/testing/wearFullSet'
 import { findReplacement } from './replacement'
 
 afterEach(() => {
@@ -30,28 +27,17 @@ async function inventory() {
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const ids = allDiscSlotKeys.map((slotKey) =>
-    db.discs.new({
-      slotKey,
-      rarity: 'S',
-      level: 15,
-      mainStatKey:
-        slotKey === '4' ? 'atk_' : discSlotToMainStatKeys[slotKey][0],
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'SwingJazz',
-      location: 'Anby',
-      lock: false,
-      trash: false,
-      substats:
-        slotKey === '4'
-          ? [
-              { key: 'pen', upgrades: 3 },
-              { key: 'hp', upgrades: 2 },
-              { key: 'def', upgrades: 2 },
-              { key: 'atk', upgrades: 2 },
-            ]
-          : [],
-    })
-  )
+  const ids = wearFullSet(db, 'Anby', {
+    4: {
+      mainStatKey: 'atk_',
+      substats: [
+        { key: 'pen', upgrades: 3 },
+        { key: 'hp', upgrades: 2 },
+        { key: 'def', upgrades: 2 },
+        { key: 'atk', upgrades: 2 },
+      ],
+    },
+  })
   const minimum = (await calculateAgent(db, 'Anby'))!.value!
   const original = db.discs.get(ids[3])!
   db.discs.remove(ids[3])

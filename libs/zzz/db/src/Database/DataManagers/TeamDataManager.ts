@@ -703,17 +703,9 @@ export class TeamDataManager extends DataManager<
     index = -1
   ) {
     return this.patchSettings(teamKey, (settings) => {
-      const bonusStats = [...settings.bonusStats]
-      if (index === -1 && value !== null) {
-        bonusStats.push({ tag, value, disabled })
-      } else if (value === null && index >= 0 && index < bonusStats.length) {
-        bonusStats.splice(index, 1)
-      } else if (value !== null && index >= 0 && index < bonusStats.length) {
-        bonusStats[index] = { tag, value, disabled }
-      } else {
-        return false
-      }
-      return { bonusStats }
+      const row = value === null ? null : { tag, value, disabled }
+      const bonusStats = editRow(settings.bonusStats, row, index)
+      return bonusStats && { bonusStats }
     })
   }
 
@@ -724,17 +716,9 @@ export class TeamDataManager extends DataManager<
     index = -1
   ) {
     return this.patchSettings(teamKey, (settings) => {
-      const enemyStats = [...settings.enemyStats]
-      if (index === -1 && value !== null) {
-        enemyStats.push({ tag, value })
-      } else if (value === null && index >= 0 && index < enemyStats.length) {
-        enemyStats.splice(index, 1)
-      } else if (value !== null && index >= 0 && index < enemyStats.length) {
-        enemyStats[index] = { tag, value }
-      } else {
-        return false
-      }
-      return { enemyStats }
+      const row = value === null ? null : { tag, value }
+      const enemyStats = editRow(settings.enemyStats, row, index)
+      return enemyStats && { enemyStats }
     })
   }
 
@@ -801,34 +785,20 @@ export class TeamDataManager extends DataManager<
     return this.set(teamKey, { targetAgent })
   }
 
-  /**
-   * Changes settings that every hit of the target shares. All writes of them,
-   * except for `setEnemy`, go through here.
-   */
-  setTargetSettings(
-    teamKey: CharacterKey,
-    update:
-      | Partial<TargetSettings>
-      | ((settings: TargetSettings) => Partial<TargetSettings> | false)
-  ) {
-    if (typeof update !== 'function')
-      return this.patch(teamKey, (team) => ({
-        frames: patchFrame0(team, update),
-      }))
-    return this.set(teamKey, (team) => {
-      const patch = update(getTeamFrame0(team))
-      return patch && { frames: patchFrame0(team, patch) }
-    })
+  /** Changes settings that every hit of the target shares. */
+  setTargetSettings(teamKey: CharacterKey, settings: Partial<TargetSettings>) {
+    return this.patchSettings(teamKey, () => settings)
   }
 
+  /** All writes of the shared settings, except for `setEnemy`, go through here. */
   private patchSettings(
     teamKey: CharacterKey,
     update: (settings: TargetSettings) => Partial<TargetSettings> | false
   ) {
-    const patch = update(
-      getTeamFrame0(this.get(teamKey) ?? defaultTeam(teamKey))
-    )
-    return patch && this.setTargetSettings(teamKey, patch)
+    return this.patch(teamKey, (team) => {
+      const settings = update(getTeamFrame0(team))
+      return settings && { frames: patchFrame0(team, settings) }
+    })
   }
 
   /**
@@ -963,6 +933,12 @@ const emptyFrame = (): OptFrame => ({
 /** Holds the shared settings, also while no target is chosen. */
 function getTeamFrame0(team: Team): OptFrame {
   return team.frames[0] ?? emptyFrame()
+}
+
+/** Adds a row at index -1, and replaces or removes the one at any other. */
+function editRow<T>(rows: readonly T[], row: T | null, index: number) {
+  if (index === -1) return row !== null && [...rows, row]
+  return index in rows && rows.toSpliced(index, 1, ...(row ? [row] : []))
 }
 
 /** Shared settings only change the Stunned state of the first hit. */

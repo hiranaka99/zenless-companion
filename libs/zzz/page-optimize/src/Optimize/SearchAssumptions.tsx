@@ -21,9 +21,8 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { type ReactNode, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bangbooText, countConditionals, stunnedText } from '../assumptions'
-import { openHitMode } from '../optimizeSections'
+import { openHitMode, openSetting } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
-import { openSetting } from './settings'
 
 /**
  * What the next search takes for granted. Each part opens its control, as they

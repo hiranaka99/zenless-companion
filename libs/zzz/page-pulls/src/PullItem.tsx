@@ -22,7 +22,7 @@ export function useItemName() {
       case 'wengine':
         return t(`wengineNames_gen:${item.key}`)
       case 'bangboo':
-        return t(`bangboo.${item.id}`)
+        return item.name
       case 'unknown':
         return t(`unknown.${item.type}`)
     }

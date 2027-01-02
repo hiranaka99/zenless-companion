@@ -34,7 +34,7 @@ export function Notice({
     >
       <div className="flex min-w-0 flex-1 basis-60 gap-3">
         <Icon className={cn('mt-0.5 size-5 shrink-0', color)} aria-hidden />
-        <div className="min-w-0 max-w-[75ch]">{children}</div>
+        <div className="min-w-0 max-w-[75ch] flex-1">{children}</div>
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </div>

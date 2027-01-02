@@ -2,7 +2,6 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import {
-  createOptConfig,
   hitGoalSetup,
   initialOptConfig,
   ZzzDatabase,
@@ -10,7 +9,7 @@ import {
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc } from './gearTestUtils'
+import { addDisc, setupStatTarget } from './gearTestUtils'
 
 /** An estimate's whole line. Its odds are a separate element with a color. */
 const line = (text: RegExp) => (_: string, element: Element | null) =>
@@ -33,11 +32,7 @@ function observation(level: number) {
 function inventory(withSpare = false) {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  db.chars.getOrCreate('Ellen')
-  createOptConfig(db, 'Ellen')
-  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
-  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
-  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  setupStatTarget(db, 'Ellen', 'pen')
   addDisc(db, '1', {
     location: 'Ellen',
     ...observation(discMaxLevel.S),

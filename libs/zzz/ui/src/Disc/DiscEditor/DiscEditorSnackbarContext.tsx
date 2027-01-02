@@ -1,4 +1,5 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { XIcon } from 'lucide-react'
 import {
   createContext,
@@ -12,7 +13,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { GearAlert } from '../../Components/GearAlert'
 import { GearMoveContext, GearMoveProvider } from '../../GearMove'
 import { DISC_MOVE_DURATION_MS } from '../useDiscMove'
 
@@ -91,7 +91,7 @@ function Toast({
     return () => window.clearTimeout(timeout)
   }, [held])
   return (
-    <GearAlert
+    <Notice
       tone={kind === 'duplicate' ? 'warning' : 'success'}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
@@ -111,7 +111,7 @@ function Toast({
       }
     >
       {t(messageKeys[kind])}
-    </GearAlert>
+    </Notice>
   )
 }
 

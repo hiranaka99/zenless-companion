@@ -8,6 +8,7 @@ import {
 } from '@zenless-companion/zzz/ui/synergy'
 import { ArrowRight, CheckCircle2, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { setsCondition } from './gearMetrics'
 import type { Comparison } from './loadouts'
 
 type Plan = NonNullable<Comparison['plan']>
@@ -352,26 +353,11 @@ function TargetDetails({
               {t(c.src)}
               {c.sheet !== c.src && ` · ${c.sheet}`}
               {c.dst && ` → ${t(c.dst)}`} · {label(c.condKey)} ({c.condValue})
-              {a.overrides.some(
-                (o) =>
-                  o.agent === c.src &&
-                  (o.equipment ?? o.agent) === c.sheet &&
-                  o.name === c.condKey
-              )
+              {a.overrides.some(setsCondition(c))
                 ? ' · override'
-                : a.combat.applied.some(
-                      (o) =>
-                        o.agent === c.src &&
-                        (o.equipment ?? o.agent) === c.sheet &&
-                        o.name === c.condKey
-                    )
+                : a.combat.applied.some(setsCondition(c))
                   ? ' · preset'
-                  : a.combat.derived?.some(
-                        (o) =>
-                          o.agent === c.src &&
-                          (o.equipment ?? o.agent) === c.sheet &&
-                          o.name === c.condKey
-                      )
+                  : a.combat.derived?.some(setsCondition(c))
                     ? ' · timeline'
                     : ''}
             </li>

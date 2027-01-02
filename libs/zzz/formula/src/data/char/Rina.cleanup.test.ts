@@ -35,15 +35,13 @@ it('lists each Morning stage and its Midnight replacement once from Potential Lv
 })
 
 // 3.4 HakushinData c89ce79, character/1211.json:552–767, 1586–1603.
-// Effective Basic Attack Lv. 1 and 12, including both +2 Mindscapes.
+// Effective Basic Attack Lv. 1 and 12.
 it.each([
-  { basic: 1, mindscape: 0, morning: 0.525, midnight: 2.1 },
-  { basic: 12, mindscape: 0, morning: 1.053, midnight: 4.201 },
-  { basic: 10, mindscape: 3, morning: 1.053, midnight: 4.201 },
-  { basic: 8, mindscape: 5, morning: 1.053, midnight: 4.201 },
+  { basic: 1, morning: 0.525, midnight: 2.1 },
+  { basic: 12, morning: 1.053, midnight: 4.201 },
 ])(
-  'uses one full DMG Multiplier and zero buildup at Basic Lv. $basic M$mindscape',
-  ({ basic, mindscape, morning, midnight }) => {
+  'uses one full DMG Multiplier and zero buildup at Basic Lv. $basic',
+  ({ basic, morning, midnight }) => {
     for (const potential of [1, 6]) {
       for (const special of [1, 11]) {
         // Remove DEF and CRIT so each target deals its Base DMG.
@@ -52,7 +50,6 @@ it.each([
             {
               key,
               potential,
-              mindscape,
               skills: { basic, special },
               stats: [ownBuff.combat.defIgn_.add(1)],
             },

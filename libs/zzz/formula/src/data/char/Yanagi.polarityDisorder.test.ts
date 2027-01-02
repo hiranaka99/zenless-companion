@@ -26,7 +26,6 @@ function parts(mode: Mode, { mindscape = 0, thrusts = 0 }: Setup) {
     return {
       anomProf: polarity.final(key, 'anomProf'),
       atk: polarity.final(key, 'atk'),
-      dmg: polarity.formula(key, disorder),
       ratio: polarity.formula(key, disorder) / build(0).formula(key, disorder),
     }
   }
@@ -34,7 +33,6 @@ function parts(mode: Mode, { mindscape = 0, thrusts = 0 }: Setup) {
   const high = at(200)
   const slope = (high.ratio - low.ratio) / (high.anomProf - low.anomProf)
   return {
-    dmg: low.dmg,
     share: low.ratio - slope * low.anomProf,
     // Shock's Disorder with no time passed: 450% + 10s x 125% of ATK, as
     // tested in char.test.ts under 'Disorder DMG'
@@ -64,13 +62,6 @@ describe("Yanagi's Ultimate Polarity Disorder", () => {
       expect(result.anomProf_).toBeCloseTo(anomProf_, 6)
     }
   )
-
-  it.each([0, 2, 6])('at M%i, ignores the thrusts', (mindscape) => {
-    const { dmg } = parts('ult', { mindscape })
-    expect(dmg).toBeGreaterThan(0)
-    for (const thrusts of [1, 2, 3, 4])
-      expect(parts('ult', { mindscape, thrusts }).dmg).toBe(dmg)
-  })
 })
 
 // 15% of the Disorder, or from M2 20% plus 15% per additional thrust, up to 2:

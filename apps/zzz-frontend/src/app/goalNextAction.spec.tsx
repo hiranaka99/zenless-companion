@@ -27,8 +27,7 @@ const pages = (
     <Route path="/plan" element={<PagePlan />} />
   </Routes>
 )
-const action = (name: RegExp) =>
-  screen.findByRole('link', { name }, { timeout: 5000 })
+const action = (name: RegExp) => screen.findByRole('link', { name })
 
 it('shows the same goal range on Home and Plan for a shared leveling suggestion', async () => {
   const app = await testApp()

@@ -105,9 +105,7 @@ async function openHunts() {
   render(app(db, pages))
   const hunts = () =>
     within(screen.getByRole('region', { name: 'Optional disc hunting' }))
-  await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3), {
-    timeout: 10000,
-  })
+  await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3))
   return { db, hunts }
 }
 
@@ -169,11 +167,7 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   previous()
   await screen.findByText(/Ellen’s Plan goal/)
   previous()
-  await screen.findByRole(
-    'region',
-    { name: 'Optional disc hunting' },
-    { timeout: 5000 }
-  )
+  await screen.findByRole('region', { name: 'Optional disc hunting' })
   expect(db.discFarming.get()).toEqual(preferences)
   expect(order()).toEqual(priority)
 })
@@ -229,11 +223,9 @@ it('groups only actionable disc profiles by verified pair and removes stale or m
     screen.queryByRole('heading', { name: 'Swing Jazz + Chaotic Metal' })
   ).toBeNull()
   await screen.findByText('Reached')
-  await screen.findByRole(
-    'heading',
-    { name: 'Branch & Blade Song + Astral Voice' },
-    { timeout: 5000 }
-  )
+  await screen.findByRole('heading', {
+    name: 'Branch & Blade Song + Astral Voice',
+  })
   expect(agents()).toEqual(['Anby'])
 })
 
@@ -271,12 +263,10 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   const reserve = { id: 502, count: 1 }
   db.accountData.set({ updatedAt: now, items: [battery, denny, reserve] })
   render(app(db, pages))
-  await waitFor(
-    () =>
-      expect(
-        screen.getAllByRole('link', { name: /Farm materials.*Basic Attack/ })
-      ).toHaveLength(2),
-    { timeout: 5000 }
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('link', { name: /Farm materials.*Basic Attack/ })
+    ).toHaveLength(2)
   )
   fireEvent.click(screen.getByRole('checkbox', { name: 'Fight 2' }))
   expect(daily().textContent).toContain('80 Battery today')

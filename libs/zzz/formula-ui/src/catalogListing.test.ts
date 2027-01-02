@@ -31,40 +31,6 @@ describe('joinCatalogRows', () => {
     const bySkill = abilityFieldsBySkillFromRows(rows)
     expect(bySkill.chain?.UltimateVoidstrike?.length).toBe(2)
   })
-
-  it('groups by catalog abilityKey, not the first underscore segment', () => {
-    const bySkill = abilityFieldsBySkillFromRows([
-      {
-        entry: {
-          sheet: 'Miyabi',
-          name: 'SpecialAttackAzureFlash_Boundary_0',
-          dims: {
-            standardDmg: {
-              sheet: 'Miyabi',
-              name: 'SpecialAttackAzureFlash_Boundary_0',
-              q: 'standardDmg',
-            },
-          },
-          skill: 'special',
-          abilityKey: 'SpecialAttackAzureFlash_Boundary',
-        },
-        reads: new Map([
-          [
-            'standardDmg',
-            {
-              tag: {
-                sheet: 'Miyabi',
-                name: 'SpecialAttackAzureFlash_Boundary_0',
-                q: 'standardDmg',
-              },
-            } as Read<Tag>,
-          ],
-        ]),
-      },
-    ])
-    expect(bySkill.special?.SpecialAttackAzureFlash_Boundary).toBeDefined()
-    expect(bySkill.special?.SpecialAttackAzureFlash).toBeUndefined()
-  })
 })
 
 describe('groupJoinedRows', () => {

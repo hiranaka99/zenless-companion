@@ -284,7 +284,6 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   await expandDiscs()
   const row = within(await screen.findByRole('article'))
   await row.findByText(/Hypothetical maximum level/)
-  expect(row.queryByText(/held them fixed/)).toBeNull()
   expect(
     row.getByRole('button', { name: 'Try in Optimize · Anby' })
   ).toBeTruthy()

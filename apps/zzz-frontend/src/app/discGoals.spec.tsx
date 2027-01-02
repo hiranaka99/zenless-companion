@@ -230,8 +230,7 @@ it('separates a reached minimum from improvement and drops a late result when th
 
 it('varies only the Geared Agent in a saved teammate fight, using fourth-stat odds at the planned level', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-  // Same saved support condition and Target as goalProjection.spec.tsx and
-  // solver/src/supportForDealerTestUtils.ts. Keep the equipped build below the cap.
+  // Keep the equipped build below the cap.
   db.chars.getOrCreate('Ellen')
   db.chars.getOrCreate('Soukaku')
   db.chars.set('Soukaku', { level: 20, core: 0, promotion: 1 })

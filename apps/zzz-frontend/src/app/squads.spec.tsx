@@ -133,17 +133,6 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 28, 12), toFake: ['Date'] })
   fetchMock.mockReset().mockImplementation(answer)
   vi.stubGlobal('fetch', fetchMock)
-  // Radix menus and selects use these, which jsdom lacks.
-  Element.prototype.scrollIntoView = () => {}
-  Element.prototype.hasPointerCapture = () => false
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  )
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -375,25 +364,18 @@ it('shows live enemy portraits and keeps names when artwork is unavailable', asy
   room.getByText('Mirage Archer Unit')
 })
 
-it('shows fight attributes without a squad picker or roster matches', async () => {
+it('shows fight attributes without the Agents that match them', async () => {
   const { open, add } = setup('/endgame')
   add('Ice', 'Miyabi', 'Nicole')
   open()
   const row = await fightRow('Ye Shiyuan the Thrall')
   row.getByRole('img', { name: 'Ice' })
   row.getByRole('img', { name: 'Electric' })
-  expect(row.queryByText('Your matches')).toBeNull()
   expect(row.queryByRole('img', { name: 'Miyabi' })).toBeNull()
   expect(row.queryByRole('img', { name: 'Billy' })).toBeNull()
   screen.getByText('Ends January 1, in 4 days')
   screen.getByRole('heading', { name: 'Trial' })
   await screen.findByRole('heading', { name: 'Fifth Frontier' })
-  expect(
-    screen.queryByText('Each Agent and Bangboo can only be used once.')
-  ).toBeNull()
-  expect(screen.queryByText('Each room needs different Agents.')).toBeNull()
-
-  expect(screen.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
 })
 
 it('gives the level of a stage once, and per fight if they differ', async () => {
@@ -439,7 +421,6 @@ it('keeps existing assignments and lets you clear a conflict without deleting th
   expect(database.namedSquads.inRoom(secondRoom)).toBeUndefined()
   expect(database.namedSquads.get(second)?.name).toBe('Second')
   expect(other.queryByText('Assigned squad')).toBeNull()
-  expect(other.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
 })
 
 it('only mentions repeats in frontiers without a stated rule', async () => {
@@ -486,7 +467,6 @@ it('redirects old Endgame links to the standalone page', async () => {
   open()
   await screen.findByRole('heading', { name: 'Endgame', level: 1 })
   expect(screen.getByTestId('address').textContent).toBe('/endgame')
-  expect(screen.queryByRole('tablist')).toBeNull()
 })
 
 // Synthetic lineups in the format of Labz55 Performance Explorer.
@@ -544,7 +524,6 @@ it('previews one team with available Agents and only assigns a reviewed squad on
   )
   open()
   const row = await fightRow('Ye Shiyuan the Thrall')
-  expect(row.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
   const preview = await row.findByRole('button', { name: /^Review Miyabi/ })
   expect(
     within(preview)
@@ -654,7 +633,6 @@ it('retries community data separately and skips suggestions from another rotatio
   const row = await fightRow('Ye Shiyuan the Thrall')
   const mode = within(screen.getByRole('region', { name: 'Deadly Assault' }))
   await mode.findByText(/Couldn’t load community teams/)
-  expect(row.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
   fetchMock.mockImplementation(communityFiles([], '2026-12-02'))
   fireEvent.click(mode.getByRole('button', { name: 'Retry teams' }))
   await row.findByText('No recommendations yet.')

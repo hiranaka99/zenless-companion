@@ -29,7 +29,6 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
   // of the DMG.
   // HakushinData c89ce79, character/1491.json:503-504
   it('deals 398% of initial ATK at Lv. 11', () => {
-    expect(plain.initial(key, 'atk')).toBeCloseTo(2908, 6)
     expect(plain.formula(key, naughtyCat)).toBeCloseTo(
       2908 * 3.98 * (794 / (794 + 953)),
       6

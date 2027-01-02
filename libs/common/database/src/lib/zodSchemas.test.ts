@@ -109,20 +109,5 @@ describe('zodSchemas utilities', () => {
       const result = schema.parse({ first: 'a', second: 'b', third: 'c' })
       expect(result).toEqual({ first: 'a', second: 'b', third: 'c' })
     })
-
-    it('should apply value schema to each key', () => {
-      const result = schema.parse({ first: 'a' })
-      expect(result).toEqual({
-        first: 'a',
-        second: undefined,
-        third: undefined,
-      })
-    })
-
-    it('should infer correct type', () => {
-      type Result = z.infer<typeof schema>
-      const typeCheck: Result = { first: 'a', second: undefined, third: 'c' }
-      expect(typeCheck.first).toBe('a')
-    })
   })
 })

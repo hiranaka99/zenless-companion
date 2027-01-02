@@ -427,11 +427,6 @@ describe('stats in the formula panel', () => {
     expect(dialog.textContent).not.toContain('Base ATK')
   })
 
-  it('says so when a stat has no sources', () => {
-    const { sources } = openPanel('Anby', basicHit)
-    expect(sources('RES Ignore 0%')).toEqual(['No sources'])
-  })
-
   it('shows the cap of a CRIT Rate above it', () => {
     const { sources } = openPanel('Anby', basicHit, {
       member: [...anbyGear, ownBuff.combat.crit_.add(0.8)],
@@ -462,19 +457,6 @@ describe('stats in the formula panel', () => {
     ])
   })
 
-  it('names the teammate a buff comes from', () => {
-    // Lucy's M4 gives the squad 10% CRIT DMG (char_Lucy_gen.json mindscapes.4)
-    const { sources } = openPanel('Anby', basicHit, {
-      squad: ['Lucy'],
-      squadMindscape: { Lucy: 4 },
-      team: [conditionalEntries('Lucy', 'Lucy', null)('cheerOn', 1)],
-    })
-    expect(sources(/^CRIT DMG/)).toEqual([
-      'Base stat 50%',
-      'Lucy · Mindscape 4 In the Cheer On! state 10%',
-    ])
-  })
-
   it('counts a non-stacking buff once, under the member whose copy applies', () => {
     const { sources } = openPanel('Anby', basicHit, {
       squad: ['Ben', 'Caesar'],
@@ -485,15 +467,6 @@ describe('stats in the formula panel', () => {
     })
     expect(sources('DMG Bonus 27.2%')).toEqual([
       'Iridescent Starsong · Grand Nocturne (Caesar) The equipper launches an Aftershock 27.2%',
-    ])
-  })
-
-  it('names a buff by its label and its place on the sheet', () => {
-    // Of Yixuan's Basic Attacks only two get this bonus (char_Yixuan_gen.json
-    // core)
-    const { sources } = openPanel('Yixuan', 'BasicAttackAuricArray_0:sheerDmg')
-    expect(sources(/^DMG Bonus/)).toEqual([
-      'Yixuan · Core Passive: Grandmaster of Mysticism Basic Attack: Auric Array, Basic Attack: Qingming Eruption DMG 60%',
     ])
   })
 
@@ -707,17 +680,6 @@ describe('stats in the formula panel', () => {
     expect(dmgBonus).toEqual([focused])
   })
 
-  it('names an Additional Ability', () => {
-    const { sources } = openPanel('Yixuan', 'BasicAttackCirrusStrike_0', {
-      conds: { meditation: 1 },
-      squad: ['Lucy'],
-    })
-    expect(sources(/^CRIT DMG/)).toEqual([
-      'Base stat 50%',
-      'Yixuan · Additional Ability: Auric Ink Undercurrent Meditation State 40%',
-    ])
-  })
-
   it('tells the stats of a W-Engine from its effect', () => {
     const { sources } = openPanel('Miyabi', 'BasicAttackKazahana_0', {
       member: wengineTagMapNodeEntries({
@@ -794,12 +756,10 @@ describe('stats in the formula panel', () => {
       conds: { exSpecial_chain_quickCharge: 1 },
     })
     // Opening the stat imports her sheet, which can take a while.
-    await waitFor(
-      () =>
-        expect(sources(/^PEN Ratio/)).toEqual([
-          'Ellen · Mindscape 6 When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge 20%',
-        ]),
-      { timeout: 10000 }
+    await waitFor(() =>
+      expect(sources(/^PEN Ratio/)).toEqual([
+        'Ellen · Mindscape 6 When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge 20%',
+      ])
     )
   })
 

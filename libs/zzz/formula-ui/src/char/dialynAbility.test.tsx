@@ -1,4 +1,3 @@
-import { within } from '@testing-library/react'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { own, ownBuff } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
@@ -54,7 +53,4 @@ it('says who the previous squad member is, without asking for their stats', () =
   // Only Malicious Complaint and Overwhelmingly Positive are left to set
   expect(view.queryAllByRole('textbox')).toEqual([])
   expect(view.queryAllByRole('spinbutton')).toEqual([])
-  expect(
-    within(view.container).queryByText(/Previous (Teammate|Member)/)
-  ).toBeNull()
 })

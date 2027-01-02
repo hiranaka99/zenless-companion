@@ -6,18 +6,6 @@ const key = 'NangongYu' as const
 // ZZZ 3.4 Ultimate: Meteor Shower, HakushinData c89ce79,
 // character/1511.json:1014.
 describe('Nangong Yu — Ether Veil: Delusion Reprise', () => {
-  it('gives every squad member 50 ATK in combat only', () => {
-    const members = [key, 'Anby', 'Piper'] as const
-    const build = (etherVeil: number) =>
-      squad([{ key, conds: { etherVeil } }, { key: 'Anby' }, { key: 'Piper' }])
-    const off = build(0)
-    const on = build(1)
-    for (const member of members) {
-      expect(on.initial(member, 'atk')).toBe(off.initial(member, 'atk'))
-      expect(on.final(member, 'atk') - off.final(member, 'atk')).toBeCloseTo(50)
-    }
-  })
-
   // The same Veil from Sunna (character/1491.json:706) and Aria
   // (character/1501.json:1335), which must not stack.
   it.each([

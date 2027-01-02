@@ -200,29 +200,13 @@ describe('Calculator.traceStat', () => {
   )
 
   it('attributes a number entered directly on a stat, on no sheet of its own', () => {
-    const calc = calculator(
-      reader
-        .withTag({
-          et: 'own',
-          sheet: 'agg',
-          src: 'A',
-          qt: 'initial',
-          q: 'crit_',
-        })
-        .add(0.05)
-    )
+    const calc = calculator(own('initial', 'crit_').with('src', 'A').add(0.05))
     expect(traced(calc, finalCrit).sources).toEqual(['A agg 0.05'])
   })
 
   it('credits what a sheet only passes on to the sheet it comes from', () => {
     // B keeps a bonus on their own sheet, and A's sheet adds it as it is
-    const kept = reader.withTag({
-      et: 'own',
-      src: 'B',
-      sheet: 'B',
-      qt: 'gear',
-      q: 'has',
-    })
+    const kept = stat('own', 'gear', 'has', 'B').with('src', 'B')
     const calc = calculator(
       kept.add(0.25),
       stat('own', 'combat', 'crit_', 'A').add(kept.sum),

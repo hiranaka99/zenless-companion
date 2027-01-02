@@ -58,7 +58,7 @@ pub struct Run {
 }
 
 impl Run {
-    pub fn start(large: bool, pull_history: bool) -> io::Result<Self> {
+    pub fn start(pull_history: bool) -> io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let id = format!(
             "synthetic-{}-{}-{}",
@@ -87,15 +87,6 @@ impl Run {
         lease.active_origin = Some("https://synthetic.invalid".into());
         status.run_id = id.clone();
         snapshot.run_id = id;
-        if large {
-            let disc = snapshot.discs.get(1).ok_or_else(invalid)?.clone();
-            for index in 1000..5096 {
-                let mut copy = disc.clone();
-                copy.id = format!("disc:{index}");
-                snapshot.discs.push(copy);
-            }
-            validate_server_message(&Snapshot(snapshot.clone())).map_err(|_| invalid())?;
-        }
         let mut script = VecDeque::new();
         for example in [SWAP, UPGRADE, REMOVE, LOGIN] {
             script.extend(scenario(example)?);

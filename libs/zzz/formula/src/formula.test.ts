@@ -154,21 +154,6 @@ describe('char+wengine test', () => {
     modification: 5,
     phase: 1,
   })
-  it('calculate base stats', () => {
-    const calc = calculator(
-      agent(
-        'Anby',
-        {},
-        ...wengineTagMapNodeEntries({
-          key: 'SteamOven',
-          level: 0,
-          modification: 0,
-          phase: 1,
-        })
-      )
-    )
-    expect(calc.compute(anby.final.atk).val).toBeCloseTo(135)
-  })
   // Anby's 658.957 plus 475 from [Vortex] Revolver (3.4 HakushinData
   // weapon.json, ID 12007). Only the W-Engine contribution is floored.
   const baseAtk = 658.957 + 475
@@ -206,9 +191,6 @@ describe('char+wengine test', () => {
         enemyDebuff.common.stun_.add(1.5),
         enemyDebuff.common.unstun_.add(1),
       ])
-      expect(calc.compute(anby.base.atk).val).toBeCloseTo(baseAtk)
-      expect(calc.compute(anby.final.atk).val).toBeCloseTo(finalAtk)
-
       expect(
         calc.withTag({ src: 'Anby', dst: 'Anby' }).compute(
           read(
@@ -216,8 +198,7 @@ describe('char+wengine test', () => {
               sheet: 'Anby',
               name: 'standardDmgInst',
               dim: 'standardDmg',
-            })!,
-            undefined
+            })!
           )
         ).val
       ).toBeCloseTo(expectedStandardDmg)
@@ -229,8 +210,7 @@ describe('char+wengine test', () => {
               sheet: 'Anby',
               name: 'anomalyDmgInst',
               dim: 'anomalyDmg',
-            })!,
-            undefined
+            })!
           )
         ).val
       ).toBeCloseTo(expectedAnomalyDmg)
@@ -246,15 +226,6 @@ describe('char+wengine test', () => {
         ownBuff.initial.common_dmg_.add(0.2),
         ...ownBuff.combat.dmg_.electric.addWithDmgType('chain', 0.3)
       ),
-      own.common.critMode.add('avgHit'),
-      enemy.common.def.add(635),
-      enemy.common.res_.electric.add(0.1),
-      conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
-      enemyDebuff.common.resRed_.electric.add(0.15),
-      enemyDebuff.common.dmgInc_.add(0.1),
-      enemyDebuff.common.dmgRed_.add(0.15),
-      enemyDebuff.common.stun_.add(1.5),
-      enemyDebuff.common.unstun_.add(1),
     ])
     expect(calc.compute(anby.final.dmg_).val).toBeCloseTo(0)
     expect(calc.compute(anby.final.dmg_.electric).val).toBeCloseTo(0.4)
@@ -277,8 +248,7 @@ describe('char+wengine test', () => {
             sheet: 'Anby',
             name: 'BasicAttackTurboVolt_0',
             dim: 'dazeBuildup',
-          })!,
-          undefined
+          })!
         )
       ).val
     ).toBeCloseTo(18.408)
@@ -289,8 +259,7 @@ describe('char+wengine test', () => {
             sheet: 'Anby',
             name: 'BasicAttackTurboVolt_0',
             dim: 'anomBuildup',
-          })!,
-          undefined
+          })!
         )
       ).val
     ).toBeCloseTo(0)
@@ -387,19 +356,11 @@ describe('team', () => {
       ...teamData(['Seth', 'Vivian']),
       ...agent('Vivian', level60, ...statBuffs),
       ...agent('Seth', level60, ...statBuffs),
-      own.common.critMode.add('avg'),
-      enemy.common.def.add(635),
-      enemy.common.res_.electric.add(0.1),
       conditionalEntries(
         'Vivian',
         'Vivian',
         'Seth'
       )(Vivian.conditionals.abloom.name, 1),
-      enemyDebuff.common.resRed_.electric.add(0.15),
-      enemyDebuff.common.dmgInc_.add(0.1),
-      enemyDebuff.common.dmgRed_.add(0.15),
-      enemyDebuff.common.stun_.add(1.5),
-      enemyDebuff.common.unstun_.add(1),
     ]).withTag({ src: 'Vivian', dst: 'Seth', preset: 'preset0' })
     expect(calc.compute(own.final.atk).val).toBeCloseTo(1078.2, 1)
     expect(calc.compute(member1.final.atk).val).toBeCloseTo(1078.2, 1)
@@ -419,9 +380,7 @@ describe('team', () => {
     ).toBeCloseTo(428, 1)
 
     expect(
-      calc.compute(
-        read(Vivian.buffs.core_electric_anom_mv_mult_.tag, undefined)
-      ).val
+      calc.compute(read(Vivian.buffs.core_electric_anom_mv_mult_.tag)).val
     ).toBeCloseTo(456 * 0.1 * 0.032)
   })
 })

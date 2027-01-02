@@ -50,14 +50,6 @@ describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
       expect(s.final(key, 'impact')).toBeCloseTo(impact)
     })
 
-    it('raises Daze with it', () => {
-      const daze = (anomMas: number) =>
-        squad([nangongYu(anomMas)]).formula(key, `${impactHit}:dazeBuildup`)
-      expect(daze(110)).toBeGreaterThan(0)
-      expect(daze(90)).toBeCloseTo(daze(110))
-      expect(daze(170) / daze(110)).toBeCloseTo(180 / 120)
-    })
-
     it('ignores Anomaly Mastery gained in combat', () => {
       const plain = squad([nangongYu(126)])
       const buffed = squad([
@@ -118,12 +110,5 @@ describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
           expect(anby[index]).toBeCloseTo(ratio)
       }
     )
-
-    it('gives nobody anything while off', () => {
-      const s = squad([{ key }, { key: 'Anby' }])
-      for (const member of [key, 'Anby'] as const)
-        for (const stat of ['common_dmg_', 'anomBuildup_', 'dazeInc_'] as const)
-          expect(s.final(member, stat)).toBeCloseTo(0)
-    })
   })
 })

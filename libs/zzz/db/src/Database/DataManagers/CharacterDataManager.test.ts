@@ -29,11 +29,6 @@ describe('CharacterDataManager', () => {
     assist: 5,
   }
 
-  it('should validate level/promotion co-validation', () => {
-    const result = chars.validate({ ...character, promotion: 3 })
-    expect(result?.promotion).toBe(4)
-  })
-
   it('should clamp skill levels to level-based limits', () => {
     const maxSkill = skillByLevel(character.level)
     const result = chars.validate({

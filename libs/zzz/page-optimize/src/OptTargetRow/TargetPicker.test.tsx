@@ -94,14 +94,8 @@ function open(database: ZzzDatabase, key: CharacterKey, tile = false) {
 
 /** Opens the target picker and returns its search field */
 async function openPicker() {
-  fireEvent.click(
-    await screen.findByRole(
-      'button',
-      { name: /^Recommended/ },
-      { timeout: 10000 }
-    )
-  )
-  return screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+  fireEvent.click(await screen.findByRole('button', { name: /^Recommended/ }))
+  return screen.findByRole('combobox', { expanded: true })
 }
 
 /** Every target in the list, without the choices of the category menu */
@@ -149,7 +143,7 @@ it('uses the recommended target without saving it until the player picks one', a
 
   open(new ZzzDatabase(1, storage), key)
   expect(screen.getByRole('button', { name: /^Target / })).toBeTruthy()
-}, 20000)
+})
 
 it('saves the target when the player changes the metric of the recommended one', async () => {
   const key = 'Anby'
@@ -165,7 +159,7 @@ it('saves the target when the player changes the metric of the recommended one',
     dim: 'standardDmg',
   })
   expect(screen.getByRole('button', { name: /^Target / })).toBeTruthy()
-}, 20000)
+})
 
 it('has a reason for every Agent’s recommended target', () => {
   expect(Object.keys(optimize.recommendedReason).sort()).toEqual(
@@ -199,7 +193,7 @@ it('saves the recommended metric from search too, and keeps a chosen one', async
     key: 'Enter',
   })
   expect(ref()).toEqual(chosen)
-}, 20000)
+})
 
 it('pins the recommended target only while every category is listed', async () => {
   const key = 'Evelyn'
@@ -219,7 +213,7 @@ it('pins the recommended target only while every category is listed', async () =
   })
   expect(targets().length).toBeGreaterThan(0)
   expect(pinned()).toBeNull()
-}, 20000)
+})
 
 // Lv1, Core 0, no gear. stats/Data/Characters/{Billy,Piper,Sunna}.json:5–8,
 // formula/src/util.ts:93 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
@@ -398,7 +392,7 @@ it('finds and picks Evelyn’s Mindscape 6 follow-up by its title', async () => 
       name: `Target ${evelynLabels.m6_follow_up_dmg}`,
     })
   ).toBeTruthy()
-}, 20000)
+})
 
 it('offers a named capped support target and persists an explicit choice on reload', async () => {
   const storage = new SandboxStorage()
@@ -426,4 +420,4 @@ it('offers a named capped support target and persists an explicit choice on relo
       name: /^Target .*Angelic Chord-ination ATK grant/,
     })
   ).toBeTruthy()
-}, 20000)
+})

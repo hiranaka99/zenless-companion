@@ -63,7 +63,6 @@ export async function closePicker() {
   await pickerClosed()
 }
 
-/** Opens the picker and searches for a name. */
 export async function searchEnemies(query: string) {
   fireEvent.change(await openPicker(), { target: { value: query } })
   await waitFor(() =>

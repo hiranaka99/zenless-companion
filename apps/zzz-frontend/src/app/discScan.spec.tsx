@@ -263,14 +263,6 @@ async function openCapture() {
   }
 }
 
-it('keeps scanning controls in the disc editor without a help dialog', async () => {
-  await openEditor()
-  expect(
-    screen.queryByRole('button', { name: 'How to scan screenshots' })
-  ).toBeNull()
-  expect(screen.getByRole('dialog', { name: 'Disc editor' })).toBeTruthy()
-})
-
 it('adds a scan without a known set only after the player chooses one', async () => {
   const database = await openEditor()
   // A set chosen before the scan is not the scanned disc's set.

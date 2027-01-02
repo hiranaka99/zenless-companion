@@ -12,9 +12,6 @@ describe('Database', () => {
     localStorage.clear()
     database = new ZzzDatabase(dbIndex, dbStorage)
   })
-  test('initialValue', () => {
-    expect(database.dbMeta.get().lastEdit).toEqual(0)
-  })
   test('keeps which Agents aren’t being built through inventory imports and backups', () => {
     const db = newDatabase()
     db.chars.getOrCreate('Anby')

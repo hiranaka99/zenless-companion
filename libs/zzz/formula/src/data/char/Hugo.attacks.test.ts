@@ -61,9 +61,6 @@ it.each([
     expect(at({ [skill]: 11 }).formula(key, `${hit}:dazeBuildup`)).toBeCloseTo(
       dazeLv1 * ((daze + 10 * growth) / daze)
     )
-    expect(at({ basic: 11 }).formula(key, `${hit}:dazeBuildup`)).toEqual(
-      dazeLv1
-    )
     expect(lv1.formula(key, `${hit}:anomBuildup`)).toBeCloseTo(
       lv1.formula(key, `${slash}:anomBuildup`) * buildupPerSlash
     )

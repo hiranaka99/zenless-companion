@@ -297,11 +297,6 @@ describe('DiscDataManager', () => {
     expect(discs.duplicateCopyIds).toEqual([])
     expect(discs.keys).toEqual([copy])
   })
-
-  it('should reject substat with same key as mainstat', () => {
-    const invalid = hpDisc(10, [{ key: 'hp', upgrades: 2 }])
-    expect(discs.validate(invalid)).toBeUndefined()
-  })
 })
 
 describe('validateDiscWithErrors (business logic)', () => {

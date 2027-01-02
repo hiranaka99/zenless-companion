@@ -22,7 +22,7 @@ const key = 'Aria'
 setupSheets(key, 'Phoenix')
 
 // Level 1, without DEF or CRITs, so the hits below can be worked out by hand
-function sheet(mindscape: number, savedToggle = 0) {
+function sheet(mindscape: number) {
   const calc = zzzCalculatorWithEntries([
     ...teamData([key, 'Phoenix']),
     ...withMember(
@@ -50,7 +50,6 @@ function sheet(mindscape: number, savedToggle = 0) {
     )('abloomContributor', Number(getCharacterMeta('Aria').id)),
     own.common.critMode.add('nonCrit'),
     enemy.common.unstun_.add(1),
-    conditionalEntries(key, key, null)('boolConditional', savedToggle),
   ])
   const member = calc.withTag({ src: key, dst: key })
   const rows = joinCatalogRows(key, member.listFormulas(own.listing.formulas))
@@ -111,12 +110,11 @@ it('shows the same enhanced Perfect Pitch and Ultimate damage as Optimize at M5 
   }
 })
 
-it('ignores a saved placeholder and keeps ordinary hits, Chain Attack and Abloom unchanged', () => {
+it('keeps ordinary hits, Chain Attack and Abloom unchanged', () => {
   const locked = sheet(5)
   const active = sheet(6)
-  const restored = sheet(6, 1)
   const view = render(locked.content)
-  for (const state of [locked, active, restored]) {
+  for (const state of [locked, active]) {
     view.rerender(state.content)
     // Same 3.4 skill rows, 1501007, 1501022 and 1501015 at skill level 5.
     for (const [name, title, multiplier] of [

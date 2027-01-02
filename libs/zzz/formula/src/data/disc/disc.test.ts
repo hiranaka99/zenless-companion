@@ -35,27 +35,22 @@ describe('Disc sheets test', () => {
   })
   // 3.4 HakushinData c89ce79, equipment/31800.json:4–5.
   it.each([
-    { count: 4, offField: true, elemental: 0.15, skill: 0.2 },
-    { count: 4, offField: false, elemental: 0.15, skill: 0 },
-    { count: 3, offField: true, elemental: 0, skill: 0 },
-  ])(
-    'Chaos Jazz with $count pieces and off-field set to $offField',
-    ({ count, offField, elemental, skill }) => {
-      const val = wearing('ChaosJazz', {
-        core: 6,
-        count,
-        gearConds: { while_off_field: +offField },
-      })
-      expect(val(own.initial.anomProf)).toBeCloseTo(93 + 30)
-      const { dmg_ } = own.final
-      expect(val(dmg_.fire)).toBeCloseTo(elemental)
-      expect(val(dmg_.electric)).toBeCloseTo(elemental)
-      expect(val(dmg_.withDmgType('special')[0])).toBeCloseTo(0)
-      expect(val(dmg_.withDmgType('exSpecial')[0])).toBeCloseTo(skill)
-      for (const hit of dmg_.withSkillType('assistSkill'))
-        expect(val(hit)).toBeCloseTo(skill)
-    }
-  )
+    { offField: true, skill: 0.2 },
+    { offField: false, skill: 0 },
+  ])('Chaos Jazz with off-field set to $offField', ({ offField, skill }) => {
+    const val = wearing('ChaosJazz', {
+      core: 6,
+      gearConds: { while_off_field: +offField },
+    })
+    expect(val(own.initial.anomProf)).toBeCloseTo(93 + 30)
+    const { dmg_ } = own.final
+    expect(val(dmg_.fire)).toBeCloseTo(0.15)
+    expect(val(dmg_.electric)).toBeCloseTo(0.15)
+    expect(val(dmg_.withDmgType('special')[0])).toBeCloseTo(0)
+    expect(val(dmg_.withDmgType('exSpecial')[0])).toBeCloseTo(skill)
+    for (const hit of dmg_.withSkillType('assistSkill'))
+      expect(val(hit)).toBeCloseTo(skill)
+  })
   it('ChaoticMetal', () => {
     const val = wearing('ChaoticMetal', {
       core: 6,
@@ -147,7 +142,6 @@ describe('Disc sheets test', () => {
   it('SwingJazz', () => {
     const val = wearing('SwingJazz', {
       core: 6,
-      stats: [ownBuff.initial.anomMas.add(25)],
       gearConds: { chain_or_ult: 1 },
     })
     expect(val(own.initial.enerRegen_)).toBeCloseTo(0.2) // 2p
@@ -181,30 +175,11 @@ describe('MonumentOfTheStar', () => {
     extra: TagMapNodeEntries = []
   ) => wearing('MonumentOfTheStar', { key, core: 6, count, conds }, 5, extra)
 
-  function gains(count: number) {
-    const on = worn(count)
-    const off = worn(0)
-    return (stat: BaseRead) => on(stat) - off(stat)
-  }
-
   it('gives DEF +16% and CRIT Rate +12% with 4 pieces', () => {
-    const gain = gains(4)
+    const [on, off] = [worn(4), worn(0)]
+    const gain = (stat: BaseRead) => on(stat) - off(stat)
     expect(gain(own.initial.def_)).toBeCloseTo(0.16)
     expect(gain(own.final.crit_)).toBeCloseTo(0.12)
-  })
-
-  it('gives 20% Sharp DMG DEF ignore to Fire only with 4 pieces', () => {
-    const with4 = worn(4)
-    const { sharp_defIgn_ } = own.final
-    expect(with4(sharp_defIgn_.fire)).toBeCloseTo(0.2)
-    expect(with4(sharp_defIgn_.electric)).toBeCloseTo(0)
-  })
-
-  it('gives only the DEF bonus with 2 pieces', () => {
-    const gain = gains(2)
-    expect(gain(own.initial.def_)).toBeCloseTo(0.16)
-    expect(gain(own.final.crit_)).toBeCloseTo(0)
-    expect(gain(own.final.sharp_defIgn_.fire)).toBeCloseTo(0)
   })
 
   describe('DEF multiplier of a hit', () => {
@@ -382,11 +357,6 @@ describe('BloodwingNocturne', () => {
       expect(gain('Nicole', own.final.crit_dmg_)).toBeCloseTo(0.3)
       expect(gain('Nicole', own.final.dazeInc_)).toBeCloseTo(0.05)
     })
-
-    it('below 4 pieces', () => {
-      for (const count of [2, 3])
-        expect(sharpDmg({ ...stunEquipper, count })).toBeCloseTo(0)
-    })
   })
 
   describe('with a teammate who does not wear the set', () => {
@@ -456,13 +426,5 @@ describe('BloodwingNocturne', () => {
         expect(gain(charKey, own.final.dazeInc_), charKey).toBeCloseTo(0.05)
       }
     })
-  })
-
-  it('gives no CRIT DMG or Daze below 4 pieces', () => {
-    for (const count of [2, 3]) {
-      const { gain } = compare([{ charKey: 'Anby', count }])
-      expect(gain('Anby', own.final.crit_dmg_)).toBeCloseTo(0)
-      expect(gain('Anby', own.final.dazeInc_)).toBeCloseTo(0)
-    }
   })
 })

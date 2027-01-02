@@ -927,7 +927,7 @@ describe('Drive Disc import previews', () => {
     expect(content(repeated.importedDatabase)).toEqual(expected)
   })
 
-  it('matches identical discs before shorter scanner prefixes, under every option', () => {
+  it('matches identical discs before shorter scanner prefixes, whether or not missing items are kept', () => {
     const active = new ZzzDatabase(1, new SandboxStorage())
     const partial = { ...upgraded, substats: disc.substats }
     const short = active.discs.new(partial)

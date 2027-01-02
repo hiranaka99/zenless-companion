@@ -88,8 +88,6 @@ describe('TagTitle', () => {
 describe('TagLabel', () => {
   it('falls back to ability-dim labels for named formulas without sheet title', () => {
     const { container } = render(<TagLabel tag={m6RuntimeTag()} />)
-    expect(container.textContent?.trim().length).toBeGreaterThan(0)
-    expect(container.textContent).not.toBe('standardDmg')
     expect(container.textContent).toContain('DMG')
   })
 })

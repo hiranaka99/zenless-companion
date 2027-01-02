@@ -94,11 +94,9 @@ it('reserves the only usable gear for the first goal on Home and follows priorit
   }
   render(app(db, <PageHome />))
   const check = async (first: string, second: string) => {
-    await screen.findByRole(
-      'link',
-      { name: `Review shared gear for ${second}` },
-      { timeout: 5000 }
-    )
+    await screen.findByRole('link', {
+      name: `Review shared gear for ${second}`,
+    })
     expect(
       screen.getByRole('link', { name: `Ready to equip for ${first}` })
         .textContent
@@ -126,10 +124,8 @@ it('says nothing about gear across goals while every goal can have its best buil
         name: `Optimization goal for ${agent}`,
       })
     )
-  await waitFor(
-    () =>
-      expect(screen.getAllByText('Best owned build equipped')).toHaveLength(2),
-    { timeout: 5000 }
+  await waitFor(() =>
+    expect(screen.getAllByText('Best owned build equipped')).toHaveLength(2)
   )
   expect(screen.queryByRole('region', { name: 'Gear across goals' })).toBeNull()
   act(() => {
@@ -349,11 +345,7 @@ it('keeps an independent third goal ready when the first two need the same engin
   expect(
     await within(
       screen.getByRole('region', { name: 'Optimization goal for Billy' })
-    ).findByRole(
-      'link',
-      { name: /Ready to equip for Billy/ },
-      { timeout: 5000 }
-    )
+    ).findByRole('link', { name: /Ready to equip for Billy/ })
   ).toBeTruthy()
 })
 
@@ -382,11 +374,7 @@ it('warns when different unfinished discs need the same companion engine and fol
       screen.getByRole('region', {
         name: `Optimization goal for ${first === 'Anby' ? 'Ellen' : 'Anby'}`,
       })
-    ).findByRole(
-      'link',
-      { name: new RegExp(`Already suggested for ${first}`) },
-      { timeout: 5000 }
-    )
+    ).findByRole('link', { name: new RegExp(`Already suggested for ${first}`) })
     expect(warning.textContent).toContain(engine)
     const link = screen.getByRole('link', { name: /Level an owned disc/ })
     expect(link.getAttribute('href')).toContain(`copy=${id}`)
@@ -412,10 +400,6 @@ it('does not withhold a ready owned build for another goal’s below-minimum com
   render(app(db, <PageHome />))
   await screen.findByRole('link', { name: /View plan for Anby/ })
   expect(
-    await screen.findByRole(
-      'link',
-      { name: /Ready to equip for Ellen/ },
-      { timeout: 5000 }
-    )
+    await screen.findByRole('link', { name: /Ready to equip for Ellen/ })
   ).toBeTruthy()
 })

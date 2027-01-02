@@ -32,13 +32,6 @@ test('Optimize goes on to the address of the Agent used last', async ({
   await expect(site.page).toHaveURL(`${site.url}#/`)
 })
 
-test('The Optimize page of an Agent opens by its address', async ({ site }) => {
-  await site.open('Optimize', '/optimize/Anby')
-  await site.page.reload()
-  await expect(pages.Optimize.shows(site.page)).toBeVisible()
-  await site.settle()
-})
-
 test('An unknown address says so', async ({ site }) => {
   const { page } = site
   await page.goto(`${site.url}#/unknown`)

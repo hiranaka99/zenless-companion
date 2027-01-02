@@ -153,16 +153,10 @@ impl Client {
                         .ok_or(io::ErrorKind::ResourceBusy)?,
                 ),
                 #[cfg(any(test, feature = "synthetic"))]
-                Source::Synthetic => Box::new(synthetic::Run::start(false, self.pull_history)?),
+                Source::Synthetic => Box::new(synthetic::Run::start(self.pull_history)?),
             });
         }
         Ok(self.status())
-    }
-
-    /// Start with 4096 extra Drive Discs for backpressure checks.
-    #[cfg(test)]
-    fn start_large(&mut self) {
-        self.run = Some(Box::new(synthetic::Run::start(true, false).unwrap()));
     }
 
     /// Stop and discard any result.

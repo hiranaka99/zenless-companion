@@ -125,7 +125,6 @@ const derived = new Set([
   'Grace exSpecialHit',
   'Harumasa electro_blitz',
   'Jane passion',
-  'JuFufu tigers_roar_hit',
   'Burnice exSpecial_active',
   'Kafka no_electric_anomaly',
   'Koleda charge',

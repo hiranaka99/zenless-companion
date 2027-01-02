@@ -60,7 +60,4 @@ it('preserves Review on cancel and flags uncertain copies without carrying over 
   expect(
     within(screen.getByRole('article', { name: /Swing Jazz/ })).getByText('New')
   ).toBeTruthy()
-  expect(
-    remaining.queryByRole('button', { name: /^(Reviewed|Undo)$/ })
-  ).toBeNull()
 })

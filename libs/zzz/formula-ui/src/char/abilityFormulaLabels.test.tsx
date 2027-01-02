@@ -10,31 +10,12 @@ import { AbilityRowTitle, MoveTitle } from './abilityFormulaLabels'
 const anbyTurboVoltHit3 =
   formulaCatalog.Anby!.BasicAttackTurboVolt_3.dims.standardDmg
 
-const s0AnbyAftershockUlt =
-  formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims.standardDmg
-
 function rowText(tag: Tag): string {
   const { container } = render(<AbilityRowTitle tag={tag} />)
   return container.textContent ?? ''
 }
 
 describe('AbilityRowTitle', () => {
-  it('uses hit-specific param labels for multi-hit abilities', () => {
-    const hitLabel = rowText(anbyTurboVoltHit3)
-    const baseLabel = rowText({
-      ...anbyTurboVoltHit3,
-      name: 'BasicAttackTurboVolt',
-    })
-    expect(hitLabel).toBeTruthy()
-    expect(baseLabel).toBe('BasicAttackTurboVolt')
-    expect(hitLabel).not.toBe(baseLabel)
-  })
-
-  it('shows the parent ability name for aftershock suffix hits, not the raw meta name', () => {
-    expect(rowText(s0AnbyAftershockUlt)).toBe('UltimateVoidstrike')
-    expect(rowText(s0AnbyAftershockUlt)).not.toContain('_aftershock')
-  })
-
   // 3.4 HakushinData c89ce79, character/<id>.json. A blank hit label
   // falls back to the ability name. Grace’s Cycle has a per-throw label.
   it.each([

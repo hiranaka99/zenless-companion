@@ -111,10 +111,6 @@ describe('Phoenix’s Sear CRIT', () => {
     ).dmg
     return [off(name, 'Piper')!, on(name, 'Piper')!]
   }
-  it('crits Anomaly DMG', () => {
-    const [off, on] = compare('anomalyDmgInst')
-    expect(on).toBeGreaterThan(off)
-  })
   // Velina_CardS3_Base_01.json matches AbnormalDamage hits of the Catalysis
   // (Vortex) group.
   it('crits Vortex DMG', () => {

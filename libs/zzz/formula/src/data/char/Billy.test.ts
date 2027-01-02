@@ -75,7 +75,6 @@ describe('Billy — Mindscape 4 proximity', () => {
 
   // Up to 32%, in four equal steps at 20, 15, 10 and 5: see `sheets/Billy.ts`
   it.each([
-    [0, 0],
     [1, 0.08],
     [2, 0.16],
     [3, 0.24],

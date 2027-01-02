@@ -948,7 +948,6 @@ describe('W-Engine inventory results and recovery', () => {
     expect(
       screen.getByRole('heading', { name: 'No W-Engines yet' })
     ).toBeTruthy()
-    expect(screen.queryByText(/Select Add W-Engine/)).toBeNull()
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Add W-Engine' })
         .disabled

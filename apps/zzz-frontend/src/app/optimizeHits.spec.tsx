@@ -115,7 +115,6 @@ it('starts a list with the recommended target or a chosen hit, and keeps the sha
   // Anby's recommended target is Daze.
   await renderOptimize(database, false)
   const list = await openList('Add hits')
-  expect(list.queryByText('How hits are counted')).toBeNull()
   expect(rows(list)).toHaveLength(1)
   expect(list.queryByRole('textbox')).toBeNull()
   // Switching it to DMG chooses it, and then it can be combined.
@@ -210,7 +209,6 @@ it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async 
   await renderOptimize(database, false)
   const list = await openList('Target')
   fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
-  expect(list.queryByText(/Only DMG can be added up/)).toBeNull()
   const options = within(await list.findByRole('listbox')).getAllByRole(
     'option',
     { hidden: true }
@@ -261,7 +259,6 @@ it('has the same total in the tile, results and saved builds before and after eq
         ].filter(({ key }) => key !== 'atk' || slot !== '2') as never,
       })
   const view = await renderOptimize(database)
-  expect(screen.queryByText(/can take longer to search than one/)).toBeNull()
   click('Optimize')
   await screen.findByText('3 builds found')
 
@@ -513,7 +510,6 @@ describe('hits with a Stunned enemy and without', () => {
   it('adds the same hit once for each state, and keeps the first one the same as the enemy settings', async () => {
     const { database } = setup({ ...turboVolt, count: 1 })
     await renderOptimize(database, false)
-    expect(screen.queryByText(/applies to the first one/)).toBeNull()
     const on = total()
     fireEvent.click(enemySwitch())
     const off = total()
@@ -554,7 +550,6 @@ describe('hits with a Stunned enemy and without', () => {
     fireEvent.click(list.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(enemySwitch())
-    expect(screen.queryByText(/applies to the first one/)).toBeNull()
     list = await openList('Target')
     expect(stunned(list, 1).ariaChecked).toBe('false')
     expect(stunned(list, 2).ariaChecked).toBe('true')

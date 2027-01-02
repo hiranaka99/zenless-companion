@@ -174,7 +174,17 @@ describe('reading unknown values from storage', () => {
     expect(
       db.generatedBuildList.get('zzz_generatedBuildList_0')
     ).toBeUndefined()
-    expect(db.generatedBuildList.get('zzz_generatedBuildList_1')).toBeDefined()
+    // An update that can read the gear must find it still in the build.
+    const gear = {
+      wengineId: 'zzz_wengine_0',
+      discIds: { '5': 'zzz_disc_0' },
+    }
+    db.generatedBuildList.set('zzz_generatedBuildList_1', { name: 'Renamed' })
+    for (const { generatedBuildList } of [db, new ZzzDatabase(1, storage)])
+      expect(generatedBuildList.get('zzz_generatedBuildList_1')).toMatchObject({
+        name: 'Renamed',
+        builds: [gear],
+      })
     expect(db.generatedBuildList.generateKey()).not.toBe(
       'zzz_generatedBuildList_0'
     )

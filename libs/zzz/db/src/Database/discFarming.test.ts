@@ -278,3 +278,57 @@ test('invalid guides cannot overwrite existing preferences', () => {
   )
   expect(db.discFarming.get().guides).toEqual(guides)
 })
+
+test('entries from a newer version are left out without losing the others', () => {
+  const rule = {
+    agent: 'Billy',
+    name: 'Plan',
+    enabled: true,
+    future: false,
+    sets: [],
+    slots: ['4'],
+    mains: { '4': ['atk_'] },
+    required: ['crit_'],
+    preferred: ['atk'],
+    starting: 1,
+  }
+  const saved = {
+    combinationLimit: 4,
+    manual: ['Ellen', 'FutureAgent', 'Anby'],
+    ignoredGoals: ['FutureAgent', 'Nicole'],
+    guides: {
+      FutureAgent: { useful: ['pen'] },
+      Ellen: { useful: ['pen'] },
+      Billy: { sets: ['FutureSet'] },
+    },
+    rules: [
+      { ...rule, agent: 'FutureAgent' },
+      rule,
+      { ...rule, enabled: false },
+      { ...rule, name: 'Future set', sets: ['FutureSet'] },
+    ],
+  }
+  const readable = {
+    combinationLimit: 4,
+    manual: ['Ellen', 'Anby'],
+    ignoredGoals: ['Nicole'],
+    guides: { Ellen: { useful: ['pen'] } },
+    rules: [rule],
+  }
+  const stored = newDatabase()
+  stored.storage.set(stored.discFarming.toStorageKey(), saved)
+  const imported = newDatabase()
+  importFile(imported, upload({ discFarming: saved }))
+  for (const db of [new ZzzDatabase(1, stored.storage), imported]) {
+    expect(db.discFarming.get()).toEqual(readable)
+    // A local edit is still refused as a whole.
+    for (const edit of [
+      { manual: saved.manual },
+      { ignoredGoals: saved.ignoredGoals },
+      { guides: saved.guides },
+      { rules: saved.rules },
+    ])
+      expect(db.discFarming.set(edit as object)).toBe(false)
+    expect(db.discFarming.get()).toEqual(readable)
+  }
+})

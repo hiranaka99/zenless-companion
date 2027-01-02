@@ -227,16 +227,21 @@ export class GeneratedBuildListDataManager extends DataManager<
   override validate(obj: unknown): GeneratedBuildList | undefined {
     return this.read(obj, (id) => id)
   }
+  /** Drops IDs of deleted gear. Gear only a newer version can read keeps its
+   * ID, so that the build is whole again after an update. */
   private resolveGear(build: BuildGear, storedId: StoredId): BuildGear {
+    const { discs, wengines } = this.database
     const wengineId = storedId(build.wengineId, 'wengines')
     const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
       const id = storedId(build.discIds[slot], 'discs')
-      return this.database.discs.get(id)?.slotKey === slot ? id : undefined
+      return id && (discs.isSkipped(id) || discs.get(id)?.slotKey === slot)
+        ? id
+        : undefined
     })
     return {
       discIds,
       wengineId:
-        wengineId && !this.database.wengines.get(wengineId)
+        wengineId && !wengines.isSkipped(wengineId) && !wengines.get(wengineId)
           ? undefined
           : wengineId,
     }

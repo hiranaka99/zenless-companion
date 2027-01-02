@@ -173,6 +173,9 @@ function SavedBuildRow({
     ...(wengine ? [] : (['wengine'] as const)),
     ...allDiscSlotKeys.filter((slot) => !discs[slot]),
   ]
+  const isUnreadable = emptySlots.some((slot) =>
+    slot === 'wengine' ? gear.wengineId : gear.discIds[slot]
+  )
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
   const content = (
@@ -214,7 +217,7 @@ function SavedBuildRow({
             <p className="text-sm">
               {plan
                 ? t('emptySlots', { slots: slotNames(t, emptySlots) })
-                : t('noPiecesLeft')}
+                : t(isUnreadable ? 'unreadableGear' : 'noPiecesLeft')}
             </p>
           )}
         </div>

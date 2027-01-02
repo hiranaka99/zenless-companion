@@ -24,4 +24,5 @@ const override = z
   .partial()
   .refine((value) => Object.values(value).some(Boolean))
 
+export const discGuideEntry = z.tuple([z.enum(allCharacterKeys), override])
 export const discGuides = z.partialRecord(z.enum(allCharacterKeys), override)

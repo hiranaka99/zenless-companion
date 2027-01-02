@@ -6,6 +6,7 @@ import Backend, { type HttpBackendOptions } from 'i18next-http-backend'
 import { initReactI18next } from 'react-i18next'
 import header from '../../localization/assets/locales/en/header.json'
 import ui from '../../localization/assets/locales/en/ui.json'
+import { getListFormat } from './formatters'
 
 // Keep browser locales for sorting and formatting even when the text is English.
 const languages = [
@@ -38,7 +39,11 @@ i18n
     ns: ['ui', 'header'],
     defaultNS: 'ui',
     resources: Object.fromEntries(
-      languages.map((language) => [language, { ui, header }])
+      languages.map((language) => [
+        language,
+        // Without its own text, a language takes English plural rules too.
+        { ui: language === 'en' ? ui : {}, header },
+      ])
     ),
     partialBundledLanguages: true,
     detection: {
@@ -55,6 +60,11 @@ i18n
       skipOnVariables: false,
     },
   })
+
+// Lists join their items with words, which are only in English.
+i18n.services.formatter?.add('list', (items, _language, { type }) =>
+  getListFormat({ type }).format(items)
+)
 
 // Mark bundled namespaces ready for the active locale and its English
 // fallback before React renders the route. Other locales load on switching.

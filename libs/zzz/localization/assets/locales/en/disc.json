@@ -81,6 +81,11 @@
     "discRemoved": "Disc deleted",
     "captureActiveHint": "Screen capture active · Automatic saving on",
     "capturePausedInvalid": "Paused. Check this disc or clear it to continue.",
+    "captureError": {
+      "unsupported": "This browser can’t capture the screen. Upload a screenshot instead.",
+      "notShared": "No screen was shared. If you didn’t cancel, check that screen capture is allowed.",
+      "failed": "Could not start the screen capture. Try again."
+    },
     "scanLoadFailed": "Drive Disc scanning could not be loaded. Zenless Companion may have been updated, or you may be offline. Reload to try again.",
     "scanFailed": "Could not scan the screenshot. Try again.",
     "scan": {

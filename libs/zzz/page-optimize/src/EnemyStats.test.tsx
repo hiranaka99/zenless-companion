@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   allAttributeAnomalyKeys,
@@ -121,7 +121,7 @@ describe('EnemyStatsSection', () => {
     ])
 
     // Deleting the first row leaves only the Fire row in the compact table.
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Enemy Stat' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete RES' }))
     expect(screen.queryAllByPlaceholderText('Stat Value')).toHaveLength(0)
     expect(screen.getByLabelText<HTMLInputElement>('Fire RES%').value).toBe(
       '-20'
@@ -142,9 +142,7 @@ describe('EnemyStatsSection', () => {
       '10'
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Delete Enemy Stat' })[0]
-    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete RES' })[0])
     const remaining =
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
     expect(remaining).toHaveLength(1)
@@ -332,6 +330,24 @@ describe('BonusStatsSection', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
   }
 
+  it('names the buttons of a stat after the attack that it is for', async () => {
+    const { database } = await renderSection(
+      <BonusStatsSection />,
+      'Add bonus stat'
+    )
+    act(() => {
+      for (const damageType1 of ['basic', 'exSpecial'] as const)
+        database.teams.setBonusStat(
+          'Anby',
+          { q: 'crit_dmg_', qt: 'combat', damageType1 },
+          10,
+          false
+        )
+    })
+    screen.getByRole('button', { name: /^Delete .*Basic/ })
+    screen.getByRole('button', { name: /^Delete .*EX Special/ })
+  })
+
   it('keeps the bonus value type when clearing its attribute', async () => {
     const { database } = await renderSection(
       <BonusStatsSection />,
@@ -402,9 +418,10 @@ describe('BonusStatsSection', () => {
       },
     ])
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Delete Bonus Stat' })[0]
-    )
+    expect(
+      screen.getByRole('button', { name: 'Delete Fire DMG Bonus%' })
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete DMG Bonus%' }))
     const remaining =
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
     expect(remaining).toHaveLength(1)

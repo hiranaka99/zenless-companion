@@ -54,7 +54,7 @@ function BangbooList({
   const { terms } = search
   const sections = useMemo((): SearchableSection<BangbooKey | null>[] => {
     const matches = allBangbooKeys.filter((key) => {
-      const name = t(`bangbooNames_gen:${key}`).toLocaleLowerCase()
+      const name = t(`bangbooNames_gen:${key}`).toLowerCase()
       return terms.every((term) => name.includes(term))
     })
     return [

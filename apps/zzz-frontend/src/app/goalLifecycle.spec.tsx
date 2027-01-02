@@ -40,7 +40,10 @@ it('moves a goal from the menu of its handle and shows the new priority on Home 
   fireEvent.click(
     screen.getByRole('menuitem', { name: 'Move Anby’s goal down' })
   )
-  expect(screen.getByText('Anby’s goal is 2 of 2')).toBeTruthy()
+  // Billy moved up as well, but the player moved only Anby.
+  expect(
+    screen.getAllByText(/’s goal is \d of 2$/).map((node) => node.textContent)
+  ).toEqual(['Anby’s goal is 2 of 2'])
   plan.unmount()
 
   render(app(new ZzzDatabase(1, database.storage), <PageHome />))

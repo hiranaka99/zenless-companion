@@ -578,6 +578,7 @@
     "cellLabel": "{{attribute}} {{stat}}%",
     "removeRow": "Remove {{attribute}} RES"
   },
+  "deleteStat": "Delete",
   "bonusStatsNotesLabel": "Notes",
   "buildLimit": "Build limit",
   "build_one": "Up to {{count}} build",

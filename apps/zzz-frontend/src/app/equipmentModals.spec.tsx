@@ -25,6 +25,9 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { addEditorDisc, page } from './equipmentModalTestUtils'
 import { addDisc } from './gearTestUtils'
 
+/** Every disc on a card names its rank once. */
+const discRank = /^Rank [SAB]$/
+
 it('offers Equip only for an editable empty compact gear slot', () => {
   const equip = vi.fn()
   render(
@@ -207,9 +210,9 @@ it('selects the exact disc ID even when it matches a slot number', async () => {
       />
     )
   )
-  const image = await screen.findByAltText('Disc Piece Image')
+  const rank = await screen.findByText(discRank)
   expect(screen.getByText(charNames_gen.Soldier11)).toBeTruthy()
-  fireEvent.click(image)
+  fireEvent.click(rank)
   expect(onChangeId).toHaveBeenCalledWith('4')
   expect(onClose).toHaveBeenCalledOnce()
 })
@@ -240,7 +243,7 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
       />
     )
   )
-  await screen.findAllByAltText('Disc Piece Image')
+  await screen.findAllByText(discRank)
   const sets = () =>
     screen
       .getAllByText(/^(Swing Jazz|Puffer Electro|Chaos Jazz|Astral Voice)$/)
@@ -326,8 +329,8 @@ it('pages both swap dialogs and resets the count when filters change', async () 
   const discDialog = screen.getByRole('dialog', {
     name: 'Choose a Drive Disc for slot 4',
   })
-  await within(discDialog).findAllByAltText('Disc Piece Image')
-  const discs = () => within(discDialog).getAllByAltText('Disc Piece Image')
+  await within(discDialog).findAllByText(discRank)
+  const discs = () => within(discDialog).getAllByText(discRank)
   const discCount = within(discDialog).getByRole('status')
   expect(discs()).toHaveLength(6)
   expect(discCount.textContent).toBe('8 discs')
@@ -497,12 +500,12 @@ it('remembers disc filters separately for each slot in the Agent editor', async 
   }
   const fifth = await open('5')
   fireEvent.click(fifth.getByRole('button', { name: /^A\b/ }))
-  expect(fifth.getAllByAltText('Disc Piece Image')).toHaveLength(1)
+  expect(fifth.getAllByText(discRank)).toHaveLength(1)
   fireEvent.click(fifth.getByRole('button', { name: 'Close' }))
   const sixth = await open('6')
-  expect(sixth.getAllByAltText('Disc Piece Image')).toHaveLength(2)
+  expect(sixth.getAllByText(discRank)).toHaveLength(2)
   fireEvent.click(sixth.getByRole('button', { name: 'Close' }))
-  expect((await open('5')).getAllByAltText('Disc Piece Image')).toHaveLength(1)
+  expect((await open('5')).getAllByText(discRank)).toHaveLength(1)
 })
 
 async function undoFromKeyboard(notice: HTMLElement) {

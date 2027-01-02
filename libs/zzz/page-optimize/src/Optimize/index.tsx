@@ -475,14 +475,14 @@ function SearchSummary({
             <Trans
               t={t}
               i18nKey="computed"
-              values={{ total: computed.toLocaleString() }}
+              values={{ total: groupedValue(computed) }}
             />
           </p>
           <p>
             <Trans
               t={t}
               i18nKey="skipped"
-              values={{ total: skipped.toLocaleString() }}
+              values={{ total: groupedValue(skipped) }}
             />
           </p>
         </div>

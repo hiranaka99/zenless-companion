@@ -19,7 +19,6 @@ import {
   useTargetSetting,
 } from '@zenless-companion/zzz/db-ui'
 import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
-import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import { Label } from '@zenless-companion/zzz/kit/label'
 import { Textarea } from '@zenless-companion/zzz/kit/textarea'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
@@ -126,37 +125,24 @@ function BonusStatDisplay({
   onDelete: () => void
   toggleDisabled: () => void
 }) {
-  const { t } = useTranslation('page_optimize')
-  const id = useId()
   return (
     <StatEditorRow
       stat={tag.q}
       value={value}
       onChange={setValue}
-      deleteLabel="Delete Bonus Stat"
       onDelete={onDelete}
       disabled={disabled}
+      onToggle={toggleDisabled}
       name={
         <>
-          <Checkbox
-            id={`${id}-enable`}
-            aria-label={t('enable')}
-            aria-labelledby={`${id}-enable ${id}`}
-            checked={!disabled}
-            onCheckedChange={toggleDisabled}
-            // A larger area to tap, without a larger box
-            className="relative size-5 after:absolute after:-inset-3"
-          />
-          <span id={id} className="min-w-0 [overflow-wrap:anywhere]">
-            {/* The menu below has its type. */}
-            <span aria-hidden>
-              <StatLabel statKey={tag.attribute ?? tag.q}>
-                {statLimitLabel(tag)}
-              </StatLabel>
-            </span>
-            <span className="sr-only">
-              <TagDisplay tag={tag} />
-            </span>
+          {/* The menu below has its type. */}
+          <span aria-hidden>
+            <StatLabel statKey={tag.attribute ?? tag.q}>
+              {statLimitLabel(tag)}
+            </StatLabel>
+          </span>
+          <span className="sr-only">
+            <TagDisplay tag={tag} showPercent />
           </span>
         </>
       }

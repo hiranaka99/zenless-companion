@@ -27,7 +27,7 @@ export type SearchQuery = {
 
 export function useSearchQuery(): SearchQuery {
   const [query, setQuery] = useState('')
-  const normalized = query.trim().toLocaleLowerCase()
+  const normalized = query.trim().toLowerCase()
   const search = useDeferredValue(normalized)
   const terms = useMemo(() => (search ? search.split(/\s+/) : []), [search])
   return {

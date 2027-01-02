@@ -2,7 +2,7 @@ import {
   type CharacterKey,
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
-import type { DamageType } from '../data/util'
+import { type DamageType, damageTypeOfName } from '../data/util/listing'
 import recordedAgents from './actions/recordedAgents_gen.json'
 import { damageRef } from './damageRef'
 import { decibelsForTeammates } from './enemy'
@@ -138,23 +138,11 @@ export async function loadAgentActions(
   return atMindscape(actions as LearnedActions, mindscape)
 }
 
-/** Longer names first, since one can start like another */
-const kinds: readonly (readonly [string, DamageType])[] = [
-  ['EXSpecialAttack', 'exSpecial'],
-  ['SpecialAttack', 'special'],
-  ['BasicAttack', 'basic'],
-  ['DashAttack', 'dash'],
-  ['DodgeCounter', 'dodgeCounter'],
-  ['ChainAttack', 'chain'],
-  ['Ultimate', 'ult'],
-  ['QuickAssist', 'quickAssist'],
-  ['DefensiveAssist', 'defensiveAssist'],
-  ['EvasiveAssist', 'evasiveAssist'],
-  ['CounterAssist', 'counterAssist'],
-  ['AssistFollowUp', 'assistFollowUp'],
-]
-export const actionKind = (action: string) =>
-  kinds.find(([prefix]) => action.startsWith(prefix))?.[1]
+/** Entry Skills have no kind, as no effect rule matches them by kind. */
+export function actionKind(action: string) {
+  const type = damageTypeOfName(action)
+  return type === 'entrySkill' ? undefined : type
+}
 
 /**
  * What a member starts a recorded Deadly Assault with, and how it recovers.

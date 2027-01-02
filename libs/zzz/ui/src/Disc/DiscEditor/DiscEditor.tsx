@@ -209,7 +209,7 @@ export function DiscEditorBody({
     hasUploads,
     addCapture,
     warmOcr,
-    uploadFiles,
+    uploadFiles: queueFiles,
     setScanDebug,
     clearQueue,
     clearScannedData,
@@ -304,6 +304,8 @@ export function DiscEditorBody({
 
   const {
     capture,
+    captureError,
+    clearCaptureError,
     scheduleCycleTimer,
     startCapture: startGameCapture,
     stopCapture,
@@ -314,6 +316,13 @@ export function DiscEditorBody({
     onCycleTick: commitCaptureScan,
   })
   const isCapturing = capture !== null
+  const uploadFiles = useCallback(
+    (files: Parameters<typeof queueFiles>[0]) => {
+      clearCaptureError()
+      queueFiles(files)
+    },
+    [clearCaptureError, queueFiles]
+  )
 
   // Warn on arrival. Starting capture on an unresolved disc waits for the tick.
   const warnForScan = useEffectEvent((scan: ScanPreview) => {
@@ -690,6 +699,11 @@ export function DiscEditorBody({
                 scanningNum={scanningNum}
                 onClearQueue={stopScanning}
               />
+              {captureError && (
+                <Notice tone={captureError === 'notShared' ? 'info' : 'error'}>
+                  {t(`editor.captureError.${captureError}`)}
+                </Notice>
+              )}
               {scanError && (
                 <Notice
                   tone="error"

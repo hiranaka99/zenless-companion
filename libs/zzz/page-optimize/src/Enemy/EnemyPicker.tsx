@@ -132,7 +132,7 @@ function EnemyList({
           (option, i): ListedOption => ({
             // Does not depend on the search, so rows that stay don't render.
             key: `${section.id}-${i}`,
-            name: option.enemy.name.toLocaleLowerCase(),
+            name: option.enemy.name.toLowerCase(),
             option,
           })
         ),
@@ -147,7 +147,7 @@ function EnemyList({
         ...section,
         options: section.options.filter(({ name }) => matching(name)),
         unknown: section.unknown?.filter(({ name }) =>
-          matching(name.toLocaleLowerCase())
+          matching(name.toLowerCase())
         ),
       }))
       .filter(({ options, unknown }) => options.length || unknown?.length)

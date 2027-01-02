@@ -1,6 +1,7 @@
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
@@ -36,7 +37,10 @@ export function OptimizationGoals({
   creating?: CharacterKey
   onClose: () => void
 }) {
-  const { t } = useTranslation('page_plan')
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation(['page_plan', 'charNames_gen'])
+  const [moved, setMoved] = useState<CharacterKey>()
+  const position = goals.findIndex(({ agent }) => agent === moved)
   return (
     <ValidatedTeams>
       {goals.length > 0 && (
@@ -50,10 +54,23 @@ export function OptimizationGoals({
                   goal={goal}
                   index={index}
                   count={goals.length}
+                  onMove={(agent, index) => {
+                    if (database.optimizationGoals.move(agent, index))
+                      setMoved(agent)
+                  }}
                 />
               ))}
             </div>
           </GearComparison>
+          <p role="status" className="sr-only">
+            {moved &&
+              position !== -1 &&
+              t('goalActions.position', {
+                agent: t(`charNames_gen:${moved}`),
+                position: position + 1,
+                count: goals.length,
+              })}
+          </p>
         </div>
       )}
       {archived.length > 0 && (
@@ -68,10 +85,12 @@ function GoalRow({
   goal,
   index,
   count,
+  onMove,
 }: {
   goal: OptimizationGoal
   index: number
   count: number
+  onMove: (agent: CharacterKey, index: number) => void
 }) {
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
   const [params] = useSearchParams()
@@ -152,6 +171,7 @@ function GoalRow({
                       agent={goal.agent}
                       index={index}
                       count={count}
+                      onMove={onMove}
                     />
                   )}
                 </div>

@@ -22,7 +22,7 @@ The [host configuration](tauri.conf.json) fixes the per-user profile identifier 
 
 On **Discs**, choose **Add or scan a disc** or **Add disc**, then **Upload screenshot**. You can also paste an image on the Discs page. Review the editable result before adding it. **Cancel** asks before discarding a scan. The [OCR model and workers](../../libs/zzz/disc-scanner/README.md) run locally.
 
-For repeated scans, choose **Capture screen → Window**, select the game window and choose **Share**. Valid captures save automatically. An incomplete scan pauses the countdown while you review it. **Sharing continues during a pause.** Choose **Stop capture** or close the editor to end sharing. If sharing is unavailable or you cancel the picker, dismiss the alert and use a screenshot instead.
+For repeated scans, choose **Capture screen → Window**, select the game window and choose **Share**. Valid captures save automatically. An incomplete scan pauses the countdown while you review it. **Sharing continues during a pause.** Choose **Stop capture** or close the editor to end sharing. If sharing is unavailable, use a screenshot instead.
 
 ## Links and pairing
 

@@ -46,7 +46,7 @@ function Harness({
   const { terms } = searchState
   const sections = useMemo(() => {
     const matching = items.filter((item) =>
-      terms.every((term) => item.label.toLocaleLowerCase().includes(term))
+      terms.every((term) => item.label.toLowerCase().includes(term))
     )
     const grouped: {
       id: string

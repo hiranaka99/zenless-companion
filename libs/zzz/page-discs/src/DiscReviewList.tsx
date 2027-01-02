@@ -235,11 +235,12 @@ function DiscReviewList() {
     const byPiece = new Map<string, string[]>()
     for (const build of builds) {
       if (!isSavedBuild(build)) continue
-      const name = build.automatic
-        ? t('review.before', {
-            date: new Date(build.savedDate).toLocaleString(i18n.language),
-          })
-        : build.name || t('review.unnamed')
+      const name =
+        build.automatic && build.savedDate
+          ? t('review.before', {
+              date: new Date(build.savedDate).toLocaleString(i18n.language),
+            })
+          : build.name || t('review.unnamed')
       const label = `${t(`charNames_gen:${build.agent}`)} · ${name}`
       for (const id of [
         ...Object.values(build.builds[0].discIds),

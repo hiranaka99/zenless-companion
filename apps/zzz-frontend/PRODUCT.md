@@ -41,7 +41,7 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 
 - Stack: an Nx monorepo with React, Tailwind CSS and Radix UI, built by Vite. ZZZ code lives in `libs/zzz/*` (pages, UI, kit, formula, formula-ui, db, solver). Shared pieces live in `libs/common`, `libs/game-opt` and `libs/pando`.
 - A static site with no backend. All user data stays in local browser storage. Requests to other hosts, such as the one for the current enemies, contain nothing about the player.
-- English is the only fully translated locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next. The detected language controls sorting, date and number formatting, and the Inventory label where translated. Lists and relative times inside a sentence stay in English.
+- English is the only fully translated locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next. The detected language controls sorting, dates, and the Inventory label where translated. Lists, relative times, plurals, scores and the counts of a search stay in English.
 - Use the game's terms as players know them: Agent, W-Engine, Drive Disc (disc), disc set (2p/4p), Mindscape, Anomaly, Buildup, Aftershock, faction, specialty, rank S/A/B. `GLOSSARY-MAP.md` is the index of glossaries. It links to the ZZZ glossary (`libs/zzz/GLOSSARY.md`).
 - The UI uses CSS colour tokens in `src/styles.css` and the components in `libs/zzz/kit`. See `DESIGN.md` for the design system.
 - How to add new game content is in `libs/zzz/docs/adding-a-wengine.md`.

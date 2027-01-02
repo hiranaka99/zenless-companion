@@ -46,7 +46,7 @@ export function DiscFace({
   return (
     <DiscSetTooltip setKey={setKey} className="w-full">
       <GearFace
-        art={{ src: discCase(setKey, rarity), alt: 'Disc Piece Image' }}
+        art={{ src: discCase(setKey, rarity) }}
         level={level}
         levelLabel={t('editor.level')}
         hideLevel={hideMaxLevel && level === discMaxLevel[rarity]}

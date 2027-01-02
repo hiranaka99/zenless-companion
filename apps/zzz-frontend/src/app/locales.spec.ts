@@ -142,10 +142,20 @@ it('keeps bundled route labels ready offline and loads generated descriptions on
   expect(i18n.t('page_wengine:wengineFilterTitle')).toBe('W-Engine filters')
   expect(i18n.t('disc:rank')).toBe('Rank')
   expect(i18n.t('common:inventory')).toBe('Inventar')
+  i18n.addResource(
+    'en',
+    'ui',
+    'test.list',
+    '{{names, list(type: disjunction)}}'
+  )
+  expect(i18n.t('ui:test.list', { names: ['Anby', 'Billy'] })).toBe(
+    'Anby or Billy'
+  )
 
   await i18n.changeLanguage('ja-JP')
   expect(i18n.resolvedLanguage).toBe('ja')
   expect(i18n.t('common:inventory')).toBe('Inventory')
+  expect(i18n.t('ui:unknownGear.discs', { count: 1 })).toBe('1 Drive Disc')
   expect(requests).toEqual([])
 
   await i18n.loadNamespaces('tooltips_gen')

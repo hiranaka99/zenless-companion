@@ -389,8 +389,7 @@ function AbilityText({
   requirement: string
 }) {
   const ns = `char_${agent}_gen`
-  const { t } = useTranslation([ns, 'synergy'])
-  const data = t('ability', { returnObjects: true })
+  const { t } = useTranslation(ns)
   return (
     <div className="space-y-2 py-2">
       <p className="font-medium text-heading">
@@ -401,14 +400,6 @@ function AbilityText({
         <p className="text-muted-foreground">{requirement}</p>
       )}
       <Translate ns={ns} key18="ability.desc" />
-      <details>
-        <summary className="cursor-pointer py-3 text-primary md:py-1">
-          {t('synergy:rawData')}
-        </summary>
-        <pre className="whitespace-pre-wrap break-words text-[.8125rem]">
-          {JSON.stringify(data, null, 2)}
-        </pre>
-      </details>
     </div>
   )
 }

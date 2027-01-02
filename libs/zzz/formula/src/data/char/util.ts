@@ -56,7 +56,7 @@ import {
   customDmg,
   customSharpDmg,
   customSheerDmg,
-  damageTypes,
+  damageTypeOfName,
   hitBuffs,
   hitDmgMult,
   hitDmgPart,
@@ -594,8 +594,7 @@ export function inferDamageType(
   key: CharacterKey,
   abilityName: string
 ): DamageType {
-  const name = abilityName.toLowerCase()
-  const prefix = damageTypes.find((type) => name.startsWith(type.toLowerCase()))
+  const prefix = damageTypeOfName(abilityName)
   if (prefix) return prefix
   const byName = damageTypeByAbility[key]
   if (byName && Object.hasOwn(byName, abilityName)) return byName[abilityName]

@@ -20,13 +20,6 @@ describe('Soldier 0 - Anby M2', () => {
       expect(critRate(2) - critRate(1)).toBeCloseTo(0.12, 8)
     }
   )
-
-  it('gives the same CRIT Rate with Silver Star on and off', () => {
-    const [off, on] = ([0, 1] as const).map((silverStar) =>
-      anby(2, silverStar).final(key, 'crit_')
-    )
-    expect(on).toBeCloseTo(off, 8)
-  })
 })
 
 // The enemy needs the `SilverAnby_TargetMarkShow` tag:

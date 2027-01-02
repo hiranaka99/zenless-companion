@@ -192,7 +192,7 @@ export function TargetPicker({
       labels: Array.from(
         list.current.querySelectorAll('[role="option"]'),
         (node, i) =>
-          `${categoryLabel(options[i].category)} ${node.firstElementChild?.textContent}`.toLocaleLowerCase()
+          `${categoryLabel(options[i].category)} ${node.firstElementChild?.textContent}`.toLowerCase()
       ),
     })
   }, [needsIndex, options, categoryLabel])

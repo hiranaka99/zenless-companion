@@ -81,13 +81,8 @@ export function EnemyStatsSection() {
               stat={tag.q}
               value={value}
               onChange={(value) => setStat(tag, value, index)}
-              deleteLabel="Delete Enemy Stat"
               onDelete={() => setStat(tag, null, index)}
-              name={
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <TagDisplay tag={tag} />
-                </span>
-              }
+              name={<TagDisplay tag={tag} />}
             >
               {(isResKey(tag.q) || tag.q === 'resRed_') && (
                 <StatAttributeDropdown

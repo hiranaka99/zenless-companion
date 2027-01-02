@@ -104,26 +104,15 @@ function invoke(app: ChildProcess, name: string, className = '') {
     .toBe('invoked')
 }
 
-test('canceling the native picker displays a native error', {
+test('canceling the native picker says that no screen was shared', {
   tag: '@interactive',
 }, async ({ desktop }) => {
   const { page, app } = await desktop.open()
   await openEditor(page)
-  // CDP normally intercepts and dismisses script dialogs. Disconnect first.
-  await page.context().browser()!.close()
-  await invoke(app, 'Capture screen')
+  await button(page, 'Capture screen').click()
   await invoke(app, 'Cancel', 'MdTextButton')
-  await expect
-    .poll(() =>
-      controls(
-        app,
-        `
-    $alert = Find-AppControl 'Screen capture permission was denied. Please allow screen sharing to use this feature.'
-    $alert.Current.Name
-  `
-      )
-    )
-    .toContain('Screen capture permission was denied.')
+  await expect(page.getByText('No screen was shared.')).toBeVisible()
+  await expect(button(page, 'Capture screen')).toBeEnabled()
 })
 
 async function share(page: Page, app: ChildProcess, title: string) {

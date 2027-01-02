@@ -7,6 +7,7 @@ export const CAPTURE_INTERVAL_MS = 5000
 
 // A running capture holds the deadline of its next frame.
 export type CaptureState = number | 'paused' | null
+export type CaptureError = 'unsupported' | 'notShared' | 'failed'
 export type CycleTickResult = 'proceed' | 'pause'
 
 export function useGameCapture({
@@ -21,6 +22,7 @@ export function useGameCapture({
   onCycleTick: () => CycleTickResult
 }) {
   const [capture, setCapture] = useState<CaptureState>(null)
+  const [captureError, setCaptureError] = useState<CaptureError>()
 
   const sessionRef = useRef<{
     controller: AbortController
@@ -81,6 +83,7 @@ export function useGameCapture({
     sessionRef.current?.controller.abort()
     sessionRef.current = null
     setCapture(null)
+    setCaptureError(undefined)
   }, [clearCycleTimer])
 
   async function startCapture() {
@@ -89,9 +92,7 @@ export function useGameCapture({
     const { signal } = controller
     try {
       if (!navigator.mediaDevices?.getDisplayMedia) {
-        alert(
-          'Screen capture is not supported in this browser. Please use a modern browser like Chrome, Firefox, or Edge.'
-        )
+        setCaptureError('unsupported')
         return
       }
 
@@ -125,15 +126,10 @@ export function useGameCapture({
       if (signal.aborted) return
       console.error('Failed to start screen capture:', error)
       stopCapture()
-      if (error instanceof Error && error.name === 'NotAllowedError') {
-        alert(
-          'Screen capture permission was denied. Please allow screen sharing to use this feature.'
-        )
-      } else {
-        alert(
-          'Failed to start screen capture. Please ensure you grant permission to share your screen.'
-        )
-      }
+      // The player closed the picker, or the browser or system blocks capture.
+      const notShared =
+        error instanceof Error && error.name === 'NotAllowedError'
+      setCaptureError(notShared ? 'notShared' : 'failed')
     }
   }
 
@@ -141,6 +137,7 @@ export function useGameCapture({
 
   return {
     capture,
+    captureError,
     startCapture,
     stopCapture,
     scheduleCycleTimer,

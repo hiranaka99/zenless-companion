@@ -363,9 +363,8 @@ it('keeps the saved calculation sheet open as its comparison changes', async () 
   await waitFor(() => expect(expanded()).toBe('true'))
   // The row itself only has icons of the gear.
   expect(
-    within(screen.getByRole('region', { name: 'Best details' })).getAllByRole(
-      'img',
-      { name: 'Disc Piece Image' }
+    within(screen.getByRole('region', { name: 'Best details' })).getAllByText(
+      /^Slot \d$/
     )
   ).toHaveLength(6)
 

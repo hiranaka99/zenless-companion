@@ -169,7 +169,7 @@ export const FightChart = memo(function FightChart({
                 data-row="daze"
                 className={cn(columns, 'mt-2 items-end text-sm leading-snug')}
               >
-                <span className="whitespace-nowrap max-@3xl:text-[.8125rem]">
+                <span className="whitespace-nowrap @max-3xl:text-[.8125rem]">
                   {t('effects.daze')}
                 </span>
                 <DazePlot report={report} view={view} />

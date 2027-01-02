@@ -3,7 +3,6 @@ import {
   changedGoalSettings,
   type OptimizationGoal,
 } from '@zenless-companion/zzz/db'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useTranslation } from 'react-i18next'
 import { GoalAssumptions, type GoalSetup } from './GoalProgress'
@@ -48,12 +47,13 @@ export function GoalPriority({
   agent,
   index,
   count,
+  onMove,
 }: {
   agent: CharacterKey
   index: number
   count: number
+  onMove: (agent: CharacterKey, index: number) => void
 }) {
-  const { database } = useDatabaseContext()
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
   const name = t(`charNames_gen:${agent}`)
   return (
@@ -64,11 +64,8 @@ export function GoalPriority({
         down={t('goalActions.down', { agent: name })}
         index={index}
         count={count}
-        onMove={(to) => database.optimizationGoals.move(agent, to)}
+        onMove={(to) => onMove(agent, to)}
       />
-      <span role="status" className="sr-only" aria-live="polite">
-        {t('goalActions.position', { agent: name, position: index + 1, count })}
-      </span>
     </div>
   )
 }

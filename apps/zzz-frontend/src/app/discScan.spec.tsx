@@ -320,6 +320,35 @@ it('pauses automatic capture on a scan without a known set until the player choo
   ])
 })
 
+it('says in the editor why a capture did not start, until the next try', async () => {
+  const { startCapture } = await openCapture()
+  const screenError = (name: string) => Object.assign(new Error(), { name })
+  const share = vi.spyOn(navigator.mediaDevices, 'getDisplayMedia')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { notShared, failed } = disc.editor.captureError
+
+  share.mockRejectedValueOnce(screenError('NotAllowedError'))
+  await startCapture()
+  expect(screen.getByText(notShared)).toBeTruthy()
+
+  share.mockRejectedValueOnce(screenError('NotReadableError'))
+  await startCapture()
+  expect(screen.queryByText(notShared)).toBeNull()
+  expect(screen.getByText(failed)).toBeTruthy()
+
+  await startCapture()
+  expect(screen.queryByText(failed)).toBeNull()
+  expect(button('Stop capture')).toBeTruthy()
+  fireEvent.click(button('Stop capture'))
+
+  // A screenshot works without a shared screen.
+  share.mockRejectedValueOnce(screenError('NotAllowedError'))
+  await startCapture()
+  expect(screen.getByText(notShared)).toBeTruthy()
+  upload()
+  expect(screen.queryByText(notShared)).toBeNull()
+})
+
 it('captures Lv. 0 discs one after another without pausing', async () => {
   const { database, startCapture, nextCapture } = await openCapture()
   const paused = () => screen.queryByText(disc.editor.capturePausedInvalid)

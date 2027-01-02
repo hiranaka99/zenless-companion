@@ -110,6 +110,12 @@ export const damageTypes = [
   'maim',
 ] as const
 
+/** The type that the name of an ability starts with, as in `BasicAttack…` */
+export function damageTypeOfName(name: string) {
+  const lower = name.toLowerCase()
+  return damageTypes.find((type) => lower.startsWith(type.toLowerCase()))
+}
+
 export const skillTypes = [
   'basicSkill',
   'dodgeSkill',

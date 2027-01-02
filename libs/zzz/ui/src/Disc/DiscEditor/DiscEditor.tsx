@@ -304,6 +304,7 @@ export function DiscEditorBody({
 
   const {
     capture,
+    captureError,
     scheduleCycleTimer,
     startCapture: startGameCapture,
     stopCapture,
@@ -690,6 +691,11 @@ export function DiscEditorBody({
                 scanningNum={scanningNum}
                 onClearQueue={stopScanning}
               />
+              {captureError && !queueTotal && (
+                <Notice tone={captureError === 'notShared' ? 'info' : 'error'}>
+                  {t(`editor.captureError.${captureError}`)}
+                </Notice>
+              )}
               {scanError && (
                 <Notice
                   tone="error"

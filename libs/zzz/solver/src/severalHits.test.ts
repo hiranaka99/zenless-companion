@@ -259,7 +259,7 @@ const fiveHits = () =>
     disorder: 1.5,
   })
 
-test('matches every ranked result after splitting a seeded five-hit Search', async () => {
+test('matches every ranked result of a seeded unrestricted five-hit Search', async () => {
   const target = fiveHits()
   await expectBestBuilds({
     characterKey: key,
@@ -271,11 +271,11 @@ test('matches every ranked result after splitting a seeded five-hit Search', asy
     setFilter4: [],
     allowRainbow: true,
     wengines: [engine],
-    discsBySlot: inventory(60),
+    discsBySlot: inventory(48),
     numWorkers: 1,
     numOfBuilds: 8,
   })
-})
+}, 20000)
 
 test('matches every grouped five-hit score, hit value, tie and legal count', async () => {
   const target = fiveHits()

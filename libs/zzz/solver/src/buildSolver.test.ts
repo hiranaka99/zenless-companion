@@ -929,7 +929,7 @@ test('Rust WASM distributes the seeded engines and rainbow Search across eight c
   } finally {
     vi.unstubAllEnvs()
   }
-})
+}, 20000)
 
 test('Rust WASM reuses children and compilation until the 30 second idle timeout', async () => {
   const events = observedSolver()

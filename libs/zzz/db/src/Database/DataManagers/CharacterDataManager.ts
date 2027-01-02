@@ -96,8 +96,7 @@ export class CharacterDataManager extends DataManager<
     return this.database.canEditInventory()
   }
   protected override removeCurrent(
-    key: CharacterKey,
-    notify: boolean
+    key: CharacterKey
   ): ICachedCharacter | undefined {
     const char = this.get(key)
     if (!char) return undefined
@@ -117,7 +116,7 @@ export class CharacterDataManager extends DataManager<
       for (const { id } of generatedBuildList.savedBuilds(key))
         generatedBuildList.remove(id)
 
-      return super.removeCurrent(key, notify)
+      return super.removeCurrent(key)
     })
   }
 

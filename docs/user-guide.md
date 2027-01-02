@@ -134,6 +134,23 @@ Choose the Agent whose gear you want to change, then choose the value to maximiz
 - **Search** accepts multiple sets as alternatives. Enabled set effects apply to each qualifying build. Other squad members keep their gear so their buffs still count. W-Engine previews use sample stats. Searches use each copy’s saved level and phase.
 - **Second stat** breaks ties using the geared Agent’s stat. Search details count combinations evaluated individually and those ruled out early.
 
+### Anomaly timing
+
+Disorder uses the time that the original Anomaly has left, and Vortex that of the Anomaly that isn’t Windswept. Both include longer durations, such as Burnice’s or Aria’s. Three cases differ:
+
+- The Disorder and Vortex of Sunbringer’s Genesis Flare don’t change with the time left.
+- Vortex uses the full duration if Windswept came first.
+- If Burn came first, Fire Vortex rounds the time left down to the nearest half second.
+
+### Remielle’s Luminize
+
+Remielle’s Core Passive has separate targets for a store of ordinary Voidflares, one of Special Voidflares and a full store of both.
+
+- **Ordinary Voidflares** use one teammate’s Anomaly Effect Strength and attribute for each hit. **Automatic** works if only one teammate can be the source. Each build updates the buildup stats and applies Refringe once. With Ode of Resurrected Wings, set Refringe as it is at impact, and override the squad bonus if it was different during buildup.
+- **Special Voidflares** use Remielle’s stats and the attribute of the next squad member, or of the first one if Remielle is last. Without a teammate, they deal Lumiflux DMG and ignore the enemy’s attribute weaknesses and resistances. They gain 2.5% DMG per level in place of general DMG bonuses. Phoenix’s Sear can make them CRIT. Jane’s Assault bonuses don’t apply, and of Ode of Resurrected Wings only the wearer’s Anomaly DMG bonus does.
+- **The store** holds the 3 most recent Voidflares. Each Special source fills it, and ordinary Voidflares gained later push out the oldest Special ones. If neither count is set, the app assumes a full store of ordinary ones. Entering Phase Flow clears the store and cancels an unused refill.
+- **Casts.** Rainbow’s End and Fleeting Grace use up the store, and trigger Luminize twice at Mindscape 6. Flower & Feather Dance and Dazzling Curtain Call trigger it once and keep the store.
+
 ### Compare and save builds
 
 **Upgrade candidates** checks discs in your inventory and lists those that can beat the equipped build, at least with the best possible rolls. **What would help** simulates one change at a time, including equipment you might not own. Percentages measure the change relative to the starting target value. Each Mindscape row includes the earlier ones. Closing the trial resets the trial W-Engine.

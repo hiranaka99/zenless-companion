@@ -1,5 +1,4 @@
 import type { Marker, Move } from '@zenless-companion/zzz/simulation'
-import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 import { useNames } from '../useNames'
 import { clock, useFormats } from './format'
@@ -48,14 +47,12 @@ export function useMarkerText(moveName: MoveNames, digits = 0) {
 export function MarkerList({
   label,
   texts,
-  className,
 }: {
   label: string
   texts: string[]
-  className?: string
 }) {
   return (
-    <ul aria-label={label} className={cn('sr-only', className)}>
+    <ul aria-label={label} className="sr-only">
       {texts.map((text, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: markers are positions in time
         <li key={i}>{text}</li>

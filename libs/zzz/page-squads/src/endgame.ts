@@ -9,6 +9,7 @@ import type {
   ICachedNamedSquad,
 } from '@zenless-companion/zzz/db'
 import type { EndgameFight, EndgameStage } from '@zenless-companion/zzz/db-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 
 /** What the game lets only one squad of a stage use. */
 type SquadRule = 'agentsAndBangboo' | 'agents'
@@ -29,7 +30,6 @@ const rules: Partial<Record<EndgameStage['kind'], SquadRule>> = {
   trial: 'agentsAndBangboo',
   lastFrontier: 'agents',
 }
-const ruleOf = ({ kind }: Pick<EndgameStage, 'kind'>) => rules[kind]
 
 /** The rooms of a period count from 1 within their stage. */
 export type RoomPlace = {
@@ -77,7 +77,7 @@ export function overlapsOf(
     if (!sameStage && mode === 'shiyuDefense') return []
     const rival = squads.get(other.fight.id)
     if (!rival) return []
-    const rule = sameStage ? ruleOf(place.stage) : undefined
+    const rule = sameStage ? rules[place.stage.kind] : undefined
     const agents = squad.agents.filter((key) => rival.agents.includes(key))
     const bangboo =
       rule !== 'agents' && squad.bangboo === rival.bangboo
@@ -88,7 +88,7 @@ export function overlapsOf(
           {
             place: other,
             agents,
-            ...(bangboo && { bangboo }),
+            bangboo,
             forbidden: !!rule,
           },
         ]
@@ -97,13 +97,12 @@ export function overlapsOf(
 }
 
 /** The Agents whose Attribute the enemies of a fight are weak to. */
-export function agentsMatching<Key extends CharacterKey>(
-  agents: readonly Key[],
-  { weaknesses }: Pick<EndgameFight, 'weaknesses'>,
-  attributeOf: (key: Key) => AttributeKey
-): Key[] {
+export function agentsMatching(
+  agents: readonly CharacterKey[],
+  { weaknesses }: Pick<EndgameFight, 'weaknesses'>
+): CharacterKey[] {
   const weak = new Set<AttributeKey>(weaknesses)
-  return agents.filter((key) => weak.has(attributeOf(key)))
+  return agents.filter((key) => weak.has(getCharacterMeta(key).attribute))
 }
 
 const stageOrder: EndgameStage['kind'][] = [

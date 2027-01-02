@@ -1,14 +1,13 @@
-import type { Calculator } from '@zenless-companion/game-opt/engine'
 import type { Document, TagField } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
-  own,
   remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
 } from '@zenless-companion/zzz/formula'
 import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
 import dm from '@zenless-companion/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
+import { listsFormula } from '../../catalogListing'
 import { AttributeText } from '../../components/AttributeText'
 import { fluxAttribute } from '../../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
@@ -39,18 +38,6 @@ const prismatic = {
     ch(`prismatic.${cond.prismatic.list[value - 1] ?? 'inactive'}`),
 }
 
-const liveNames = new WeakMap<Calculator, Set<string>>()
-function listedFormulas(calc: Calculator) {
-  let names = liveNames.get(calc)
-  if (!names) {
-    names = new Set<string>()
-    for (const { tag } of calc.listFormulas(own.listing.formulas))
-      if (tag.sheet === key && tag.name) names.add(tag.name)
-    liveNames.set(calc, names)
-  }
-  return names
-}
-
 // An empty store scores zero. An unavailable source has no live target.
 function luminizeField(
   name: keyof typeof formula,
@@ -59,7 +46,7 @@ function luminizeField(
   return {
     title,
     fieldRef: formula[name],
-    showZero: (calc) => listedFormulas(calc).has(name),
+    showZero: (calc) => listsFormula(calc, formula[name]),
   }
 }
 

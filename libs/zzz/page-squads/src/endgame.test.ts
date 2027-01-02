@@ -4,7 +4,6 @@ import {
   type EndgameStage,
   fetchCurrentPeriods,
 } from '@zenless-companion/zzz/db-ui'
-import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   agentsMatching,
   daysUntil,
@@ -156,11 +155,7 @@ it('reads weaknesses, and leaves out a list that it only knows in part', async (
 
 it('finds Agents of a matching Attribute, and none without a weakness', () => {
   const match = (weaknesses: EndgameFight['weaknesses']) =>
-    agentsMatching(
-      ['Miyabi', 'Nicole', 'Soldier11'],
-      { weaknesses },
-      (key) => getCharacterMeta(key).attribute
-    )
+    agentsMatching(['Miyabi', 'Nicole', 'Soldier11'], { weaknesses })
   expect(match(['ice', 'fire'])).toEqual(['Miyabi', 'Soldier11'])
   expect(match([])).toEqual([])
   expect(match(undefined)).toEqual([])

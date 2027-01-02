@@ -13,41 +13,22 @@ import { SettingsSection } from '@zenless-companion/zzz/ui/settings'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+// Browsers count UTF-16 units, so the length of a text is its size.
 const MAX_LOCAL_STORAGE_MB = 5
 const WARNING_PERCENT_THRESH = 75
 
-// Count UTF-8 bytes without copying large backups. Unpaired surrogates
-// count as the three-byte replacement character, as in TextEncoder.
-function byteLength(text: string) {
-  // The compressed backups are base64. Let the engine scan ASCII in bulk.
-  if (!/[\u0080-\uffff]/.test(text)) return text.length
-  let bytes = 0
-  for (let i = 0; i < text.length; i++) {
-    const point = text.codePointAt(i)!
-    if (point < 0x80) bytes++
-    else if (point < 0x800) bytes += 2
-    else if (point < 0x10000) bytes += 3
-    else {
-      bytes += 4
-      i++
-    }
-  }
-  return bytes
-}
-
 function measureStorage() {
-  const bytes = { activeZo: 0, zoDb1: 0, zoDb2: 0, zoDb3: 0, zoDb4: 0 }
+  const sizes = { activeZo: 0, zoDb1: 0, zoDb2: 0, zoDb3: 0, zoDb4: 0 }
   for (const key of Object.keys(localStorage)) {
     if (!key.startsWith('zzz_')) continue
     const slot = key.startsWith('zzz_extraDatabase') && key.at(-1)
-    const category: keyof typeof bytes =
+    const category: keyof typeof sizes =
       slot === '1' || slot === '2' || slot === '3' || slot === '4'
         ? `zoDb${slot}`
         : 'activeZo'
-    bytes[category] +=
-      byteLength(key) + byteLength(localStorage.getItem(key) ?? '')
+    sizes[category] += key.length + (localStorage.getItem(key)?.length ?? 0)
   }
-  const megabytes = objMap(bytes, (n) => n / 1024 / 1024)
+  const megabytes = objMap(sizes, (n) => n / 1024 / 1024)
   return {
     megabytes,
     total: Object.values(megabytes).reduce((sum, n) => sum + n, 0),

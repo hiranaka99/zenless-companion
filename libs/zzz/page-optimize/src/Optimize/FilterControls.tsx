@@ -134,42 +134,23 @@ export function FilterToggle({
 /** Something that is on or off, with what it means. */
 export function FilterSwitch({
   label,
-  help,
-  describedBy,
   checked,
   onChange,
 }: {
   label: ReactNode
-  help?: ReactNode
-  describedBy?: string
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
   const id = useId()
   return (
-    <div>
-      <div className="flex min-h-11 items-center gap-3 md:min-h-9">
-        <Switch
-          id={id}
-          checked={checked}
-          onCheckedChange={onChange}
-          aria-describedby={help ? `${id}-help` : describedBy}
-        />
-        <Label
-          htmlFor={id}
-          className="min-h-11 flex-1 text-[0.9375rem] leading-snug md:min-h-9"
-        >
-          {label}
-        </Label>
-      </div>
-      {help && (
-        <p
-          id={`${id}-help`}
-          className="max-w-[70ch] text-muted-foreground text-sm"
-        >
-          {help}
-        </p>
-      )}
+    <div className="flex min-h-11 items-center gap-3 md:min-h-9">
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      <Label
+        htmlFor={id}
+        className="min-h-11 flex-1 text-[0.9375rem] leading-snug md:min-h-9"
+      >
+        {label}
+      </Label>
     </div>
   )
 }

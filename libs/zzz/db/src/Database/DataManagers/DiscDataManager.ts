@@ -240,12 +240,9 @@ export class DiscDataManager extends EquipmentDataManager<
   saveImported(id: string, disc: IDisc) {
     return super.setValidated(id, disc, this.get(id) ? 'update' : 'new')
   }
-  protected override removeCurrent(
-    key: string,
-    notify: boolean
-  ): ICachedDisc | undefined {
+  protected override removeCurrent(key: string): ICachedDisc | undefined {
     if (this.get(key)) this.database.generatedBuildList.removeGear('discs', key)
-    const disc = super.removeCurrent(key, notify)
+    const disc = super.removeCurrent(key)
     if (disc) this.database.discReviews.observe(key, disc)
     if (disc?.location)
       this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')

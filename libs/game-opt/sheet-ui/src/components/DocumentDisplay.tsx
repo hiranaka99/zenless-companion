@@ -6,26 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Document, TextDocument } from '../types'
 import { ConditionalsDisplay } from './ConditionalDisplay'
 import { FieldsDisplay } from './FieldDisplay'
-import {
-  DocumentGroupContext,
-  type DocumentHeading,
-  HeaderDisplay,
-} from './HeaderDisplay'
-
-/** Sets the level of the headings of the documents inside. */
-export function DocumentGroupProvider({
-  children,
-  heading = 'h6',
-}: {
-  children: ReactNode
-  heading?: DocumentHeading
-}) {
-  return (
-    <DocumentGroupContext.Provider value={heading}>
-      {children}
-    </DocumentGroupContext.Provider>
-  )
-}
+import { HeaderDisplay } from './HeaderDisplay'
 
 type DocumentProps = {
   document: Document

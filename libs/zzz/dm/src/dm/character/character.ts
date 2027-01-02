@@ -35,37 +35,23 @@ type CharacterRawData = {
     FullName: string
   }
   Stats: {
-    Attack: 95
-    AttackGrowth: 54230
-    Defence: 49
-    DefenceGrowth: 66882
-    HpGrowth: 818426
-    HpMax: 603
-
+    Attack: number
+    AttackGrowth: number
+    Defence: number
+    DefenceGrowth: number
+    HpMax: number
+    HpGrowth: number
     BreakStun: number // Base Impact
-
-    Crit: 500
-    CritDamage: 5000
-    CritDmgRes: 0
-    CritRes: 0
-
-    ElementAbnormalPower: 94 // Anomaly Mastery
-    ElementMystery: 93 // Anomaly Proficiency
-
-    Luck: 10
-    PenDelta: 0 // pen
-    PenRate: 0 // Pen ratio
-    SpBarPoint: 120 // Max energy
-    SpRecover: 120 // Energy Regen
+    ElementAbnormalPower: number // Anomaly Mastery
+    ElementMystery: number // Anomaly Proficiency
+    SpRecover: number // Energy Regen
   }
   Level: Record<
     string,
     {
-      HpMax: 414
-      Attack: 34
-      Defence: 34
-      LevelMax: 20
-      LevelMin: 10
+      HpMax: number
+      Attack: number
+      Defence: number
       /** What it takes to promote from here. Empty for the last one. */
       Materials: Materials
     }
@@ -75,21 +61,8 @@ type CharacterRawData = {
   ExtraLevel: Record<
     string,
     {
-      MaxLevel: 25
-      Extra: {
-        '12101': {
-          Prop: 12101
-          Name: 'Base ATK'
-          Format: '{0:0.#}'
-          Value: 25
-        }
-        '12201': {
-          Prop: 12201
-          Name: 'Impact'
-          Format: '{0:0.#}'
-          Value: 6
-        }
-      }
+      /** By property ID. */
+      Extra: Record<string, { Name: string; Format: string; Value: number }>
     }
   >
   Skill: Record<
@@ -98,11 +71,11 @@ type CharacterRawData = {
       Description: Array<{
         Name: string
         Desc?: string
-        Potential: number[] // Empty indicates always available. 0 is base kit only. other numbers are enhanced kit only.
+        Potential: number[]
         Param?: Array<{
           Name: string
           Desc: string
-          Potential: number[] // Empty indicates always available. 0 is base kit only. other numbers are enhanced kit only.
+          Potential: number[]
           Param?: Record<
             string,
             {
@@ -126,7 +99,7 @@ type CharacterRawData = {
         Level: '1' | '2' | '3' | '4' | '5' | '6' | '7'
         Name: [string, string]
         Desc: [string, string]
-        Potential: number[] // Empty indicates always available. 0 is base kit only. other numbers are enhanced kit only.
+        Potential: number[]
       }
     >
     /** By the level that it unlocks. */
@@ -296,6 +269,10 @@ export const getCharactersDetailedJSONData = cached(
     ) as Record<CharacterKey, CharacterData>
 )
 
+/**
+ * Leaves out what only the base kit has. An empty `Potential` is always
+ * available, 0 is only in the base kit and other numbers in the enhanced one.
+ */
 export function filterUnbuffedKits({ Potential }: { Potential: number[] }) {
   return Potential.length === 0 || !Potential.includes(0)
 }

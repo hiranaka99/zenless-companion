@@ -22,7 +22,6 @@ export type FilterTogglesProps<Key extends string | number> = {
   itemTitle?: (key: Key) => string
   /** A first button that turns the filter off. */
   all?: { label: string; text: string; ref?: Ref<HTMLButtonElement> }
-  className?: string
   itemClassName?: string
 }
 
@@ -38,7 +37,6 @@ export function FilterToggles<Key extends string | number>({
   itemLabel,
   itemTitle,
   all,
-  className,
   itemClassName,
 }: FilterTogglesProps<Key>) {
   const off = !offWhenEmpty && value.length === keys.length
@@ -58,7 +56,7 @@ export function FilterToggles<Key extends string | number>({
       aria-label={label}
       spacing={1}
       value={off ? ['all'] : value.map(String)}
-      className={cn('max-w-full flex-wrap', className)}
+      className="max-w-full flex-wrap"
     >
       {all && (
         <ToggleGroupItem

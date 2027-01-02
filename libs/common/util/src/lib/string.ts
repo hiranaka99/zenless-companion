@@ -1,5 +1,3 @@
-import { fixFloat } from './number'
-
 /** Cuts off a string that is longer than `max` characters, and adds "…". */
 export function shorten(text: string, max: number) {
   // Count characters, so an emoji is never cut in half.
@@ -27,6 +25,7 @@ export function levenshteinDistance(str1: string, str2: string) {
   return arr[str2.length][str1.length]
 }
 
-export function parseFloatBetter(s: string, precision = 100, factor = 0.01) {
-  return fixFloat(+s, precision, factor)
+/** "12.5" percent as 0.125 */
+export function parsePercent(s: string) {
+  return Math.round(+s * 100) / 10000
 }

@@ -103,50 +103,29 @@ export function planWengines(
   plans: readonly UpgradePlan[],
   wengines: readonly ICachedWengine[]
 ) {
-  const found = new Map<CharacterKey, ICachedWengine>()
   const wanted = new Map<CharacterKey, WengineKey>()
   for (const { agent, wengine } of plans)
     if (wengine) wanted.set(agent, wengine.key)
-  if (!wanted.size) return found
 
   // Reserve every Agent's own copy before another plan can borrow it.
-  const reserved = new Map<CharacterKey, ICachedWengine>()
+  const found = new Map<CharacterKey, ICachedWengine>()
   const keys = new Set(wanted.values())
-  const ranks = new Map<string, ICachedWengine[]>()
-  for (const copy of wengines) {
-    if (!keys.has(copy.key)) continue
-    if (copy.location && wanted.get(copy.location) === copy.key) {
-      reserved.set(copy.location, copy)
-      continue
-    }
-    const rank = `${copy.level}/${copy.modification}`
-    const group = ranks.get(rank)
-    if (group) group.push(copy)
-    else ranks.set(rank, [copy])
-  }
-  for (const agent of wanted.keys()) {
-    const own = reserved.get(agent)
-    if (own) found.set(agent, own)
-  }
+  const others: ICachedWengine[] = []
+  for (const copy of wengines)
+    if (copy.location && wanted.get(copy.location) === copy.key)
+      found.set(copy.location, copy)
+    else if (keys.has(copy.key)) others.push(copy)
 
-  // Only the bounded set of distinct level/modification pairs needs sorting.
-  // Fill stacks from the bottom so pop() takes the first copy on a tie.
-  const groups = [...ranks.values()].sort(
-    ([a], [b]) => a.level - b.level || a.modification - b.modification
+  others.sort(
+    (a, b) =>
+      Number(!!a.location) - Number(!!b.location) ||
+      b.level - a.level ||
+      b.modification - a.modification
   )
-  const free = new Map<WengineKey, ICachedWengine[]>()
-  const worn = new Map<WengineKey, ICachedWengine[]>()
-  for (const group of groups)
-    for (const copy of group.reverse()) {
-      const byKey = copy.location ? worn : free
-      const stack = byKey.get(copy.key)
-      if (stack) stack.push(copy)
-      else byKey.set(copy.key, [copy])
-    }
   for (const [agent, key] of wanted) {
     if (found.has(agent)) continue
-    const copy = free.get(key)?.pop() ?? worn.get(key)?.pop()
-    if (copy) found.set(agent, copy)
+    const index = others.findIndex((copy) => copy.key === key)
+    if (index >= 0) found.set(agent, others.splice(index, 1)[0])
   }
   return found
 }

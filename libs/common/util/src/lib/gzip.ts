@@ -1,4 +1,4 @@
-import { gunzipSync, gzip, gzipSync, strFromU8, strToU8 } from 'fflate'
+import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate'
 
 export function compressToB64Gzip(obj: object) {
   return gzipText(JSON.stringify(obj), 6)
@@ -13,14 +13,6 @@ export function unzipFromB64Gzip(b64Gzip: string) {
 }
 
 export async function gzipTextAsync(text: string) {
-  if (typeof CompressionStream === 'undefined') {
-    return new Promise<string>((resolve, reject) => {
-      gzip(strToU8(text), (error, bytes) => {
-        if (error) reject(error)
-        else resolve(btoa(strFromU8(bytes, true)))
-      })
-    })
-  }
   const stream = new Response(text).body!.pipeThrough(
     new CompressionStream('gzip')
   )

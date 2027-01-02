@@ -1,15 +1,6 @@
-const rangeGen = function* (
-  from: number,
-  to: number,
-  step: number
-): Iterable<number> {
-  for (let i = from; i <= to; i += step) yield i
-}
-
 /** range of [from, to], inclusive */
-export function range(from: number, to: number, step = 1): number[] {
-  return [...rangeGen(from, to, step)]
-}
+export const range = (from: number, to: number): number[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
 export function toggleArr<T>(arr: T[], value: T) {
   return arr.includes(value) ? arr.filter((a) => a !== value) : [...arr, value]

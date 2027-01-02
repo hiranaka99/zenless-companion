@@ -186,40 +186,22 @@ function ResCellInput({
   }
 
   const commit = () => {
+    // Reset before notifying so a refused write or a promoted identical
+    // duplicate stays synced with the stored value.
+    setText(propText)
     const trimmed = text.trim()
-    if (trimmed === '') {
-      if (valueProp !== undefined) {
-        // Reset before notifying so a refused write or a promoted identical
-        // duplicate stays synced with the stored value.
-        setText(propText)
-        onChange(null)
-      } else {
-        setText('')
-      }
+    if (!trimmed) {
+      if (valueProp !== undefined) onChange(null)
       return
     }
     const num = Number(trimmed.replace(',', '.'))
-    if (!Number.isFinite(num)) {
-      setText(propText)
-      return
-    }
-    const normalized = Object.is(num, -0) ? 0 : num
-    if (valueProp === undefined && normalized === 0) {
-      setText('')
-      return
-    }
-    if (normalized !== valueProp) {
-      setText(propText)
-      onChange(normalized)
-    } else {
-      setText(normalized.toString())
-    }
+    // Without -0
+    if (Number.isFinite(num) && num !== (valueProp ?? 0)) onChange(num || 0)
   }
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const val = event.target.value
-    if (val.match(/[^0-9.,-]/)) return event.preventDefault()
-    setText(val)
+    if (!/[^0-9.,-]/.test(val)) setText(val)
   }
 
   return (

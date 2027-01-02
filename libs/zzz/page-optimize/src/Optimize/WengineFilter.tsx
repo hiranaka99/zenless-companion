@@ -80,25 +80,14 @@ function Specialties({ keepsGear }: { keepsGear: readonly CharacterKey[] }) {
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
+  const { wEngineTypes } = optConfig
   const { wengines } = useSearchedGear()
   const { key: characterKey } = useCharacterContext()!
-  const totals = useMemo(
-    () =>
-      countWenginesBySpecialty(
-        characterKey,
-        keepsGear,
-        { wlevelLow, wlevelHigh, useEquippedWengine },
-        wengines
-      ),
-    [
-      characterKey,
-      keepsGear,
-      wengines,
-      wlevelLow,
-      wlevelHigh,
-      useEquippedWengine,
-    ]
+  const totals = countWenginesBySpecialty(
+    characterKey,
+    keepsGear,
+    optConfig,
+    wengines
   )
   const title = t('page_wengine:specialty.label')
   return (
@@ -142,25 +131,24 @@ function WengineConditionals({ wengines }: { wengines: ICachedWengine[] }) {
   const conditionals = useTargetSetting(owner, 'conditionals')
   const { wengines: owned } = useSearchedGear()
   const [showAll, setShowAll] = useState(false)
-  const { optConfig } = useContext(OptConfigContext)
-  const wEngineTypes = useStableValue(optConfig.wEngineTypes)
+  const { wEngineTypes } = useContext(OptConfigContext).optConfig
   const counts = useMemo(() => {
     const counts = objKeyMap(allWengineKeys, () => 0)
     for (const { key } of wengines) counts[key]++
     return counts
   }, [wengines])
   // Counts reflect eligibility, but keep owned sheets editable even at zero.
+  const relevant = new Set<string>([
+    ...owned.map(({ key }) => key),
+    ...conditionals.map(({ sheet }) => sheet),
+  ])
   const wengineKeys = useStableValue(
-    useMemo(() => {
-      const relevant = new Set<string>(owned.map(({ key }) => key))
-      for (const { sheet } of conditionals) relevant.add(sheet)
-      return allWengineKeys.filter(
-        (key) =>
-          (showAll || relevant.has(key)) &&
-          (!wEngineTypes.length ||
-            wEngineTypes.includes(getWengineStat(key).type))
-      )
-    }, [owned, conditionals, wEngineTypes, showAll])
+    allWengineKeys.filter(
+      (key) =>
+        (showAll || relevant.has(key)) &&
+        (!wEngineTypes.length ||
+          wEngineTypes.includes(getWengineStat(key).type))
+    )
   )
   return (
     <div className="flex flex-col gap-3 border-t pt-5">

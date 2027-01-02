@@ -234,14 +234,6 @@ it('backs up asynchronously when hidden and flushes later edits on pagehide', as
   app.unmount()
 })
 
-it('can save an inactive slot without native compression streams', async () => {
-  vi.stubGlobal('CompressionStream', undefined)
-  const db = new ZzzDatabase(2, new SandboxStorage())
-  db.dbMeta.set({ name: 'Portable' })
-  await db.toExtraLocalDB()
-  expect(recover(2).dbMeta.get().name).toBe('Portable')
-})
-
 it('discards a background backup that finishes after a newer edit and pagehide', async () => {
   await populate(1)
   const app = openApp()

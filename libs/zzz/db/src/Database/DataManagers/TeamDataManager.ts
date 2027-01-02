@@ -49,7 +49,7 @@ export type critModeKey = (typeof critModeKeys)[number]
 export type { FormulaRef, SpecificDmgTypeKey }
 
 export const bonusStatQtKeys = ['combat', 'base', 'initial'] as const
-export const bonusStatKeys: Array<keyof typeof own.final> = [
+export const bonusStatKeys = [
   'hp',
   'hp_',
   'def',
@@ -74,7 +74,7 @@ export const bonusStatKeys: Array<keyof typeof own.final> = [
   'sheerForce',
   'sheer_dmg_',
   'sharp_dmg_',
-] as const
+] as const satisfies readonly (keyof typeof own.final)[]
 export type BonusStatKey = (typeof bonusStatKeys)[number]
 
 export const bonusStatsWithAttribute: readonly BonusStatKey[] = [
@@ -94,7 +94,7 @@ export const bonusStatsWithDamageType2: readonly BonusStatKey[] = [
   'crit_dmg_',
 ]
 
-export const enemyStatKeys: Array<keyof typeof enemy.common> = [
+export const enemyStatKeys = [
   'defRed_',
   'res_',
   'resRed_',
@@ -104,7 +104,7 @@ export const enemyStatKeys: Array<keyof typeof enemy.common> = [
   'dazeRes_',
   'dazeInc_',
   'dazeRed_',
-] as const
+] as const satisfies readonly (keyof typeof enemy.common)[]
 
 type BonusStatDamageType = Exclude<DamageType, 'elemental' | 'aftershock'>
 export const bonusStatDamageTypes: BonusStatDamageType[] = [
@@ -125,7 +125,7 @@ export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'disorder',
   'abloom',
   'vortex',
-] as const
+]
 
 export const conditionalSchema = z.object({
   sheet: z.string() as z.ZodType<Sheet>,
@@ -638,8 +638,7 @@ export class TeamDataManager extends DataManager<
 
   override set(
     key: CharacterKey,
-    valueOrFunc: Partial<Team> | ((v: Team) => Partial<Team> | void | false),
-    notify = true
+    valueOrFunc: Partial<Team> | ((v: Team) => Partial<Team> | void | false)
   ): boolean {
     if (!this.data[key]) {
       const base = initialTeam(key)
@@ -648,9 +647,9 @@ export class TeamDataManager extends DataManager<
           ? (valueOrFunc(structuredClone(base)) ?? base)
           : valueOrFunc
       if (value === false) return false
-      return super.set(key, { ...base, ...value }, notify)
+      return super.set(key, { ...base, ...value })
     }
-    return super.set(key, valueOrFunc, notify)
+    return super.set(key, valueOrFunc)
   }
 
   getOrCreate(key: CharacterKey): Team {

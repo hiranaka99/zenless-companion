@@ -70,10 +70,10 @@ export class ObjNotMatchError extends Error {
   readonly extraKeys: string[]
   readonly missingKeys: string[]
 
-  constructor(extraKeys: string[], missingKeys: string[], message?: string) {
-    if (!message)
-      message = `obj did not match keys. missing: ${missingKeys}. extraneous: ${extraKeys}`
-    super(message)
+  constructor(extraKeys: string[], missingKeys: string[]) {
+    super(
+      `obj did not match keys. missing: ${missingKeys}. extraneous: ${extraKeys}`
+    )
     this.extraKeys = extraKeys
     this.missingKeys = missingKeys
   }

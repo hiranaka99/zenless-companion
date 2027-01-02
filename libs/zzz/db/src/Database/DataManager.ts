@@ -72,15 +72,12 @@ export class DataManager<
   protected canRemove() {
     return this.database.isCurrent()
   }
-  override remove(key: CacheKey, notify = true): CacheValue | undefined {
+  override remove(key: CacheKey): CacheValue | undefined {
     if (!this.canRemove()) return undefined
-    return this.removeCurrent(key, notify)
+    return this.removeCurrent(key)
   }
-  protected removeCurrent(
-    key: CacheKey,
-    notify: boolean
-  ): CacheValue | undefined {
-    return super.remove(key, notify)
+  protected removeCurrent(key: CacheKey): CacheValue | undefined {
+    return super.remove(key)
   }
   /** Install all saved rows before notifying any observers of the transaction. */
   installSaved(id: CacheKey, value: CacheValue | undefined) {
@@ -91,7 +88,7 @@ export class DataManager<
   override clear() {
     if (!this.canRemove()) return
     this.database.dbMeta.batchEdits(() => {
-      for (const key in this.data) this.removeCurrent(key, true)
+      for (const key in this.data) this.removeCurrent(key)
     })
   }
   /**
@@ -248,9 +245,9 @@ export class EquipmentDataManager<
   protected override canRemove() {
     return this.database.canEditInventory()
   }
-  protected override removeCurrent(id: string, notify: boolean) {
+  protected override removeCurrent(id: string) {
     this.database.liveImport.forget(id)
-    return super.removeCurrent(id, notify)
+    return super.removeCurrent(id)
   }
   protected override uncache(id: string) {
     this.identities.delete(id)

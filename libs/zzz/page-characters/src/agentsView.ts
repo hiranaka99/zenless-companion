@@ -9,12 +9,8 @@ export type AgentsView = (typeof views)[number]
 const storageKey = 'zzzAgentsView'
 
 function storedView(): AgentsView {
-  try {
-    const stored = readPreference(storageKey)
-    return views.find((view) => view === stored) ?? 'grid'
-  } catch {
-    return 'grid'
-  }
+  const stored = readPreference(storageKey)
+  return views.find((view) => view === stored) ?? 'grid'
 }
 
 /** How this browser shows the roster. */
@@ -24,11 +20,7 @@ export function useAgentsView() {
     view,
     (next: AgentsView) => {
       setView(next)
-      try {
-        savePreference(storageKey, next)
-      } catch {
-        // The choice then lasts until the page closes.
-      }
+      savePreference(storageKey, next)
     },
   ] as const
 }

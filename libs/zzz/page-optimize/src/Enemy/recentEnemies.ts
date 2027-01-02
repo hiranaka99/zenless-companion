@@ -15,7 +15,7 @@ export function readRecentEnemies(): EnemyPreset[] {
   try {
     stored = JSON.parse(readPreference(recentKey) ?? '[]')
   } catch {
-    // The browser blocks the storage, or the entry is damaged.
+    // The entry is damaged.
   }
   if (!Array.isArray(stored)) return []
   return stored.slice(0, storedLimit).flatMap((row) => {
@@ -36,9 +36,5 @@ export function addRecentEnemy(preset: EnemyPreset) {
       level !== preset.level
   )
   const recent = [preset, ...others].slice(0, storedLimit)
-  try {
-    savePreference(recentKey, JSON.stringify(recent))
-  } catch {
-    // Blocked or full. The pick itself is saved, and only the shortcut is lost.
-  }
+  savePreference(recentKey, JSON.stringify(recent))
 }

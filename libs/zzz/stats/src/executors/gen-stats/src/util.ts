@@ -1,4 +1,4 @@
-import { parseFloatBetter } from '@zenless-companion/common/util'
+import { parsePercent } from '@zenless-companion/common/util'
 
 export function extractParamsFromString(str: string) {
   return [
@@ -8,7 +8,7 @@ export function extractParamsFromString(str: string) {
       .matchAll(/(\d+\.?\d*)(?:\s*(%)|s?\b)(?!>)/g),
   ].map((matches) => {
     const [_match, value, percent] = matches
-    if (percent) return parseFloatBetter(value)
+    if (percent) return parsePercent(value)
     return +value
   })
 }

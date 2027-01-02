@@ -67,12 +67,10 @@ export function BuildRow({
 }) {
   const { calc: equipped } = useContext(EquippedContext)!
   const reuse = pinned?.build === build ? pinned : undefined
-  // A saved baseline needs live scores even for collapsed results.
-  const deferred = !!collapsed && (!pinned || pinned.value !== undefined)
-  const needsGear = !reuse && (!deferred || keyStatsOf(dim).length > 0)
+  const needsGear = !reuse && (!collapsed || keyStatsOf(dim).length > 0)
   const { calc, inputs, pending } = useRowCalculator(
     needsGear ? build : undefined,
-    deferred
+    collapsed
   )
   // Keep the controls mounted while the gear loads. The loader records
   // both successes and errors, so read it again when the request settles.
@@ -92,7 +90,7 @@ export function BuildRow({
   return (
     <ZzzSheetUiProviders calc={reuse?.calc ?? calc ?? equipped}>
       <ResolvedOptTargetContext.Provider value={reuse?.target ?? target}>
-        <DeferredStatsContext.Provider value={deferred ? inputs : undefined}>
+        <DeferredStatsContext.Provider value={collapsed ? inputs : undefined}>
           <LoadingContext.Provider value={!!pending}>
             {children}
           </LoadingContext.Provider>

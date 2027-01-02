@@ -33,19 +33,14 @@ const commandBarRef = publishHeight('--zo-commandbar-h')
 export function CommandBar({
   children,
   chips,
-  className,
 }: {
   children: ReactNode
   chips?: ReactNode
-  className?: string
 }) {
   return (
     <div
       ref={commandBarRef}
-      className={cn(
-        'sticky top-[var(--zo-header-h,0px)] z-30 -mx-4 flex flex-col gap-2 border-b bg-background px-4 py-2 md:-mx-8 md:px-8',
-        className
-      )}
+      className="sticky top-[var(--zo-header-h,0px)] z-30 -mx-4 flex flex-col gap-2 border-b bg-background px-4 py-2 md:-mx-8 md:px-8"
     >
       <div className="flex flex-wrap items-center gap-2">{children}</div>
       {chips}
@@ -159,21 +154,19 @@ export function FilterDrawerButton({
   count,
   onReset,
   children,
-  className,
 }: {
   title?: ReactNode
   /** Shown on a phone, where the panel covers the count in the bar. */
   count?: ReactNode
   onReset?: () => void
   children: ReactNode
-  className?: string
 }) {
   const { t } = useTranslation('ui')
   const [open, setOpen] = useState(false)
   const phone = useBelow('md')
   const titleId = useId()
   const button = (
-    <Button variant="outline" className={cn('pointer-coarse:h-11', className)}>
+    <Button variant="outline" className="pointer-coarse:h-11">
       <SlidersHorizontalIcon aria-hidden />
       {t(phone ? 'filters' : 'moreFilters')}
     </Button>

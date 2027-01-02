@@ -1,4 +1,4 @@
-import { objMap, parseFloatBetter } from '@zenless-companion/common/util'
+import { objMap, parsePercent } from '@zenless-companion/common/util'
 import type {
   BangbooKey,
   BangbooRarityKey,
@@ -31,7 +31,7 @@ function readParam(text: string) {
     if (!match) continue
     const numbers = match
       .slice(1)
-      .map((value) => (shape === 'percent' ? parseFloatBetter(value) : +value))
+      .map((value) => (shape === 'percent' ? parsePercent(value) : +value))
     return { shape, numbers }
   }
   // Sheets read the numbers by position, so a missed one would move the others.

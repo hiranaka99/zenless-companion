@@ -66,12 +66,7 @@ export function sharedTargetDocument(
 }
 
 export function isStatsDependentSharedTarget(document: Document): boolean {
-  return (
-    'sharedTarget' in document &&
-    !!document.sharedTarget &&
-    'needsStats' in document &&
-    !!document.needsStats
-  )
+  return 'needsStats' in document && !!document.needsStats
 }
 
 export function filterDocumentsForTeamBuffs(
@@ -104,12 +99,8 @@ export function filterDocumentsForTeamBuffs(
           teamBuffListingKeys,
           mindscape
         )
-        const { sheet: condSheet, name: condKey } =
-          document.conditional.metadata
-        const gatesListedBuff =
-          !!condSheet &&
-          !!condKey &&
-          usedConditionalKeys.has(`${condSheet}:${condKey}`)
+        const { sheet, name } = document.conditional.metadata
+        const gatesListedBuff = usedConditionalKeys.has(`${sheet}:${name}`)
 
         // Keep conditional UI if it has relevant fields, or if it gates any
         // displayed team buff (e.g. Weeping Cradle "attack" enables stacks).
@@ -147,12 +138,7 @@ export function mergeConditionalDocumentsByKey(
     }
 
     const { sheet, name } = document.conditional.metadata
-    const key = sheet && name ? `${sheet}:${name}` : null
-    if (!key) {
-      merged.push(document)
-      continue
-    }
-
+    const key = `${sheet}:${name}`
     const existingIndex = conditionalIndexByKey.get(key)
     if (existingIndex === undefined) {
       conditionalIndexByKey.set(key, merged.length)

@@ -2,7 +2,7 @@ import { useStableValue } from '@zenless-companion/common/react-util'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
   DocumentDisplay,
-  DocumentGroupProvider,
+  DocumentHeadingContext,
 } from '@zenless-companion/game-opt/sheet-ui'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
@@ -46,7 +46,7 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
 
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   return (
-    <DocumentGroupProvider heading="h4">
+    <DocumentHeadingContext value="h4">
       <section className="flex flex-col gap-1.5 py-3 last:pb-0">
         {documents.map((document, i) => (
           <DocumentDisplay
@@ -57,7 +57,7 @@ function TalentSheetDocuments({ documents }: { documents: Document[] }) {
           />
         ))}
       </section>
-    </DocumentGroupProvider>
+    </DocumentHeadingContext>
   )
 }
 

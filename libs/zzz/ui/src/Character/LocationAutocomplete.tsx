@@ -68,7 +68,6 @@ type LocationProps = {
   discId?: string
   wengineId?: string
   disabled?: boolean
-  className?: string
   'aria-label'?: string
 }
 

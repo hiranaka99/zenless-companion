@@ -111,8 +111,6 @@ function summary(item: Equipment | undefined) {
 // This also resolves chains, cycles, and explicit spare replacements.
 export function stageLoadouts(db: ZzzDatabase, loadouts: Loadouts) {
   const next = loadouts.length ? db.cloneForPreview() : db
-  if (!next.isStaging)
-    throw new Error('Expected an isolated equipment preview.')
   const touched = new Set<CharacterKey>()
   const used = new Set<string>()
   const requested = new Set<CharacterKey>()
@@ -140,11 +138,6 @@ export function stageLoadouts(db: ZzzDatabase, loadouts: Loadouts) {
         throw new Error('Unable to stage this equipment change.')
     }
   }
-  for (const { agent, pieces } of loadouts)
-    for (const id of pieces) {
-      if ((next.discs.get(id) ?? next.wengines.get(id))?.location !== agent)
-        throw new Error('Conflicting piece assignments.')
-    }
   return { next, touched, requested }
 }
 

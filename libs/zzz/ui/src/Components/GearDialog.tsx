@@ -21,12 +21,10 @@ import { useTranslation } from 'react-i18next'
  */
 export function GearDialog({
   title,
-  description,
   toolbar,
   footer,
   onClose,
   closeLabel,
-  closeDisabled,
   children,
   className,
   bodyClassName,
@@ -34,13 +32,11 @@ export function GearDialog({
   ...props
 }: Omit<ComponentProps<typeof DialogContent>, 'title'> & {
   title: ReactNode
-  description?: ReactNode
   /** Stays in view below the title. */
   toolbar?: ReactNode
   footer?: ReactNode
   onClose: () => void
   closeLabel?: string
-  closeDisabled?: boolean
   bodyClassName?: string
   /** The field to type in first. Its text gets selected. */
   initialFocus?: RefObject<HTMLInputElement | null>
@@ -51,7 +47,7 @@ export function GearDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !closeDisabled) onClose()
+        if (!open) onClose()
       }}
     >
       <DialogContent
@@ -82,13 +78,11 @@ export function GearDialog({
             <DialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">
               {title}
             </DialogTitle>
-            {description}
           </div>
           <Button
             variant="ghost"
             size="icon"
             aria-label={closeLabel ?? t('close')}
-            disabled={closeDisabled}
             onClick={onClose}
             className="pointer-coarse:size-11"
           >

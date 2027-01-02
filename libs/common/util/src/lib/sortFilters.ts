@@ -4,8 +4,7 @@ export type SortConfigs<Keys extends string, T> = Record<Keys, SortConfig<T>>
 export function sortFunction<Keys extends string, T>(
   sortbyKeys: Keys[],
   ascending: boolean,
-  configs: SortConfigs<Keys, T>,
-  ascendingBypass: Keys[] = []
+  configs: SortConfigs<Keys, T>
 ) {
   return (a: T, b: T): number => {
     for (const sortby of sortbyKeys) {
@@ -16,10 +15,7 @@ export function sortFunction<Keys extends string, T>(
       if (typeof aV === 'string' && typeof bV === 'string')
         diff = aV.localeCompare(bV)
       else diff = (bV as number) - (aV as number)
-      if (diff !== 0)
-        return ascendingBypass.includes(sortby)
-          ? diff
-          : (ascending ? -1 : 1) * diff
+      if (diff !== 0) return (ascending ? -1 : 1) * diff
     }
     return 0
   }

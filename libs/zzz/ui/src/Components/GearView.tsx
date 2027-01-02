@@ -16,12 +16,7 @@ const listeners = new Set<() => void>()
 let current: GearView | undefined
 
 function read(): GearView {
-  if (current) return current
-  try {
-    current = readPreference(storageKey) === 'table' ? 'table' : 'cards'
-  } catch {
-    current = 'cards'
-  }
+  current ??= readPreference(storageKey) === 'table' ? 'table' : 'cards'
   return current
 }
 
@@ -34,9 +29,7 @@ function subscribe(listener: () => void) {
 
 export function setGearView(view: GearView) {
   current = view
-  try {
-    savePreference(storageKey, view)
-  } catch {}
+  savePreference(storageKey, view)
   for (const listener of listeners) listener()
 }
 

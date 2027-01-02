@@ -110,14 +110,12 @@ function usePeriodEnd(
 }
 
 function PeriodEnd({ end }: { end: Date }) {
-  const { t, i18n } = useTranslation('page_squads')
-  const date = getDateTimeFormat(i18n.language, {
+  const { t } = useTranslation('page_squads')
+  const date = getDateTimeFormat('en', {
     month: 'long',
     day: 'numeric',
   })
-  const relative = getRelativeTimeFormat(i18n.language, {
-    numeric: 'auto',
-  })
+  const relative = getRelativeTimeFormat({ numeric: 'auto' })
   return (
     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
       <CalendarDaysIcon aria-hidden className="size-4" />

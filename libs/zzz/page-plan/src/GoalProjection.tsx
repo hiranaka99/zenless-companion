@@ -94,7 +94,7 @@ function ProjectionScore({
   result: NonNullable<ReturnType<typeof projectPlan>>
   swapOnly?: number
 }) {
-  const { t, i18n } = useTranslation('page_plan')
+  const { t } = useTranslation('page_plan')
   const { value, gap, violations, meets } = result
   const { amount: display, scale } = useGoalMetric(team)
   const smallest = 0.01 / scale
@@ -123,7 +123,7 @@ function ProjectionScore({
               stats: (
                 <>
                   {formatLabels(
-                    getListFormat(i18n.language),
+                    getListFormat(),
                     violations.map(({ tag }, i) => (
                       <StatLabel key={i} statKey={tag.attribute ?? tag.q}>
                         {statKeyTextMap[getTagLabel(tag)] ?? tag.q}

@@ -163,6 +163,15 @@ test('Inventory opens the items and Bangboo from a Fetcher file on a phone', asy
     await page.getByRole('button', { name: 'Menu' }).click()
     await page.getByRole('dialog').getByRole('link', { name }).click()
   }
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const close = page.getByRole('dialog').getByRole('button', { name: 'Close' })
+  await expect
+    .poll(async () => {
+      const box = await close.boundingBox()
+      return box && Math.round(Math.min(box.width, box.height))
+    })
+    .toBe(44)
+  await close.click()
   await menu('Inventory')
   await page.getByRole('link', { name: 'Items 3' }).click()
   const chip = page.getByRole('listitem').filter({ hasText: 'W-Engine Chip' })

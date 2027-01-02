@@ -84,6 +84,8 @@ export class ScanningQueue {
       this.onError(ocrError)
     } else {
       this.scanning.splice(index, 1)
+      // Live capture simply tries its next frame.
+      if (job.upload) this.onError(new Error('The image could not be read'))
     }
 
     // OCR may finish out of order. Only publish the ready prefix.

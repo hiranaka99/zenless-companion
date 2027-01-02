@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom'
 
 /** The squad and enemy of the stats and damage, which Optimize sets. */
 export function SetupSummary({ team }: { team: Team }) {
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'page_characters',
     'charNames_gen',
     'bangbooNames_gen',
@@ -29,7 +29,7 @@ export function SetupSummary({ team }: { team: Team }) {
   const facts = [
     teammates.length
       ? t('setup.teammates', {
-          names: getListFormat(i18n.resolvedLanguage).format(
+          names: getListFormat().format(
             teammates.map((member) => t(`charNames_gen:${member}`))
           ),
         })

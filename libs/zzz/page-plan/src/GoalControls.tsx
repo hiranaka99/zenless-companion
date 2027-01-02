@@ -29,13 +29,13 @@ export function ChangedSettings({
   goal: OptimizationGoal
   setup: GoalSetup
 }) {
-  const { t, i18n } = useTranslation('page_plan')
+  const { t } = useTranslation('page_plan')
   const changes = changedGoalSettings(goal, setup)
   return (
     <p>
       {changes.length
         ? t('goalTarget.changed', {
-            settings: getListFormat(i18n.language).format(
+            settings: getListFormat().format(
               changes.map((key) => t(`goalTarget.settings.${key}`))
             ),
           })

@@ -103,7 +103,7 @@ function ComparisonPanel({
   useEffect(() => {
     if (params.get('gear') === 'shared') panel.current?.focus()
   }, [params])
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'page_plan',
     'charNames_gen',
     'discNames_gen',
@@ -146,7 +146,7 @@ function ComparisonPanel({
                 ),
               }}
               values={{
-                agents: getListFormat(i18n.language).format(
+                agents: getListFormat().format(
                   agents.map((agent) => t(`charNames_gen:${agent}`))
                 ),
               }}

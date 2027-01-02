@@ -77,7 +77,7 @@ function Balance({ affordable }: { affordable: Affordable[] }) {
   if (!parts.length) return null
   return (
     <p className="mb-6 text-muted-foreground">
-      {getListFormat(i18n.language).format(parts)}
+      {getListFormat().format(parts)}
     </p>
   )
 }

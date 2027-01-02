@@ -366,7 +366,7 @@ function SetsCell({ character }: { character: ICachedCharacter }) {
 }
 
 function MissingGear({ character }: { character: ICachedCharacter }) {
-  const { t, i18n } = useTranslation('page_characters')
+  const { t } = useTranslation('page_characters')
   const slots = allDiscSlotKeys.filter((slot) => !character.equippedDiscs[slot])
   const parts: string[] = []
   if (!character.equippedWengine) parts.push(t('table.wengine'))
@@ -376,7 +376,7 @@ function MissingGear({ character }: { character: ICachedCharacter }) {
     parts.push(
       t('table.missingDiscs', {
         count: slots.length,
-        slots: getListFormat(i18n.resolvedLanguage).format(slots),
+        slots: getListFormat().format(slots),
       })
     )
   const text = parts.join(', ')

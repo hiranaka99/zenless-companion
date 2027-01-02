@@ -1,6 +1,6 @@
 import * as QingmingBirdcage from '@zenless-companion/zzz/formula/meta/wengine/QingmingBirdcage'
 import dm from '@zenless-companion/zzz/stats/wengine/QingmingBirdcage'
-import { cooldownField, fieldForBuff, trans } from '../../util'
+import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 
 const key = 'QingmingBirdcage'
@@ -25,7 +25,7 @@ export default wengineSheet(key, [
           fieldRef:
             buff.qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_.tag,
         },
-        cooldownField(dm.duration),
+        durationField(dm.duration),
       ],
     },
   },

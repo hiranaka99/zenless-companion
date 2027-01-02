@@ -6,7 +6,7 @@ type Counts = Omit<SlotSummary, 'accountId' | 'name' | 'lastEdit'>
 
 /** Says what a database holds, such as "30 Agents, 288 Drive Discs". */
 export function useContents() {
-  const { t, i18n } = useTranslation('page_settings')
+  const { t } = useTranslation('page_settings')
   return (counts: Counts) => {
     const parts = [
       ['chars', counts.numChar],
@@ -20,7 +20,7 @@ export function useContents() {
       ['watchedAgents', counts.numWatchedAgents],
       ['goals', counts.numGoals],
     ] as const
-    return getListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
+    return getListFormat({ type: 'unit' }).format(
       parts
         .filter(([, count]) => count)
         .map(([key, count]) => t(`contents.${key}`, { count }))

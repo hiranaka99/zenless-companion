@@ -211,7 +211,7 @@ export function Fact({
 }
 
 function Gear({ fact }: { fact: GearFact }) {
-  const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
+  const { t } = useTranslation(['page_home', 'charNames_gen'])
   const line = (count: number) => (
     <Trans
       t={t}
@@ -229,7 +229,7 @@ function Gear({ fact }: { fact: GearFact }) {
   const list = shown.map(name)
   const others = agents.length - shown.length
   if (others) list.push(t('facts.others', { count: others }))
-  const names = getListFormat(i18n.resolvedLanguage).format(list)
+  const names = getListFormat().format(list)
   const [first] = agents
   if (fact.kind === 'lowDiscs')
     return (

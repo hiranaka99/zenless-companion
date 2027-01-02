@@ -88,7 +88,7 @@ export function Farm({
 }
 
 function Unpriced() {
-  const { t, i18n } = useTranslation('page_home')
+  const { t } = useTranslation('page_home')
   const name = useMaterialName()
   const {
     plans: { total },
@@ -98,9 +98,7 @@ function Unpriced() {
   return (
     <p className="mb-2 text-sm text-muted-foreground">
       {t('daily.unpriced', {
-        items: getListFormat(i18n.language).format(
-          items.map(({ id }) => name(id))
-        ),
+        items: getListFormat().format(items.map(({ id }) => name(id))),
       })}
     </p>
   )
@@ -157,11 +155,7 @@ function Tasks({
   extraCharge: number
   onStatus: (status: FarmStatus) => void
 }) {
-  const { t, i18n } = useTranslation([
-    'page_home',
-    'page_plan',
-    'charNames_gen',
-  ])
+  const { t } = useTranslation(['page_home', 'page_plan', 'charNames_gen'])
   const materialName = useMaterialName()
   const number = useNumberFormat()
   const {
@@ -180,9 +174,7 @@ function Tasks({
     return { plans, tasks, next }
   }, [views, battery, fights, goals, actions])
   const names = (agents: FarmTask['agents']) =>
-    getListFormat(i18n.resolvedLanguage).format(
-      agents.map((agent) => t(`charNames_gen:${agent}`))
-    )
+    getListFormat().format(agents.map((agent) => t(`charNames_gen:${agent}`)))
   const openPlan = (agent?: FarmTask['agents'][number]) => ({
     to: agent ? `/plan?agent=${agent}` : '/plan',
     label: t('facts.openPlan'),

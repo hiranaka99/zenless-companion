@@ -16,7 +16,7 @@ import { MoveHandle } from './MoveHandle'
 import type { PlanView } from './usePlans'
 
 function useSummary({ plan, character, wengine }: PlanView) {
-  const { t, i18n } = useTranslation('page_plan')
+  const { t } = useTranslation('page_plan')
   const { t: tWengine } = useTranslation('wengineNames_gen')
   const now = character ?? newAgent
   const parts: string[] = []
@@ -35,7 +35,7 @@ function useSummary({ plan, character, wengine }: PlanView) {
   )
     parts.push(tWengine(plan.wengine.key))
   return parts.length
-    ? getListFormat(i18n.language, { type: 'unit' }).format(parts)
+    ? getListFormat({ type: 'unit' }).format(parts)
     : t('summary.reached')
 }
 

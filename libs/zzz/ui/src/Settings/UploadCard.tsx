@@ -355,7 +355,7 @@ function GoalInfo({
   before: ZzzDatabase['optimizationGoals']
   after: ZzzDatabase['optimizationGoals']
 }) {
-  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
+  const { t } = useTranslation(['page_settings', 'charNames_gen'])
   if (!before.size && !after.size) return null
   const previous = before.get()
   const next = after.get()
@@ -371,9 +371,7 @@ function GoalInfo({
   const unsupported = (entry: typeof next) =>
     entry.unknown.length + entry.unknownArchived.length
   const names = (keys: CharacterKey[]) =>
-    getListFormat(i18n.language).format(
-      keys.map((key) => t(`charNames_gen:${key}`))
-    )
+    getListFormat().format(keys.map((key) => t(`charNames_gen:${key}`)))
   return (
     <PreviewSection
       title={t('goalUpload.title')}
@@ -629,7 +627,7 @@ function SquadResult({
   result: SquadImportResult
   dbTotal: number
 }) {
-  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
+  const { t } = useTranslation(['page_settings', 'charNames_gen'])
   const omittedId = useId()
   function agents(label: string, keys: CharacterKey[], warn = true) {
     if (!keys.length) return null
@@ -637,9 +635,7 @@ function SquadResult({
       <p className={cn('basis-full', warn && warningStyle)}>
         {label}{' '}
         <strong>
-          {getListFormat(i18n.language).format(
-            keys.map((key) => t(`charNames_gen:${key}`))
-          )}
+          {getListFormat().format(keys.map((key) => t(`charNames_gen:${key}`)))}
         </strong>
       </p>
     )

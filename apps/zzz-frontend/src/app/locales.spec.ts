@@ -16,16 +16,15 @@ it('keeps locale and display options distinct across repeated formatting', () =>
     expect(
       getNumberFormat(language, { maximumFractionDigits: 0 }).format(1234.5)
     ).toBe(english ? '1,235' : '1.235')
-    expect(getListFormat(language).format(['A', 'B'])).toBe(
-      english ? 'A and B' : 'A und B'
-    )
-    expect(
-      getRelativeTimeFormat(language, { numeric: 'auto' }).format(-1, 'day')
-    ).toBe(english ? 'yesterday' : 'gestern')
     expect(
       getDateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(0)
     ).toBe(english ? 'January' : 'Januar')
   }
+  expect(getListFormat().format(['A', 'B'])).toBe('A and B')
+  expect(getListFormat({ type: 'unit' }).format(['A', 'B'])).toBe('A, B')
+  expect(getRelativeTimeFormat({ numeric: 'auto' }).format(-1, 'day')).toBe(
+    'yesterday'
+  )
   expect(getCollator('de').compare('Ä', 'Z')).toBeLessThan(0)
   expect(getCollator('sv').compare('Ä', 'Z')).toBeGreaterThan(0)
 })

@@ -440,7 +440,7 @@ function ReviewRow({
 }) {
   const saved = references.get(row.id)
   const { database } = useDatabaseContext()
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'disc',
     'discNames_gen',
     'charNames_gen',
@@ -506,7 +506,7 @@ function ReviewRow({
           {saved && (
             <p>
               {t('review.saved')} ·{' '}
-              {getListFormat(i18n.language, { type: 'unit' }).format(saved)}
+              {getListFormat({ type: 'unit' }).format(saved)}
             </p>
           )}
         </div>

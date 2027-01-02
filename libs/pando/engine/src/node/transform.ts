@@ -14,8 +14,8 @@ import type {
 } from './type'
 
 /**
- * The functions here visit each node once and cache the result. That is wrong
- * for nodes that depend on the current tag, so those ops are left out here.
+ * Most functions here visit each node once and cache the result. That is wrong
+ * for nodes that depend on the current tag, so this type leaves those ops out.
  */
 type OP = Exclude<TaggedOP, 'tag' | 'dtag' | 'vtag'>
 export type NumTagFree = NumNode<OP>

@@ -50,7 +50,7 @@ export function zodString(fallback = '') {
   return z.string().catch(fallback)
 }
 
-/** Like `z.record`, but the inferred type keeps the names of the keys. */
+/** An object with the same value schema for each of `keys`. */
 export function zodTypedRecord<K extends string, V extends z.ZodTypeAny>(
   keys: readonly K[],
   valueSchema: V

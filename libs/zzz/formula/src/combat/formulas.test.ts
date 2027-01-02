@@ -132,6 +132,7 @@ it('replays a Basic from every sheet with one shared enemy and matches independe
 }, 30000)
 
 it('keeps contributions separate across swaps, refresh, expiry and build changes', () => {
+  // Zhao's lingering ATK, see libs/zzz/docs/combat-events.md.
   const members = ['Anby', 'Zhao'] as const
   const calc = build(members, true)
   const hit = basic('Anby', 0)

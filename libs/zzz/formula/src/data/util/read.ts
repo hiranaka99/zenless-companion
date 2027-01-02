@@ -126,9 +126,6 @@ export class Read extends BaseRead<Tag> {
     return tagStr(this.tag, this.ex)
   }
 
-  // Optional Modifiers
-
-  // Attribute
   get fire() {
     return super.with('attribute', 'fire')
   }

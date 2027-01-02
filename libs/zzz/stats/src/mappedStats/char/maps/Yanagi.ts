@@ -1,40 +1,10 @@
 import * as stats from '../../../../Data/Characters/Yanagi.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Yanagi']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackTsukuyomiKagura:
-      data_gen.skillParams['basic']['BasicAttackTsukuyomiKagura'],
-    StanceJougen: data_gen.skillParams['basic']['StanceJougen'],
-    StanceKagen: data_gen.skillParams['basic']['StanceKagen'],
-  },
-  dodge: {
-    DodgeWanderingBreeze: data_gen.skillParams['dodge']['DodgeWanderingBreeze'],
-    DashAttackFleetingFlight:
-      data_gen.skillParams['dodge']['DashAttackFleetingFlight'],
-    DodgeCounterRapidRetaliation:
-      data_gen.skillParams['dodge']['DodgeCounterRapidRetaliation'],
-  },
-  special: {
-    SpecialAttackRuten: data_gen.skillParams['special']['SpecialAttackRuten'],
-    EXSpecialAttackGekkaRuten:
-      data_gen.skillParams['special']['EXSpecialAttackGekkaRuten'],
-  },
-  chain: {
-    ChainAttackCelestialHarmony:
-      data_gen.skillParams['chain']['ChainAttackCelestialHarmony'],
-    UltimateRaieiTenge: data_gen.skillParams['chain']['UltimateRaieiTenge'],
-  },
-  assist: {
-    QuickAssistBladeOfElegance:
-      data_gen.skillParams['assist']['QuickAssistBladeOfElegance'],
-    DefensiveAssistRadiantReversal:
-      data_gen.skillParams['assist']['DefensiveAssistRadiantReversal'],
-    AssistFollowUpWeepingWillowStab:
-      data_gen.skillParams['assist']['AssistFollowUpWeepingWillowStab'],
-  },
+  ...data_gen.skillParams,
   core: {
     addl_disorder_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],

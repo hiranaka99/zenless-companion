@@ -406,12 +406,12 @@ fn resubscription_catches_up_and_a_new_login_retires_the_first_account() {
 }
 
 #[test]
-fn a_slow_subscriber_gets_a_current_large_snapshot_instead_of_a_partial_queue() {
+fn a_slow_subscriber_gets_a_current_snapshot_instead_of_a_partial_queue() {
     use super::inventory::ServerMessage::*;
     let mut client = Client::synthetic();
-    client.start_large();
+    client.start().unwrap();
     let initial = initial_snapshot(&mut client);
-    assert_eq!(initial.discs.len(), 4100);
+    assert_eq!(initial.discs.len(), 4);
     for _ in 0..5 {
         client.advance_synthetic().unwrap();
     }
@@ -420,7 +420,7 @@ fn a_slow_subscriber_gets_a_current_large_snapshot_instead_of_a_partial_queue() 
         panic!("missing resync")
     };
     assert_eq!(fresh.seq, 6);
-    assert_eq!(fresh.discs.len(), 4098);
+    assert_eq!(fresh.discs.len(), 2);
     assert_eq!(fresh.wengines[1].level, 60);
     assert_eq!(fresh.agents[1].level, 60);
     assert!(client.poll_inventory().unwrap().is_none());

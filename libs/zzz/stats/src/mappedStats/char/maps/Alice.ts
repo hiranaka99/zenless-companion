@@ -1,48 +1,10 @@
 import * as stats from '../../../../Data/Characters/Alice.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Alice']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackCelestialOverture:
-      data_gen.skillParams['basic']['BasicAttackCelestialOverture'],
-    BasicAttackStarshineWaltz:
-      data_gen.skillParams['basic']['BasicAttackStarshineWaltz'],
-  },
-  dodge: {
-    DodgeJumpyBunny: data_gen.skillParams['dodge']['DodgeJumpyBunny'],
-    DashAttackBladeDancersGale:
-      data_gen.skillParams['dodge']['DashAttackBladeDancersGale'],
-    DodgeCounterCeremonyOfSwordlight:
-      data_gen.skillParams['dodge']['DodgeCounterCeremonyOfSwordlight'],
-  },
-  special: {
-    SpecialAttackPiercingDawn:
-      data_gen.skillParams['special']['SpecialAttackPiercingDawn'],
-    EXSpecialAttackAuroraThrustNorthernCross:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackAuroraThrustNorthernCross'
-      ],
-    EXSpecialAttackAuroraThrustSouthernCross:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackAuroraThrustSouthernCross'
-      ],
-  },
-  chain: {
-    ChainAttackStarfallIntermission:
-      data_gen.skillParams['chain']['ChainAttackStarfallIntermission'],
-    UltimateStarfallFinale:
-      data_gen.skillParams['chain']['UltimateStarfallFinale'],
-  },
-  assist: {
-    QuickAssistIntertwinedStab:
-      data_gen.skillParams['assist']['QuickAssistIntertwinedStab'],
-    DefensiveAssistParryGuard:
-      data_gen.skillParams['assist']['DefensiveAssistParryGuard'],
-    AssistFollowUpCrossRiposte:
-      data_gen.skillParams['assist']['AssistFollowUpCrossRiposte'],
-  },
+  ...data_gen.skillParams,
   core: {
     cooldown: data_gen.coreParams[0][0],
     // Share of the original Anomaly in the 3.4 game data, not read from the text:

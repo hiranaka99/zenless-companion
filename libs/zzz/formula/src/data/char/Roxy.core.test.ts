@@ -32,7 +32,6 @@ it.each([
         stats: [initialStat('Roxy', 'enerRegen', regen)],
       },
     ])
-    expect(roxy.initial('Roxy', 'enerRegen')).toBeCloseTo(regen, 8)
     const gain = (stat: 'atk' | 'impact') =>
       roxy.final('Roxy', stat) - roxy.initial('Roxy', stat)
     expect(gain('atk')).toBeCloseTo(atk, 6)

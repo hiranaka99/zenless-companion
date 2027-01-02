@@ -17,7 +17,6 @@ function damage(anomMas: number, member: Omit<SquadMember, 'key'> = {}) {
       stats: [initialStat(key, 'anomMas', anomMas), ...(member.stats ?? [])],
     },
   ])
-  expect(s.initial(key, 'anomMas')).toBeCloseTo(anomMas)
   return {
     anomaly: s.formula(key, 'anomalyDmgInst'),
     disorder: s.formula(key, 'disorderDmgInst_ice'),

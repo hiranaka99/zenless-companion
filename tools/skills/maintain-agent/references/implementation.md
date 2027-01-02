@@ -6,7 +6,7 @@ Paths below start in `libs/zzz` unless marked as repository paths. Run commands 
 
 1. Check the ID map and spelling, then register the key once in alphabetical order in `consts/src/character.ts`. Check shared specialty, attribute, faction and other enums, plus `dm/src/dm/character/consts.ts`. Reuse established keys. Follow the root ZZZ-Fetcher instructions before changing keys, import rules or shared stats. Preserve older exports and Live Import contracts. Identify any downstream asset refresh and its release order.
 2. Check the release submodule and generator prerequisites in `dm/README.md`. Avoid unrelated updates. Inspect the working diff before and after generation. Fix generation defects in their source.
-3. For an addition run the data generators, then scaffold missing files. For an update run only affected generators. Existing maps and sheets can be skipped by scaffolding, so reconcile changed rows manually.
+3. For an addition run the data generators, then scaffold missing files. For an update run only affected generators. Existing maps and sheets can be skipped by scaffolding, so reconcile changed rows manually. Maps take all skill rows from the generated JSON, so only their Core, Additional Ability, Mindscape and Potential parameters need this.
 
 ```sh
 yarn nx run zzz-stats:gen-file

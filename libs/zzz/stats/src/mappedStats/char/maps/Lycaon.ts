@@ -1,43 +1,10 @@
 import * as stats from '../../../../Data/Characters/Lycaon.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Lycaon']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackMoonHunter:
-      data_gen.skillParams['basic']['BasicAttackMoonHunter'],
-  },
-  dodge: {
-    DodgeSuitablePositioning:
-      data_gen.skillParams['dodge']['DodgeSuitablePositioning'],
-    DashAttackKeepItClean:
-      data_gen.skillParams['dodge']['DashAttackKeepItClean'],
-    DodgeCounterEtiquetteManual:
-      data_gen.skillParams['dodge']['DodgeCounterEtiquetteManual'],
-  },
-  special: {
-    SpecialAttackTimeToHunt:
-      data_gen.skillParams['special']['SpecialAttackTimeToHunt'],
-    EXSpecialAttackThrillOfTheHunt:
-      data_gen.skillParams['special']['EXSpecialAttackThrillOfTheHunt'],
-  },
-  chain: {
-    ChainAttackAsYouWish: data_gen.skillParams['chain']['ChainAttackAsYouWish'],
-    UltimateMissionComplete:
-      data_gen.skillParams['chain']['UltimateMissionComplete'],
-  },
-  assist: {
-    QuickAssistWolfPack: data_gen.skillParams['assist']['QuickAssistWolfPack'],
-    DefensiveAssistDisruptedHunt:
-      data_gen.skillParams['assist']['DefensiveAssistDisruptedHunt'],
-    AssistFollowUpVengefulCounterattack:
-      data_gen.skillParams['assist']['AssistFollowUpVengefulCounterattack'],
-    AssistFollowUpVengefulCounterattackGlacialWaltz:
-      data_gen.skillParams['assist'][
-        'AssistFollowUpVengefulCounterattackGlacialWaltz'
-      ],
-  },
+  ...data_gen.skillParams,
   core: {
     dazeInc_: data_gen.coreParams[0],
     ice_resRed_: data_gen.coreParams[1][0],

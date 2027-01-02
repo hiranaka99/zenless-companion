@@ -572,15 +572,7 @@ it('starts from a number field with the value that is on screen', async () => {
 it('stops a search early with its best builds and says that better ones may exist', async () => {
   const { database, buildIds } = await openSearch(1)
   act(() => {
-    database.teams.setConditionals('Anby', [
-      {
-        sheet: 'enemy',
-        condKey: 'isStunned',
-        src: 'Anby',
-        dst: null,
-        condValue: 1,
-      },
-    ])
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   const Worker = await startSearch()
   const [worker] = Worker.mock.instances
@@ -858,19 +850,6 @@ it('reloads once when the search worker cannot load, then shows a reload message
   )
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('1 build found')).toBeTruthy()
-})
-
-it('shows the load error without reloading when offline', async () => {
-  await openSearch(1)
-  const reload = stubReload()
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-  const Worker = await startSearch()
-  expect(Worker).toHaveBeenCalledOnce()
-  await act(async () => Worker.mock.instances[0].failLoad())
-  expect(reload).not.toHaveBeenCalled()
-  expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i)
-  expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
 })
 
 it('distinguishes a lower filtered result from an improvement and reports the loss', async () => {

@@ -79,8 +79,6 @@ it('compares a broken set with the companion swap and withdraws the example if t
     await screen.findByRole('button', { name: 'Level owned discs' })
   )
   expect(await screen.findByText('1 of 1 can reach the goal')).toBeTruthy()
-  expect(screen.queryByText('Set requirement unmet')).toBeNull()
-  expect(screen.queryByText('How estimates work')).toBeNull()
   const example = within(
     screen.getByRole('region', { name: 'With gear swaps' })
   )

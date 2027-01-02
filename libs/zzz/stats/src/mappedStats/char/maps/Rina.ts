@@ -1,47 +1,11 @@
 import * as stats from '../../../../Data/Characters/Rina.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Rina'
 
-export const data_gen = stats as unknown as AllStats['char']['Rina']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackWhackTheDimwit:
-      data_gen.skillParams['basic']['BasicAttackWhackTheDimwit'],
-    BasicAttackShooTheFool:
-      data_gen.skillParams['basic']['BasicAttackShooTheFool'],
-    BasicAttackMorningCleanup:
-      data_gen.skillParams['basic']['BasicAttackMorningCleanup'],
-    BasicAttackMidnightCleanup:
-      data_gen.skillParams['basic']['BasicAttackMidnightCleanup'],
-  },
-  dodge: {
-    DodgeDressAdjustment: data_gen.skillParams['dodge']['DodgeDressAdjustment'],
-    DashAttackSuddenSurprise:
-      data_gen.skillParams['dodge']['DashAttackSuddenSurprise'],
-    DodgeCounterBangbooCallback:
-      data_gen.skillParams['dodge']['DodgeCounterBangbooCallback'],
-  },
-  special: {
-    SpecialAttackBeatTheBlockhead:
-      data_gen.skillParams['special']['SpecialAttackBeatTheBlockhead'],
-    EXSpecialAttackDimwitDisappearingTrick:
-      data_gen.skillParams['special']['EXSpecialAttackDimwitDisappearingTrick'],
-  },
-  chain: {
-    ChainAttackCodeOfConduct:
-      data_gen.skillParams['chain']['ChainAttackCodeOfConduct'],
-    UltimateTheQueensAttendants:
-      data_gen.skillParams['chain']['UltimateTheQueensAttendants'],
-  },
-  assist: {
-    QuickAssistDupleMeterAllemande:
-      data_gen.skillParams['assist']['QuickAssistDupleMeterAllemande'],
-    EvasiveAssistTripleMeterCourante:
-      data_gen.skillParams['assist']['EvasiveAssistTripleMeterCourante'],
-    AssistFollowUpQuadrupleMeterGavotte:
-      data_gen.skillParams['assist']['AssistFollowUpQuadrupleMeterGavotte'],
-  },
+  ...data_gen.skillParams,
   core: {
     pen_scaling: data_gen.coreParams[0][0],
     pen_: data_gen.coreParams[1],

@@ -1,40 +1,10 @@
 import * as stats from '../../../../Data/Characters/Anby.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Anby']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackTurboVolt: data_gen.skillParams['basic']['BasicAttackTurboVolt'],
-    BasicAttackThunderbolt:
-      data_gen.skillParams['basic']['BasicAttackThunderbolt'],
-  },
-  dodge: {
-    DodgeSlide: data_gen.skillParams['dodge']['DodgeSlide'],
-    DashAttackTaserBlast: data_gen.skillParams['dodge']['DashAttackTaserBlast'],
-    DodgeCounterThunderclap:
-      data_gen.skillParams['dodge']['DodgeCounterThunderclap'],
-  },
-  special: {
-    SpecialAttackForkLightning:
-      data_gen.skillParams['special']['SpecialAttackForkLightning'],
-    EXSpecialAttackLightningBolt:
-      data_gen.skillParams['special']['EXSpecialAttackLightningBolt'],
-  },
-  chain: {
-    ChainAttackElectroEngine:
-      data_gen.skillParams['chain']['ChainAttackElectroEngine'],
-    UltimateOverdriveEngine:
-      data_gen.skillParams['chain']['UltimateOverdriveEngine'],
-  },
-  assist: {
-    QuickAssistThunderfall:
-      data_gen.skillParams['assist']['QuickAssistThunderfall'],
-    DefensiveAssistFlash:
-      data_gen.skillParams['assist']['DefensiveAssistFlash'],
-    AssistFollowUpLightningWhirl:
-      data_gen.skillParams['assist']['AssistFollowUpLightningWhirl'],
-  },
+  ...data_gen.skillParams,
   core: {
     basic_ex_3rdHit_daze_: data_gen.coreParams[0],
   },

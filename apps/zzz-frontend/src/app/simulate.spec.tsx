@@ -1,6 +1,5 @@
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -22,24 +21,12 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
 const run = { timeout: 60000 }
-const scrollIntoView = vi.fn()
 
 beforeEach(() => {
   registerEnglish({ char_Soldier11_gen })
-  scrollIntoView.mockReset()
-  Element.prototype.scrollIntoView = scrollIntoView
   vi.stubGlobal('Worker', SolverWorker)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  )
 })
 afterEach(() => {
-  cleanup()
   vi.unstubAllGlobals()
 })
 

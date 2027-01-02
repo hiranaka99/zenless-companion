@@ -44,7 +44,7 @@ it('syncs Piper’s coverage on both two-stack cards and counts the squad AP onc
     dim: 'anomalyDmg',
   })
   open(database, 'Piper')
-  await screen.findByRole('status', {}, { timeout: 10000 })
+  await screen.findByRole('status')
   const full = score()
   const values = (member: string) => shares(member).map((input) => input.value)
   expect(values('Piper')).toEqual(['100', '100'])
@@ -56,7 +56,7 @@ it('syncs Piper’s coverage on both two-stack cards and counts the squad AP onc
   expect(score() / full).toBeCloseTo(148 / 178, 8)
   expect(values('Remielle')).toEqual(['100', '100'])
   expect(values('Velina')).toEqual(['100', '100'])
-}, 20000)
+})
 
 // ZZZ 3.4 stats/Data/Characters/Roxy.json and
 // dm-localization/assets/locales/en/wengine_JoyauDore_gen.json phaseDescs.
@@ -83,7 +83,7 @@ it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card',
     2
   )
   const view = open(database, 'Roxy')
-  await screen.findByRole('status', {}, { timeout: 10000 })
+  await screen.findByRole('status')
   const full = score()
   expect(full).toBeGreaterThan(0)
   expect(share('Roxy').value).toBe('100')
@@ -97,7 +97,7 @@ it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card',
   expect(share('Velina').value).toBe('35')
   expect(share('Piper').value).toBe('100')
   expect(score() / full).toBeCloseTo(63 / 123, 8)
-}, 20000)
+})
 
 // 3.4 stats/Data/Characters/Velina.json (165 AP at Core F),
 // wengine_JoyauDore_gen.json phaseDescs (+70 wearer, +60 squad). Remielle's EX
@@ -121,7 +121,7 @@ it('keeps coverage but switches the stack control when Velina takes Joyau Dore f
     dim: 'anomalyDmg',
   })
   const view = open(database, 'Velina')
-  await screen.findByRole('status', {}, { timeout: 10000 })
+  await screen.findByRole('status')
   const stacks = (value: string) =>
     fireEvent.change(screen.getByRole('slider'), { target: { value } })
   stacks('1')
@@ -145,4 +145,4 @@ it('keeps coverage but switches the stack control when Velina takes Joyau Dore f
   open(new ZzzDatabase(1, storage, validation), 'Velina')
   expect(share('Velina').value).toBe('0')
   expect(score()).toBe(none)
-}, 20000)
+})

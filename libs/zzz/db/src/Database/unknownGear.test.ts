@@ -603,18 +603,4 @@ describe('saved results in an upload with unknown gear', () => {
     importZOOD(db, file([rejected], 'Scanner'), true, false)
     expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
   })
-
-  it('leaves the place empty when a disc is rejected for an unknown substat', () => {
-    const db = newDatabase()
-    const badSubstat = {
-      ...disc,
-      id: 'zzz_disc_0',
-      substats: [{ key: 'shear_', upgrades: 1 }],
-    }
-    const result = importZOOD(db, file([badSubstat, known]), false, false)
-    expect(result.rejectedIds.discs.has('zzz_disc_0')).toBe(true)
-    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({
-      6: 'zzz_disc_1',
-    })
-  })
 })

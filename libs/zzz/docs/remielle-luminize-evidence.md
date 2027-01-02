@@ -3,8 +3,8 @@
 The [data import](../dm/src/executors/gen-hakushin/hakushin.ts) pins version 3.4.
 Use the [in-game tooltips](../dm-localization/assets/locales/en/tooltips_gen.json)
 for Anomaly Effect Strength (1000023), Refringe (1000031), Voidflare (1000033)
-and Luminize (1000034). The [skill map](../stats/src/mappedStats/char/maps/Remielle.ts)
-links each skill’s DMG Multiplier to the [game text](../dm-localization/assets/locales/en/char_Remielle_gen.json).
+and Luminize (1000034). Each skill’s [DMG Multiplier](../stats/Data/Characters/Remielle.json)
+matches the [game text](../dm-localization/assets/locales/en/char_Remielle_gen.json).
 
 ## What an ordinary hit can tell us
 

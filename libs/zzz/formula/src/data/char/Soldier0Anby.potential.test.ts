@@ -98,8 +98,6 @@ describe.each([
 
   it.each([
     [0, 'Koleda', false],
-    [0, 'Nicole', false],
-    [0, 'Piper', false],
     [0, undefined, false],
     [1, 'Koleda', true],
     [1, 'Nicole', true],

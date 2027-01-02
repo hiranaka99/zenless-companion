@@ -1,42 +1,10 @@
 import * as stats from '../../../../Data/Characters/Lighter.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Lighter']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackLFormThunderingFist:
-      data_gen.skillParams['basic']['BasicAttackLFormThunderingFist'],
-  },
-  dodge: {
-    DodgeShadowedSlide: data_gen.skillParams['dodge']['DodgeShadowedSlide'],
-    DashAttackChargingSlam:
-      data_gen.skillParams['dodge']['DashAttackChargingSlam'],
-    DodgeCounterBlazingFlash:
-      data_gen.skillParams['dodge']['DodgeCounterBlazingFlash'],
-  },
-  special: {
-    SpecialAttackVFormSunriseUppercut:
-      data_gen.skillParams['special']['SpecialAttackVFormSunriseUppercut'],
-    EXSpecialAttackVFormSunriseUppercutFullDistance:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackVFormSunriseUppercutFullDistance'
-      ],
-  },
-  chain: {
-    ChainAttackVFormScorchingSun:
-      data_gen.skillParams['chain']['ChainAttackVFormScorchingSun'],
-    UltimateWFormCrownedInferno:
-      data_gen.skillParams['chain']['UltimateWFormCrownedInferno'],
-  },
-  assist: {
-    QuickAssistBlazingFlashGuard:
-      data_gen.skillParams['assist']['QuickAssistBlazingFlashGuard'],
-    DefensiveAssistSwiftBreak:
-      data_gen.skillParams['assist']['DefensiveAssistSwiftBreak'],
-    AssistFollowUpChargingSlamStab:
-      data_gen.skillParams['assist']['AssistFollowUpChargingSlamStab'],
-  },
+  ...data_gen.skillParams,
   core: {
     morale_accu: data_gen.coreParams[0][0],
     additional_morale: data_gen.coreParams[1][0],

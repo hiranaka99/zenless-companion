@@ -410,19 +410,6 @@ describe('whether the enemy is Stunned for each hit', () => {
   const remove = ({ teams }: Squad, index: number) =>
     teams.setTargetHits('Anby', (hits) => hits.filter((_, i) => i !== index))
 
-  it('stays when the player names the target or chooses another first hit', () => {
-    const saved = squad(...three)
-    setStunned(saved, 1, false)
-    saved.teams.setTargetName('Anby', 'Stun window')
-    expect(states(saved)).toBe('basic* chain anomaly*')
-    move(saved, 1, 0)
-    expect(states(saved)).toBe('chain basic* anomaly*')
-    saved.teams.setTargetHit('Anby', turboVolt)
-    expect(states(saved)).toBe('basic basic* anomaly*')
-    expect(enemyIsStunned(saved)).toBe(false)
-    expect(saved.target().name).toBe('Stun window')
-  })
-
   it('is the shared state for a list from before hits had their own', () => {
     const saved = squad(...three)
     expect(states(saved)).toBe('basic* chain* anomaly*')

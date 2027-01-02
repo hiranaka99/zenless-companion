@@ -244,7 +244,6 @@ it.each([
   ['Sunna', 'Anby'],
 ] as const)(
   'keeps %s’s squad buff in sync with the saved Optimize ATK target for %s',
-  { timeout: 20000 },
   async (source, key) => {
     const { labels, generated, grant, grantLabel, control } = squadBuffs[source]
     await loadTeamSheets([source, 'Anby'], [])
@@ -325,9 +324,7 @@ async function veilSquad() {
 }
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:706, 1501.json:1335.
-it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
-  timeout: 20000,
-}, async () => {
+it('shows only one Delusion Reprise grant on the squad and saved ATK target', async () => {
   const { storage } = await veilSquad()
   const open = () =>
     openSheet(storage, 'Sunna', 'Anby', <CharStatsDisplay />, 'Aria')
@@ -779,7 +776,7 @@ it('names the next Agent’s attribute on Remielle’s direct hits', async () =>
       expect(row, label).toBeDefined()
     }
   }
-  await view.findAllByRole('banner', {}, { timeout: 10000 })
+  await view.findAllByRole('banner')
   check('Physical')
   await act(async () => {
     database.teams.set(key, {

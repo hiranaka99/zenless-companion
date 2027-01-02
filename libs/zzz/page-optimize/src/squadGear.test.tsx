@@ -178,7 +178,7 @@ it('drops an empty teammate disc card and restores only the active section on re
   const { database } = squad('ProtoPunk', 'Ben', 'Billy')
   const id = database.chars.get('Ben')!.equippedDiscs['4']!
   open(database, 'Billy')
-  await screen.findByRole('status', {}, { timeout: 10000 })
+  await screen.findByRole('status')
   const card = () =>
     screen.queryByRole('heading', { name: discNames.ProtoPunk })
   expect(card()).toBeTruthy()
@@ -201,7 +201,7 @@ describe.each(gears)('$key', (gear) => {
   it('changes the main Agent’s damage with the switches on the teammate’s card', async () => {
     const { database } = squad(key, wearer, 'Billy')
     open(database, 'Billy')
-    await screen.findByRole('status', {}, { timeout: 10000 })
+    await screen.findByRole('status')
     const off = score()
     expect(off).toBeGreaterThan(0)
     expect(isOn(gear)).toBe(false)
@@ -215,7 +215,7 @@ describe.each(gears)('$key', (gear) => {
     fireEvent.click(switchOf(gear))
     expect(isOn(gear)).toBe(false)
     expect(score()).toBe(off)
-  }, 20000)
+  })
 
   // A setting is saved for every target, or once was for the main Agent alone
   it.each([
@@ -228,7 +228,7 @@ describe.each(gears)('$key', (gear) => {
     async (_, main, dst) => {
       const { storage, database } = squad(key, wearer, main)
       const view = open(database, main)
-      await screen.findByRole('status', {}, { timeout: 10000 })
+      await screen.findByRole('status')
       const off = score()
       view.unmount()
       const settings = [[setting, 1] as const, ...(buildUp ? [buildUp] : [])]
@@ -252,7 +252,7 @@ it.each(['Billy', 'Ben'] as const)(
   async (main) => {
     i18n.addResourceBundle('en', 'sheet', sheetLabels)
     open(squad('SpringEmbrace', 'Ben', main).database, main)
-    await screen.findByRole('status', {}, { timeout: 10000 })
+    await screen.findByRole('status')
     fireEvent.click(screen.getByRole('button', { name: /When attacked/ }))
     const row = (
       await screen.findByText('Squad Energy Generation Rate')

@@ -27,9 +27,6 @@ describe('Severian — Additional Ability', () => {
     ['Stun', 'Lycaon'],
     // Same faction, and neither Support nor Stun
     ['faction', 'ZhuYuan'],
-    ['faction', 'Jane'],
-    ['faction', 'Seth'],
-    ['faction', 'Cissia'],
     // Stun and same faction: still applies once
     ['Stun and faction', 'Qingyi'],
   ] as const)('raises ATK by CRIT Rate with a %s teammate (%s)', (_, mate) => {

@@ -1,50 +1,10 @@
 import * as stats from '../../../../Data/Characters/Grace.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Grace']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackHighPressureSpike:
-      data_gen.skillParams['basic']['BasicAttackHighPressureSpike'],
-  },
-  dodge: {
-    DodgeSafetyRegulation:
-      data_gen.skillParams['dodge']['DodgeSafetyRegulation'],
-    DashAttackQuickInspection:
-      data_gen.skillParams['dodge']['DashAttackQuickInspection'],
-    DodgeCounterViolationPenalty:
-      data_gen.skillParams['dodge']['DodgeCounterViolationPenalty'],
-  },
-  special: {
-    SpecialAttackObstructionRemoval:
-      data_gen.skillParams['special']['SpecialAttackObstructionRemoval'],
-    EXSpecialAttackSuperchargedObstructionRemoval:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackSuperchargedObstructionRemoval'
-      ],
-    Pulse: data_gen.skillParams['special']['Pulse'],
-    SpecialAttackObstructionRemovalCycle:
-      data_gen.skillParams['special']['SpecialAttackObstructionRemovalCycle'],
-    VortexClusterGrenadeBaseMultiplier:
-      data_gen.skillParams['special']['VortexClusterGrenadeBaseMultiplier'],
-    PulseGrenadeMultiplier:
-      data_gen.skillParams['special']['PulseGrenadeMultiplier'],
-  },
-  chain: {
-    ChainAttackCollaborativeConstruction:
-      data_gen.skillParams['chain']['ChainAttackCollaborativeConstruction'],
-    UltimateDemolitionBlastBeware:
-      data_gen.skillParams['chain']['UltimateDemolitionBlastBeware'],
-  },
-  assist: {
-    QuickAssistIncidentManagement:
-      data_gen.skillParams['assist']['QuickAssistIncidentManagement'],
-    EvasiveAssistRapidRiskResponse:
-      data_gen.skillParams['assist']['EvasiveAssistRapidRiskResponse'],
-    AssistFollowUpCounterVoltNeedle:
-      data_gen.skillParams['assist']['AssistFollowUpCounterVoltNeedle'],
-  },
+  ...data_gen.skillParams,
   core: {
     stacks_gained: data_gen.coreParams[0][0],
     max_stacks: data_gen.coreParams[1][0],

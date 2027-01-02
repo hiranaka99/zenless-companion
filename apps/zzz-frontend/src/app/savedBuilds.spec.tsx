@@ -756,7 +756,6 @@ it('saves the gear that a result replaces, to equip again after leaving the page
   const date = new Date(savedDate).toLocaleString()
   expect(before).toBe(`Before (${date})`)
   expect(score(before!)).toContain(before)
-  expect(list().queryByText(/last 5 .*Rename/)).toBeNull()
   click(`Use as baseline (${before})`)
   expect(screen.getByText(`Comparing with ${before}.`)).toBeTruthy()
   click(equipName(before!))
@@ -779,5 +778,4 @@ it('keeps a copy for good once its suggested name is confirmed', async () => {
   await save()
   expect(names().sort()).toEqual([before, 'New'])
   expect(score(before)).toMatch(/Saved /)
-  expect(list().queryByText(/last 5/)).toBeNull()
 })

@@ -102,7 +102,6 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
   const { database } = setupAnby({ levelLow: 7, slot4: ['atk_'] })
   const { chars, teams, wengines } = database
   chars.getOrCreate('Ellen')
-  // The Ellen and Cannon Rotor hits used in optimizeMemberTarget and optimizeHits.
   const engine = wengines.new({
     ...initialWengine('CannonRotor'),
     location: 'Ellen',
@@ -239,7 +238,7 @@ it('edits a mixed total from Optimize in Plan without editing the Optimize targe
   database.teams.setTargetHits('Anby', [hit, hit])
   const saved = structuredClone(database.teams.get('Anby'))
   const app = await testApp()
-  const view = render(app(database, <PagePlan />))
+  render(app(database, <PagePlan />))
   await startGoal()
   click('Use Anby’s target')
   fireEvent.click(await screen.findByRole('button', { name: 'Edit hits' }))
@@ -265,7 +264,6 @@ it('edits a mixed total from Optimize in Plan without editing the Optimize targe
   expect(screen.getByText('(Stunned)')).toBeTruthy()
   expect(screen.getByText('(not Stunned)')).toBeTruthy()
   expect(database.teams.get('Anby')).toEqual(saved)
-  view.unmount()
 })
 
 it('moves to the minimum when only one hit is left', async () => {
@@ -364,7 +362,6 @@ it('names each set once and the stun multiplier only if it matters', async () =>
 it('compares the same member’s W-Engine stacks before replacing a goal', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
-  // Steam Oven's Stacks control, also exercised in optimizeFilters.spec.tsx.
   const stacks = (value: number) =>
     database.teams.setConditional(
       'Anby',

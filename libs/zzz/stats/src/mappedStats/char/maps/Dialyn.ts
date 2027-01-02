@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Dialyn.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Dialyn']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackHappyToBeOfService:
-      data_gen.skillParams['basic']['BasicAttackHappyToBeOfService'],
-    BasicAttackRockPaperScissors:
-      data_gen.skillParams['basic']['BasicAttackRockPaperScissors'],
-  },
-  dodge: {
-    DodgeLineBusy: data_gen.skillParams['dodge']['DodgeLineBusy'],
-    DashAttackSuddenCall: data_gen.skillParams['dodge']['DashAttackSuddenCall'],
-    DodgeCounterNumberUnavailable:
-      data_gen.skillParams['dodge']['DodgeCounterNumberUnavailable'],
-  },
-  special: {
-    EXSpecialAttackGetLost:
-      data_gen.skillParams['special']['EXSpecialAttackGetLost'],
-    SpecialAttackWelcomeGesture:
-      data_gen.skillParams['special']['SpecialAttackWelcomeGesture'],
-    EXSpecialAttackRock: data_gen.skillParams['special']['EXSpecialAttackRock'],
-    EXSpecialAttackScissors:
-      data_gen.skillParams['special']['EXSpecialAttackScissors'],
-    EXSpecialAttackPaper:
-      data_gen.skillParams['special']['EXSpecialAttackPaper'],
-  },
-  chain: {
-    ChainAttackWelcomeMat:
-      data_gen.skillParams['chain']['ChainAttackWelcomeMat'],
-    UltimateServiceStoppedForNumberDialed:
-      data_gen.skillParams['chain']['UltimateServiceStoppedForNumberDialed'],
-  },
-  assist: {
-    QuickAssistForwardCall:
-      data_gen.skillParams['assist']['QuickAssistForwardCall'],
-    DefensiveAssistDeclineCall:
-      data_gen.skillParams['assist']['DefensiveAssistDeclineCall'],
-    AssistFollowUpBacktoBackCalls:
-      data_gen.skillParams['assist']['AssistFollowUpBacktoBackCalls'],
-  },
+  ...data_gen.skillParams,
   core: {
     positive_reviews_start: data_gen.coreParams[0][0],
     crit_threshold: data_gen.coreParams[1][0],

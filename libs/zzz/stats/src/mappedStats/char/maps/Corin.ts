@@ -1,36 +1,10 @@
 import * as stats from '../../../../Data/Characters/Corin.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Corin']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackWipeout: data_gen.skillParams['basic']['BasicAttackWipeout'],
-  },
-  dodge: {
-    DodgeShoo: data_gen.skillParams['dodge']['DodgeShoo'],
-    DashAttackOopsyDaisy: data_gen.skillParams['dodge']['DashAttackOopsyDaisy'],
-    DodgeCounterNope: data_gen.skillParams['dodge']['DodgeCounterNope'],
-  },
-  special: {
-    SpecialAttackCleanSweep:
-      data_gen.skillParams['special']['SpecialAttackCleanSweep'],
-    EXSpecialAttackSkirtAlert:
-      data_gen.skillParams['special']['EXSpecialAttackSkirtAlert'],
-  },
-  chain: {
-    ChainAttackSorry: data_gen.skillParams['chain']['ChainAttackSorry'],
-    UltimateVeryVerySorry:
-      data_gen.skillParams['chain']['UltimateVeryVerySorry'],
-  },
-  assist: {
-    QuickAssistEmergencyMeasures:
-      data_gen.skillParams['assist']['QuickAssistEmergencyMeasures'],
-    DefensiveAssistPPleaseAllowMe:
-      data_gen.skillParams['assist']['DefensiveAssistPPleaseAllowMe'],
-    AssistFollowUpQuickSweep:
-      data_gen.skillParams['assist']['AssistFollowUpQuickSweep'],
-  },
+  ...data_gen.skillParams,
   core: {
     extended_slash_dmg_: data_gen.coreParams[0],
   },

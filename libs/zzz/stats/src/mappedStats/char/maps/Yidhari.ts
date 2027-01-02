@@ -1,50 +1,10 @@
 import * as stats from '../../../../Data/Characters/Yidhari.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Yidhari']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackCrushingStrike:
-      data_gen.skillParams['basic']['BasicAttackCrushingStrike'],
-    BasicAttackFrostbiteEmbrace:
-      data_gen.skillParams['basic']['BasicAttackFrostbiteEmbrace'],
-    FrostsCrushingWeight: data_gen.skillParams['basic']['FrostsCrushingWeight'],
-  },
-  dodge: {
-    DodgeDreamshift: data_gen.skillParams['dodge']['DodgeDreamshift'],
-    DashAttackFrostbloomImpact:
-      data_gen.skillParams['dodge']['DashAttackFrostbloomImpact'],
-    DodgeCounterIcehaulReverb:
-      data_gen.skillParams['dodge']['DodgeCounterIcehaulReverb'],
-  },
-  special: {
-    SpecialAttackCeaseThoughts:
-      data_gen.skillParams['special']['SpecialAttackCeaseThoughts'],
-    EXSpecialAttackFrostCoil:
-      data_gen.skillParams['special']['EXSpecialAttackFrostCoil'],
-    SpecialAttackSurgingColdCrushingPursuit:
-      data_gen.skillParams['special'][
-        'SpecialAttackSurgingColdCrushingPursuit'
-      ],
-    EXSpecialAttackGlacialCrush:
-      data_gen.skillParams['special']['EXSpecialAttackGlacialCrush'],
-  },
-  chain: {
-    ChainAttackFrostboundOath:
-      data_gen.skillParams['chain']['ChainAttackFrostboundOath'],
-    EtherVeilWellspring: data_gen.skillParams['chain']['EtherVeilWellspring'],
-    UltimateFinalActCrossingTheRiverOfRegret:
-      data_gen.skillParams['chain']['UltimateFinalActCrossingTheRiverOfRegret'],
-  },
-  assist: {
-    QuickAssistFrostshockReinforcement:
-      data_gen.skillParams['assist']['QuickAssistFrostshockReinforcement'],
-    DefensiveAssistFlashquakeRejection:
-      data_gen.skillParams['assist']['DefensiveAssistFlashquakeRejection'],
-    AssistFollowUpGlacialOnslaught:
-      data_gen.skillParams['assist']['AssistFollowUpGlacialOnslaught'],
-  },
+  ...data_gen.skillParams,
   core: {
     hpStep: data_gen.coreParams[0][0],
     sheerForce: data_gen.coreParams[1][0],

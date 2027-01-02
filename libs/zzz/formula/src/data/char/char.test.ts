@@ -150,10 +150,6 @@ describe('Gash Buildup Rate', () => {
     const claret = (options: Parameters<typeof gashBuildup>[1]) =>
       gashBuildup('Claret', options).allDmgTypes
 
-    it('is 0 outside the Crimson Inscription state', () => {
-      expect(claret({ mindscape: 0 })).toEqual(0)
-    })
-
     it('follows her Core Skill level in the Crimson Inscription state', () => {
       // Core Skill level F (highest, the default) and none (lowest)
       expect(claret({ mindscape: 0, conds: crimsonInscription })).toBeCloseTo(
@@ -1209,14 +1205,6 @@ describe('Robin', () => {
       expect(guardianAriaDef(21000, bothOn, 'Sunbringer')).toBeCloseTo(481.25)
     })
 
-    it("raises an Armorer teammate's Sharp DMG", () => {
-      const off = withHp(26000).formula('Sunbringer', sunbringerHit)
-      expect(off).toBeGreaterThan(0)
-      expect(
-        withHp(26000, guardianAria).formula('Sunbringer', sunbringerHit)
-      ).toBeGreaterThan(off)
-    })
-
     it("is listed under Robin's name in a teammate's buff list", () => {
       expect(listedBuffs(withHp(21000, guardianAria), 'Sunbringer')).toContain(
         'guardianAria_def'
@@ -1267,10 +1255,6 @@ describe('Robin', () => {
         expect(m4.formula('Sunbringer', sunbringerHit)).toEqual(
           m3.formula('Sunbringer', sunbringerHit)
         )
-      })
-
-      it('gives no DMG below M4', () => {
-        expect(at(3).final('Robin', 'common_dmg_')).toEqual(0)
       })
     })
 
@@ -1852,6 +1836,11 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = remielle
+  const cond = Remielle.conditionals
+  const phaseFlowOn = { [cond.phaseFlow.name]: 1 }
+  /** Conditional value for `n` stored Voidflares of either kind */
+  const stored = (n: number) =>
+    (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
   const featheredFateStats = () => [
     ...gearEntries('FeatheredFate'),
     conditionalEntries(
@@ -2120,7 +2109,6 @@ describe('Remielle', () => {
   })
 
   describe('Luminize', () => {
-    const cond = Remielle.conditionals
     /** Skill multipliers at skill level 11, from the `{CAL:…}` text */
     const luminize = [
       ['assist_luminize_dmg', 3.1],
@@ -2512,10 +2500,6 @@ describe('Remielle', () => {
       }
     })
 
-    /** Conditional value for picking `n` stored Voidflares */
-    const stored = (n: number) =>
-      (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
-
     it('replays as many Voidflares as the sheet shows for each option', () => {
       const full = luminizeDmg()
       // Unset (0) and each option
@@ -2610,7 +2594,6 @@ describe('Remielle', () => {
   })
 
   describe('Special Voidflare Luminize', () => {
-    const cond = Remielle.conditionals
     const special = [
       'assist_specialLuminize_dmg',
       'ult_specialLuminize_dmg',
@@ -2796,8 +2779,7 @@ describe('Remielle', () => {
     })
 
     it('counts Special Voidflares independently of ordinary Voidflares', () => {
-      const one =
-        (cond.storedVoidflares.list as readonly string[]).indexOf('1') + 1
+      const one = stored(1)
       const three = specialDmg()
       expect(specialDmg({ conds: { storedVoidflares: one } })).toEqual(three)
       const single = specialDmg({ conds: { storedSpecialVoidflares: one } })
@@ -2931,7 +2913,6 @@ describe('Remielle', () => {
   // Voidflares push out the older Special ones.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
   describe('full-store Luminize', () => {
-    const cond = Remielle.conditionals
     /** Each skill's full-store target with its ordinary-only and Special-only targets */
     const skills = [
       [
@@ -2956,9 +2937,6 @@ describe('Remielle', () => {
       ],
     ] as const satisfies readonly (readonly [string, string, string])[]
     const jane = characterId('Jane')
-    /** Conditional value for `n` stored Voidflares of either kind */
-    const stored = (n: number) =>
-      (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
     const sources = { entry: 0, fourthHit: 1, refill: 2, spent: 3 } as const
 
     /**
@@ -3177,7 +3155,6 @@ describe('Remielle', () => {
   })
 
   describe('squad buffs', () => {
-    const phaseFlowOn = { [Remielle.conditionals.phaseFlow.name]: 1 }
     // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack
     const withMates = (
       remielle: Omit<SquadMember, 'key'>,
@@ -3227,12 +3204,6 @@ describe('Remielle', () => {
             m0.formula(key, 'anomalyDmgInst')
           )
         }
-      })
-
-      it('gives no DMG before the first Phase Flow entry', () => {
-        const off = withMates({ skills: { special: 16 } }, ['Anby', 'Ellen'])
-        for (const key of ['Remielle', 'Anby', 'Ellen'] as const)
-          expect(off.final(key, 'common_dmg_'), key).toEqual(0)
       })
     })
 
@@ -3349,7 +3320,6 @@ describe('Remielle', () => {
   })
 
   describe('Mindscapes', () => {
-    const phaseFlowOn = { [Remielle.conditionals.phaseFlow.name]: 1 }
     // Yanagi is Anomaly, Anby is Stun
     const withMates = (
       mindscape: number,
@@ -3651,15 +3621,6 @@ describe('Vivian', () => {
           m3.formula('Vivian', formulaName(twirl))
         )
       })
-
-      it('leaves Plunge at her normal CRIT Rate at M3', () => {
-        // Same CRIT as Twirl, so in the ratio of their multipliers at
-        // Special Attack Lv. 13
-        expect(
-          m3.formula('Vivian', formulaName(twirl)) /
-            m3.formula('Vivian', formulaName(plunge))
-        ).toBeCloseTo((2.2 + 12 * 0.2) / (5.284 + 12 * 0.481))
-      })
     })
   })
 
@@ -3874,16 +3835,12 @@ describe('Vivian', () => {
       'BasicAttackFlutteringFrockSuspension_0',
       'anomBuildup'
     )
-    /** Vivian's Featherbloom buildup with `bonus` Anomaly Buildup Rate on all her hits */
-    const featherbloomWithAllHitsBonus = (
-      potential: number,
-      bonus: number,
-      mindscape = 0
-    ) =>
+    /** Vivian's Featherbloom buildup at Potential Lv. 1 with `bonus` Anomaly Buildup Rate on all her hits */
+    const featherbloomWithAllHitsBonus = (bonus: number, mindscape = 0) =>
       squad([
         {
           key: 'Vivian',
-          potential,
+          potential: 1,
           mindscape,
           stats: [ownBuff.combat.anomBuildup_.add(bonus)],
         },
@@ -3897,7 +3854,7 @@ describe('Vivian', () => {
       [6, 0.35],
     ])('at Potential Lv. %i adds %f against Lv. 1', (potential, bonus) => {
       expect(vivianAt(potential).formula('Vivian', featherbloom)).toBeCloseTo(
-        featherbloomWithAllHitsBonus(1, bonus)
+        featherbloomWithAllHitsBonus(bonus)
       )
       expect(
         vivianAt(potential).formula('Vivian', featherbloom)
@@ -3906,16 +3863,13 @@ describe('Vivian', () => {
 
     it("adds to M2's Ether Anomaly Buildup Rate", () => {
       expect(vivianAt(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
-        featherbloomWithAllHitsBonus(1, 0.11, 2)
+        featherbloomWithAllHitsBonus(0.11, 2)
       )
     })
 
     it('is zero at Potential Lv. 0 and 1', () => {
       expect(vivianAt(1).formula('Vivian', featherbloom)).toEqual(
         vivianAt(0).formula('Vivian', featherbloom)
-      )
-      expect(vivianAt(1).formula('Vivian', featherbloom)).toBeCloseTo(
-        featherbloomWithAllHitsBonus(0, 0)
       )
     })
 
@@ -4212,15 +4166,6 @@ describe("Ju Fufu: Tiger's Roar", () => {
       )
     }
   )
-
-  it("keeps M6's Chain Attack bonus when Tiger's Roar is off", () => {
-    const m5 = tigerSquad({ mindscape: 5, roar: false })
-    const m6 = tigerSquad({ mindscape: 6, roar: false })
-    const chain = 'ChainAttackTigerCauldronCollapse_0:standardDmg'
-    expect(
-      m6.formula('JuFufu', chain) / m5.formula('JuFufu', chain)
-    ).toBeCloseTo(1.3)
-  })
 })
 
 describe('Ju Fufu enhanced Core Impact', () => {

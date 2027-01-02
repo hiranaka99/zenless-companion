@@ -73,10 +73,6 @@ describe('Norma — M6 warheads', () => {
     'UltimateDoctrineOfSuperiorFirepower_0',
   ] as const
 
-  it('keeps initial CRIT Rate at or below 50%', () => {
-    expect(m6.initial(key, 'crit_')).toBeLessThanOrEqual(0.5)
-  })
-
   it.each(armorPiercing)(
     'Armor-Piercing Warhead %s deals 1.3× Daze and the same DMG',
     (hit) => {

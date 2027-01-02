@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Seth.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Seth']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackLightningStrike:
-      data_gen.skillParams['basic']['BasicAttackLightningStrike'],
-    BasicAttackLightningStrikeElectrified:
-      data_gen.skillParams['basic']['BasicAttackLightningStrikeElectrified'],
-  },
-  dodge: {
-    DodgeEvasionManeuver: data_gen.skillParams['dodge']['DodgeEvasionManeuver'],
-    DashAttackThunderAssault:
-      data_gen.skillParams['dodge']['DashAttackThunderAssault'],
-    DodgeCounterRetreatToAdvance:
-      data_gen.skillParams['dodge']['DodgeCounterRetreatToAdvance'],
-  },
-  special: {
-    SpecialAttackThunderShieldRush:
-      data_gen.skillParams['special']['SpecialAttackThunderShieldRush'],
-    EXSpecialAttackThunderShieldRushHighVoltage:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackThunderShieldRushHighVoltage'
-      ],
-  },
-  chain: {
-    ChainAttackFinalJudgment:
-      data_gen.skillParams['chain']['ChainAttackFinalJudgment'],
-    UltimateJusticePrevails:
-      data_gen.skillParams['chain']['UltimateJusticePrevails'],
-  },
-  assist: {
-    QuickAssistArmedSupport:
-      data_gen.skillParams['assist']['QuickAssistArmedSupport'],
-    DefensiveAssistThundershield:
-      data_gen.skillParams['assist']['DefensiveAssistThundershield'],
-    AssistFollowUpPublicSecurityRuling:
-      data_gen.skillParams['assist']['AssistFollowUpPublicSecurityRuling'],
-    CounterAssistThunderclapSuppressor:
-      data_gen.skillParams['assist']['CounterAssistThunderclapSuppressor'],
-  },
+  ...data_gen.skillParams,
   core: {
     shield: data_gen.coreParams[0],
     max_shield: data_gen.coreParams[1][0],

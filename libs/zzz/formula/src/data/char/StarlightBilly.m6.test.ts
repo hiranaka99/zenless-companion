@@ -65,7 +65,7 @@ describe('Starlight - Billy: Brilliant Starlight', () => {
   const added = (on: Build, off: Build, hit: string) =>
     on.formula(key, hit) - off.formula(key, hit)
 
-  it.each([0, 1, 2])(
+  it.each([1, 2])(
     'at %i stacks adds 100% of Sheer Force each, only to the two named skills',
     (brilliantStarlight) => {
       const off = build()

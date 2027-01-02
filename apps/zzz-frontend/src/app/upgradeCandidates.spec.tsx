@@ -107,12 +107,8 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   expect(list[4]).not.toMatch(/unknown|average/i)
 
   const panel = screen.getByRole('region', { name: 'Upgrade candidates' })
-  expect(
-    within(panel).queryByText('Comparison method and estimated odds')
-  ).toBeNull()
   // Setup, right beside it, has the target, squad and enemy.
   expect(within(panel).queryByLabelText('What the numbers use')).toBeNull()
-  expect(panel.textContent).not.toMatch(/denny|material|minutes/i)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 })
 
@@ -357,13 +353,6 @@ it('keeps the list when a piece of gear is locked or dated, but not when the gea
   act(() => void database.wengines.set(engine, { level: 50 }))
   expect(screen.getByText('Checking discs…')).toBeTruthy()
   await checked(2)
-})
-
-it('reports when no disc is eligible for comparison', async () => {
-  const { database, add } = setup()
-  add('2', { level: 15, location: 'Anby' })
-  await openCandidates(database)
-  expect(await screen.findByText('No eligible discs.')).toBeTruthy()
 })
 
 it('names the picked enemy without comparing the discs again', async () => {

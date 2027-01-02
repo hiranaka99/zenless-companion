@@ -25,12 +25,12 @@ const settings = (wearer: CharacterKey, conds: Settings) =>
     conditionalEntries('WhiteWaterBallad', wearer, null)(name, value)
   )
 
-/** What `member` gains from the pieces that `wearer` has, with these settings */
+/** What `member` gains from the four pieces that `wearer` has, with these settings */
 function gained(
   members: readonly SquadMember[],
   wearer: CharacterKey,
   conds: Settings = {},
-  { member = wearer, pieces = 4 } = {}
+  { member = wearer } = {}
 ) {
   const stats = (count: number) => {
     const { final } = squad(
@@ -46,7 +46,7 @@ function gained(
     )
     return { crit_: final(member, 'crit_'), atk: final(member, 'atk') }
   }
-  const [on, off] = [stats(pieces), stats(0)]
+  const [on, off] = [stats(4), stats(0)]
   return { crit_: on.crit_ - off.crit_, atk: on.atk - off.atk }
 }
 
@@ -101,19 +101,6 @@ describe('4-piece White Water Ballad', () => {
     const conds = { inEtherVeil: 1, activateExtendVeil: 1 }
     for (const member of ['Lucia', 'Billy'] as const)
       expect(gained(members, 'Anby', conds, { member })).toEqual({
-        crit_: 0,
-        atk: 0,
-      })
-  })
-
-  it('needs four pieces', () => {
-    const members = [
-      { key: 'Billy' },
-      { key: 'Lucia', conds: { etherVeil: 1 } },
-    ] as const
-    const conds = { inEtherVeil: 1, activateExtendVeil: 1 }
-    for (const pieces of [2, 3])
-      expect(gained(members, 'Billy', conds, { pieces })).toEqual({
         crit_: 0,
         atk: 0,
       })

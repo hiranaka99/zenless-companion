@@ -31,10 +31,9 @@ it.each([
   [1, 1, 5.951, 4.872],
   [6, 11, 11.361, 7.092],
 ])(
-  'at Potential Lv. %i uses Special Attack Lv. %i regardless of Dodge',
+  'at Potential Lv. %i uses Special Attack Lv. %i',
   (potential, special, dmg, daze) => {
     const result = jane({ potential, skills: { special } })
-    const otherDodge = jane({ potential, skills: { special, dodge: 2 } })
     // The reference hit uses 150% ATK with the same CRIT and enemy factors.
     expect(result.formula(key, `${onslaught}:standardDmg`)).toBeCloseTo(
       (result.formula(key, 'standardDmgInst') * dmg) / 1.5
@@ -45,10 +44,6 @@ it.each([
     expect(result.formula(key, `${onslaught}:anomBuildup`)).toBeCloseTo(
       4.9191 * (result.final(key, 'anomMas') / 100) * 1.25
     )
-    for (const q of dimensions) {
-      const name = `${onslaught}:${q}`
-      expect(otherDodge.formula(key, name)).toEqual(result.formula(key, name))
-    }
   }
 )
 

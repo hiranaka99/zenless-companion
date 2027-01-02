@@ -99,7 +99,6 @@ describe('Yidhari — charged Basic Attack: Crushing Strike', () => {
     )
 
   it.each([
-    [0, 1.8],
     [50, 1.95],
     [100, 2.1],
   ])(

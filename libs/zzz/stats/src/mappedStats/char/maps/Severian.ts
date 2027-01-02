@@ -1,44 +1,10 @@
 import * as stats from '../../../../Data/Characters/Severian.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Severian']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackSwiftEdge: data_gen.skillParams['basic']['BasicAttackSwiftEdge'],
-    BasicAttackRagingWhirlwind:
-      data_gen.skillParams['basic']['BasicAttackRagingWhirlwind'],
-    BasicAttackAzureWindsShadowhunt:
-      data_gen.skillParams['basic']['BasicAttackAzureWindsShadowhunt'],
-  },
-  dodge: {
-    DodgeWindshift: data_gen.skillParams['dodge']['DodgeWindshift'],
-    DashAttackSheerAssault:
-      data_gen.skillParams['dodge']['DashAttackSheerAssault'],
-    DodgeCounterFatalEnd: data_gen.skillParams['dodge']['DodgeCounterFatalEnd'],
-    DodgeSpontaneity: data_gen.skillParams['dodge']['DodgeSpontaneity'],
-  },
-  special: {
-    SpecialAttackGaleRend:
-      data_gen.skillParams['special']['SpecialAttackGaleRend'],
-    EXSpecialAttackSwiftwindRupture:
-      data_gen.skillParams['special']['EXSpecialAttackSwiftwindRupture'],
-  },
-  chain: {
-    ChainAttackColdbladeReap:
-      data_gen.skillParams['chain']['ChainAttackColdbladeReap'],
-    UltimateAnnihilatingWindstorm:
-      data_gen.skillParams['chain']['UltimateAnnihilatingWindstorm'],
-  },
-  assist: {
-    QuickAssistFieldOrders:
-      data_gen.skillParams['assist']['QuickAssistFieldOrders'],
-    DefensiveAssistProvocationProhibited:
-      data_gen.skillParams['assist']['DefensiveAssistProvocationProhibited'],
-    AssistFollowUpFightForceWithForce:
-      data_gen.skillParams['assist']['AssistFollowUpFightForceWithForce'],
-    EntrySkillClearOut: data_gen.skillParams['assist']['EntrySkillClearOut'],
-  },
+  ...data_gen.skillParams,
   core: {
     crit_dmg_: data_gen.coreParams[0],
     common_dmg_: data_gen.coreParams[1],

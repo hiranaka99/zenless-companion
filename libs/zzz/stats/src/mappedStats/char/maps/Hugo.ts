@@ -1,40 +1,10 @@
 import * as stats from '../../../../Data/Characters/Hugo.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Hugo']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDarkAbyssQuartet:
-      data_gen.skillParams['basic']['BasicAttackDarkAbyssQuartet'],
-    BasicAttackDarkAbyssConcerto:
-      data_gen.skillParams['basic']['BasicAttackDarkAbyssConcerto'],
-  },
-  dodge: {
-    DodgePhantasm: data_gen.skillParams['dodge']['DodgePhantasm'],
-    DashAttackPhantasmShatter:
-      data_gen.skillParams['dodge']['DashAttackPhantasmShatter'],
-    DodgeCounterPhantasmSlash:
-      data_gen.skillParams['dodge']['DodgeCounterPhantasmSlash'],
-  },
-  special: {
-    SpecialAttackSoulHunterJudgment:
-      data_gen.skillParams['special']['SpecialAttackSoulHunterJudgment'],
-    EXSpecialAttackSoulHunterPunishment:
-      data_gen.skillParams['special']['EXSpecialAttackSoulHunterPunishment'],
-  },
-  chain: {
-    ChainAttackTrickOfFate:
-      data_gen.skillParams['chain']['ChainAttackTrickOfFate'],
-    UltimateBlaspheme: data_gen.skillParams['chain']['UltimateBlaspheme'],
-  },
-  assist: {
-    QuickAssistElegy: data_gen.skillParams['assist']['QuickAssistElegy'],
-    DefensiveAssistTheEndHasNotCome:
-      data_gen.skillParams['assist']['DefensiveAssistTheEndHasNotCome'],
-    AssistFollowUpAceReversal:
-      data_gen.skillParams['assist']['AssistFollowUpAceReversal'],
-  },
+  ...data_gen.skillParams,
   core: {
     dark_abyss_reverb_duration: data_gen.coreParams[0][0],
     crit_: data_gen.coreParams[1][0],

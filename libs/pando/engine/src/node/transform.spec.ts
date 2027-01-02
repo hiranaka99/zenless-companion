@@ -138,7 +138,6 @@ describe.each([false, true])('optimization with no-eval mode %s', (noEval) => {
       expect(runCompile(cmpGE(1, 1, 3, 4))).toEqual(3)
       expect(runCompile(cmpGE(1, 2, 3, 4))).toEqual(4)
       expect(runCompile(cmpGE(2, 1, 3, 4))).toEqual(3)
-      // Check subscript & lookup
       expect(runCompile(subscript(2, [1, 2, 3, 4]))).toEqual(3)
       expect(runCompile(subscript(2, ['a', 'b', 'c', 'd']))).toEqual('c')
       expect(runCompile(lookup('c', { a: 1, b: 2, c: 3, d: 4 }))).toEqual(3)

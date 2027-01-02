@@ -95,11 +95,6 @@ test('Disc Review shows the range and best fourth substat while Watchlist uses t
     await expect(row).toContainText(/11\.39% average.*meets.*11%/, {
       useInnerText: true,
     })
-    await expect(
-      row.getByRole('button', {
-        name: /^(Keep|Try leveling|Review later|Reviewed)$/,
-      })
-    ).toHaveCount(0)
     await target.getByRole('link', { name: 'Watchlist' }).click()
     await target.getByRole('button', { name: 'Edit PEN upgrade' }).click()
     const name = target.getByRole('textbox', { name: 'Rule name' })

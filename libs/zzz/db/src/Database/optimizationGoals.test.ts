@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
 import { initialTeam } from './DataManagers'

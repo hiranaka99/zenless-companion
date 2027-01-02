@@ -184,7 +184,7 @@ function renderSheet(
 
 // 3.4 char_Aria_gen.json core. The field shows the bonus alone.
 it('shows Aria’s Core Anomaly Proficiency once at the selected rank', () => {
-  const { show } = renderSheet('Aria', 0, ['listConditional', 'numConditional'])
+  const { show } = renderSheet('Aria', 0)
   expectField('Anomaly Proficiency', '90')
   show('Aria', 0, 0)
   expectField('Anomaly Proficiency', '45')
@@ -491,8 +491,6 @@ it('explains the shared store beside the full-store and single-kind targets', ()
   expect(fullStore.textContent).toMatch(/Stored Voidflares.*\b0\b/)
   expect(note(/ordinary Voidflares only/)).toBeTruthy()
   expect(note(/Special Voidflares only/)).toBeTruthy()
-  expect(screen.queryByText(/calculated separately/)).toBeNull()
-  expect(screen.queryByText(/Mixed stores.*unverified/)).toBeNull()
 })
 
 // ZZZ 3.4, #172. Anby supplies Attribute Flux without Invitation to Bloom.

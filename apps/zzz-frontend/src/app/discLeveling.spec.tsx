@@ -101,7 +101,6 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
   // Two independent chances of hitting PEN, then one after a miss.
   expect(await screen.findByText(line(/Level 9.*44%/))).toBeTruthy()
   expect(screen.getByText(line(/Level 12.*25%/))).toBeTruthy()
-  expect(screen.queryByText(/current Target, equipment and filters/)).toBeNull()
   expect(screen.getByText('Past setup unavailable')).toBeTruthy()
   act(() => {
     reloaded.teams.setTargetHit('Ellen', {

@@ -1,48 +1,10 @@
 import * as stats from '../../../../Data/Characters/Evelyn.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Evelyn']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackRazorWire: data_gen.skillParams['basic']['BasicAttackRazorWire'],
-    PassiveBind: data_gen.skillParams['basic']['PassiveBind'],
-    BasicAttackGarroteFirstForm:
-      data_gen.skillParams['basic']['BasicAttackGarroteFirstForm'],
-    BasicAttackGarroteSecondForm:
-      data_gen.skillParams['basic']['BasicAttackGarroteSecondForm'],
-  },
-  dodge: {
-    DodgeArcStep: data_gen.skillParams['dodge']['DodgeArcStep'],
-    DashAttackPiercingAmbush:
-      data_gen.skillParams['dodge']['DashAttackPiercingAmbush'],
-    DodgeCounterStranglingReversal:
-      data_gen.skillParams['dodge']['DodgeCounterStranglingReversal'],
-  },
-  special: {
-    SpecialAttackLockedPosition:
-      data_gen.skillParams['special']['SpecialAttackLockedPosition'],
-    SpecialAttackBindingSunderFirstForm:
-      data_gen.skillParams['special']['SpecialAttackBindingSunderFirstForm'],
-    EXSpecialAttackBindingSunderFinalForm:
-      data_gen.skillParams['special']['EXSpecialAttackBindingSunderFinalForm'],
-  },
-  chain: {
-    ChainAttackLunaluxSnare:
-      data_gen.skillParams['chain']['ChainAttackLunaluxSnare'],
-    UltimateLunaluxGarroteTimbre:
-      data_gen.skillParams['chain']['UltimateLunaluxGarroteTimbre'],
-    UltimateLunaluxGarroteShadow:
-      data_gen.skillParams['chain']['UltimateLunaluxGarroteShadow'],
-  },
-  assist: {
-    QuickAssistFierceBlade:
-      data_gen.skillParams['assist']['QuickAssistFierceBlade'],
-    DefensiveAssistSilentProtection:
-      data_gen.skillParams['assist']['DefensiveAssistSilentProtection'],
-    AssistFollowUpCourseDisruption:
-      data_gen.skillParams['assist']['AssistFollowUpCourseDisruption'],
-  },
+  ...data_gen.skillParams,
   core: {
     crit_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],

@@ -1,46 +1,10 @@
 import * as stats from '../../../../Data/Characters/Caesar.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Caesar']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackRampagingSlash:
-      data_gen.skillParams['basic']['BasicAttackRampagingSlash'],
-    BasicAttackDeadEnd: data_gen.skillParams['basic']['BasicAttackDeadEnd'],
-  },
-  dodge: {
-    DodgeAdrift: data_gen.skillParams['dodge']['DodgeAdrift'],
-    DashAttackHogRush: data_gen.skillParams['dodge']['DashAttackHogRush'],
-    DodgeCounterEyeForAnEye:
-      data_gen.skillParams['dodge']['DodgeCounterEyeForAnEye'],
-  },
-  special: {
-    SpecialAttackShockwaveShieldBash:
-      data_gen.skillParams['special']['SpecialAttackShockwaveShieldBash'],
-    SpecialAttackRoaringThrust:
-      data_gen.skillParams['special']['SpecialAttackRoaringThrust'],
-    EXSpecialAttackParryCounter:
-      data_gen.skillParams['special']['EXSpecialAttackParryCounter'],
-    EXSpecialAttackOverpoweredShieldBash:
-      data_gen.skillParams['special']['EXSpecialAttackOverpoweredShieldBash'],
-    StanceSwitch: data_gen.skillParams['special']['StanceSwitch'],
-  },
-  chain: {
-    ChainAttackRoadRageSlam:
-      data_gen.skillParams['chain']['ChainAttackRoadRageSlam'],
-    UltimateSavageSmash: data_gen.skillParams['chain']['UltimateSavageSmash'],
-  },
-  assist: {
-    QuickAssistLaneChange:
-      data_gen.skillParams['assist']['QuickAssistLaneChange'],
-    DefensiveAssistAegisShield:
-      data_gen.skillParams['assist']['DefensiveAssistAegisShield'],
-    AssistFollowUpAidingBlade:
-      data_gen.skillParams['assist']['AssistFollowUpAidingBlade'],
-    CounterAssistBastionSuppression:
-      data_gen.skillParams['assist']['CounterAssistBastionSuppression'],
-  },
+  ...data_gen.skillParams,
   core: {
     shield_: data_gen.coreParams[0],
     shield: data_gen.coreParams[1],

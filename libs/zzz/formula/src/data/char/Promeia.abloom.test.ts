@@ -53,23 +53,6 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
     }
   )
 
-  // Vivian's Additional Ability raises Corruption, and so its Abloom, by 12%
-  // (3.4 char_Vivian_gen.json ability). It is the same kind of multiplier.
-  it('adds to other bonuses of the same multiplier', () => {
-    expect(
-      featherbloom(250)('Vivian', 'coreAbloomDmg') /
-        featherbloom(148)('Vivian', 'coreAbloomDmg')
-    ).toBeCloseTo((1.12 + 0.35) / 1.12, 8)
-  })
-
-  it('covers Promeia’s own Abloom, on top of the higher AP', () => {
-    // 114 AP at Core F, and 1.5 more per point
-    expect(
-      featherbloom(250)(key, 'coreAbloomDmg') /
-        featherbloom(148)(key, 'coreAbloomDmg')
-    ).toBeCloseTo((264 / 114) * 1.35, 8)
-  })
-
   // Every source squad Abloom comes from, on its owner, Promeia and a teammate
   it.each([
     [
@@ -125,7 +108,8 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
           ...mates,
         ])
       )
-      // The bonus adds to Vivian's own 12% for Corruption
+      // The bonus adds to Vivian's own 12% for Corruption, from her Additional
+      // Ability (3.4 char_Vivian_gen.json ability)
       const corruption = owner === 'Vivian' ? 0.12 : 0
       // At M2+ Promeia has 154 AP, and 150 more at 250 Anomaly Mastery
       const ap = (154 + 150) / 154

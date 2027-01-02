@@ -35,7 +35,6 @@ it('projects the support’s planned levels in the teammate’s saved stat and u
   const app = await testApp()
   function squad() {
     const db = setup()
-    // Same support setup as agentCalculator.test.tsx, another squad member’s setup.
     db.chars.getOrCreate('Ellen')
     db.chars.getOrCreate('Soukaku')
     db.chars.set('Soukaku', untrained)

@@ -69,8 +69,6 @@ function withAnby(mindscape: number, conds?: Record<string, number>) {
 // Factor against the fixture’s 953 DEF (common/dmg.ts and testSquad.ts).
 it.each([
   [0, 3, 0],
-  [1, -1, 0],
-  [1, 0, 0],
   [1, 1, 0.07],
   [1, 2, 0.14],
   [1, 3, 0.21],

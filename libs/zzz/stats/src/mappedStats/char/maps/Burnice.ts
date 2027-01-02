@@ -1,54 +1,11 @@
 import * as stats from '../../../../Data/Characters/Burnice.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 import team from '../team/Burnice'
 
-export const data_gen = stats as unknown as AllStats['char']['Burnice']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackDirectFlameBlend:
-      data_gen.skillParams['basic']['BasicAttackDirectFlameBlend'],
-    BasicAttackMixedFlameBlend:
-      data_gen.skillParams['basic']['BasicAttackMixedFlameBlend'],
-  },
-  dodge: {
-    DodgeFieryPhantomDash:
-      data_gen.skillParams['dodge']['DodgeFieryPhantomDash'],
-    DashAttackDangerousFermentation:
-      data_gen.skillParams['dodge']['DashAttackDangerousFermentation'],
-    DodgeCounterFlutteringSteps:
-      data_gen.skillParams['dodge']['DodgeCounterFlutteringSteps'],
-  },
-  special: {
-    SpecialAttackIntenseHeatAgingMethod:
-      data_gen.skillParams['special']['SpecialAttackIntenseHeatAgingMethod'],
-    EXSpecialAttackIntenseHeatStirringMethod:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackIntenseHeatStirringMethod'
-      ],
-    EXSpecialAttackIntenseHeatStirringMethodDoubleShot:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackIntenseHeatStirringMethodDoubleShot'
-      ],
-    EXSpecialAttackIntenseHeatTossingMethod:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackIntenseHeatTossingMethod'
-      ],
-  },
-  chain: {
-    ChainAttackFuelFedFlame:
-      data_gen.skillParams['chain']['ChainAttackFuelFedFlame'],
-    UltimateGloriousInferno:
-      data_gen.skillParams['chain']['UltimateGloriousInferno'],
-  },
-  assist: {
-    QuickAssistEnergizingSpecialtyDrink:
-      data_gen.skillParams['assist']['QuickAssistEnergizingSpecialtyDrink'],
-    DefensiveAssistSmokyCauldron:
-      data_gen.skillParams['assist']['DefensiveAssistSmokyCauldron'],
-    AssistFollowUpScorchingDew:
-      data_gen.skillParams['assist']['AssistFollowUpScorchingDew'],
-  },
+  ...data_gen.skillParams,
   core: {
     heat: data_gen.coreParams[0][0],
     heat_gain: data_gen.coreParams[1][0],

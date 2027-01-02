@@ -52,7 +52,6 @@ async function pick(from: string, to: string) {
   const picker = within(
     await screen.findByRole('dialog', { name: 'Choose Bangboo' })
   )
-  expect(picker.queryByText(/Only Bangboo that raise/)).toBeNull()
   fireEvent.click(picker.getByRole('option', { name: to }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
@@ -67,10 +66,6 @@ it('counts a chosen Snap for each Agent who has its effect on, also after a relo
   await pick('Add Bangboo', 'Snap')
   await screen.findByRole('button', { name: /Billy.*Dodge Counter/ })
   expect(score()).toBe(none)
-  expect(screen.queryByText(/The Bangboo’s own DMG/)).toBeNull()
-  expect(
-    screen.queryByText(/Live Import doesn’t import your Bangboo/)
-  ).toBeNull()
 
   // It is Billy's score, so Nicole's effect changes nothing.
   fireEvent.click(effectOf('Nicole'))

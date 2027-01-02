@@ -1,42 +1,10 @@
 import * as stats from '../../../../Data/Characters/Lucia.json'
-import type { AllStats } from '../../../allStats'
+import type { CharData } from '../charData'
 
-export const data_gen = stats as unknown as AllStats['char']['Lucia']
+export const data_gen = stats as CharData<typeof stats>
 
 const dm = {
-  basic: {
-    BasicAttackOrbitalCombo:
-      data_gen.skillParams['basic']['BasicAttackOrbitalCombo'],
-  },
-  dodge: {
-    DodgeFadingSilhouette:
-      data_gen.skillParams['dodge']['DodgeFadingSilhouette'],
-    DashAttackRefraction: data_gen.skillParams['dodge']['DashAttackRefraction'],
-    DodgeCounterStardustEcho:
-      data_gen.skillParams['dodge']['DodgeCounterStardustEcho'],
-  },
-  special: {
-    SpecialAttackSymphonyOfTheReaperStorm:
-      data_gen.skillParams['special']['SpecialAttackSymphonyOfTheReaperStorm'],
-    EXSpecialAttackSymphonyOfTheReaperDaybreak:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackSymphonyOfTheReaperDaybreak'
-      ],
-  },
-  chain: {
-    ChainAttackStageOfBrilliance:
-      data_gen.skillParams['chain']['ChainAttackStageOfBrilliance'],
-    UltimateChargeGreatArmor:
-      data_gen.skillParams['chain']['UltimateChargeGreatArmor'],
-  },
-  assist: {
-    QuickAssistCrushingMist:
-      data_gen.skillParams['assist']['QuickAssistCrushingMist'],
-    DefensiveAssistVoiceOfIllusoryDreams:
-      data_gen.skillParams['assist']['DefensiveAssistVoiceOfIllusoryDreams'],
-    AssistFollowUpHarmonyOfPaintedDreams:
-      data_gen.skillParams['assist']['AssistFollowUpHarmonyOfPaintedDreams'],
-  },
+  ...data_gen.skillParams,
   core: {
     dreamPoints: data_gen.coreParams[0][0],
     dreamPointsThreshold: data_gen.coreParams[1][0],

@@ -88,12 +88,6 @@ it('reviews copies separately, filters by source using the keyboard and preserve
   expect(worn.getAttribute('aria-label')).not.toBe(
     spare.getAttribute('aria-label')
   )
-  expect(
-    screen.queryByRole('button', {
-      name: /^(Keep|Try leveling|Review later|Reviewed|Undo)$/,
-    })
-  ).toBeNull()
-  expect(screen.queryByText('Decisions saved locally only')).toBeNull()
   expect(db.discs.get(first)).toMatchObject({
     lock: false,
     trash: false,

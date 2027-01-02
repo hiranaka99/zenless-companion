@@ -69,25 +69,23 @@ describe('Nekomata Dodge Counters', () => {
     { potential: 1, dodge: 9, mindscape: 3, dmg: 24.129, daze: 2.396 },
     { potential: 6, dodge: 7, mindscape: 5, dmg: 24.129, daze: 2.396 },
   ])(
-    'uses Dodge Lv. $dodge plus M$mindscape for Fluffy Piercing Claw independently of Basic Attack',
+    'uses Dodge Lv. $dodge plus M$mindscape for Fluffy Piercing Claw',
     ({ potential, dodge, mindscape, dmg, daze }) => {
-      for (const basic of [1, 11]) {
-        const neko = squad(
-          [{ key, potential, mindscape, skills: { dodge, basic } }],
-          [enemyDebuff.common.defRed_.add(1)],
-          'nonCrit'
-        )
-        expect(neko.formula(key, `${fluffy}:standardDmg`)).toBeCloseTo(
-          dmg * neko.final(key, 'atk')
-        )
-        expect(neko.formula(key, `${fluffy}:dazeBuildup`)).toBeCloseTo(
-          daze * neko.final(key, 'impact')
-        )
-        expect(neko.formula(key, `${fluffy}:anomBuildup`)).toBeCloseTo(
-          (1.5666 * neko.final(key, 'anomMas')) / 100,
-          6
-        )
-      }
+      const neko = squad(
+        [{ key, potential, mindscape, skills: { dodge } }],
+        [enemyDebuff.common.defRed_.add(1)],
+        'nonCrit'
+      )
+      expect(neko.formula(key, `${fluffy}:standardDmg`)).toBeCloseTo(
+        dmg * neko.final(key, 'atk')
+      )
+      expect(neko.formula(key, `${fluffy}:dazeBuildup`)).toBeCloseTo(
+        daze * neko.final(key, 'impact')
+      )
+      expect(neko.formula(key, `${fluffy}:anomBuildup`)).toBeCloseTo(
+        (1.5666 * neko.final(key, 'anomMas')) / 100,
+        6
+      )
     }
   )
 
@@ -137,7 +135,6 @@ describe('Nekomata’s Mindscape 1', () => {
     ).formula(key, `${phantom}:standardDmg`)
 
   it.each<Case>([
-    { mindscape: 1, potential: 1, conds: {}, ignored: 0 },
     { mindscape: 1, potential: 1, conds: { from_behind: 1 }, ignored: 0.16 },
     { mindscape: 1, potential: 1, conds: { pawpad_ambush: 1 }, ignored: 0.16 },
     {

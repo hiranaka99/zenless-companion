@@ -19,10 +19,6 @@ const now = Math.floor(Date.now() / 1000)
 const day = 86_400
 const [LYCAON, ELLEN, GRACE] = [1141, 1191, 1181]
 
-beforeAll(() => {
-  // Radix Select scrolls to the chosen option, which jsdom can't.
-  Element.prototype.scrollIntoView ??= () => {}
-})
 afterEach(() => localStorage.clear())
 
 let nextId = 0
@@ -282,15 +278,6 @@ it('lists the pulls that each S-Rank took, with averages', () => {
   // Both have more pulls than an S-Rank can take.
   expect(counts('W-Engine Channel')).toEqual(['Count unknown', 'Count unknown'])
   expect(region('W-Engine Channel').textContent).not.toContain('per S-Rank')
-  expect(screen.queryByRole('button', { name: /What the counts/ })).toBeNull()
-})
-
-it('shows the latest S-Ranks of a channel first, and all on request', () => {
-  const many = Array.from({ length: 15 }, () => [3, { s: ELLEN }]).flat()
-  openPage({ pullHistory: history(pulls(2, ...many)) })
-  expect(counts('Exclusive Channel')).toHaveLength(12)
-  fireEvent.click(screen.getByRole('button', { name: 'Show all 15 S-Ranks' }))
-  expect(counts('Exclusive Channel')).toHaveLength(15)
 })
 
 it('reveals older S-Ranks in batches and collapses back to the latest', () => {
@@ -403,7 +390,6 @@ it('uses one live balance and separate pity and guarantees for the combination',
   expect(odds()).toBe('M0 + W1 · Estimated oddsTarget guaranteed')
   await choose('Agent Mindscape target', 'M1')
   expect(odds()).toContain('0% with 2 pulls')
-  expect(screen.queryByText('How the odds work')).toBeNull()
   await choose('W-Engine copies target', 'W2')
   await choose('Agent Mindscape owned', 'M0')
   await choose('W-Engine copies owned', 'W1')

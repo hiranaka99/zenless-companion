@@ -105,7 +105,6 @@ it('keeps catalog focus and descriptions while delaying and dismissing game tool
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   })
   const tick = () =>
     act(() => {
@@ -160,9 +159,6 @@ it('keeps catalog focus and descriptions while delaying and dismissing game tool
 
 it('shows updated mindscapes before opening the editor', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   render(
     page(
       db,
@@ -455,9 +451,6 @@ it('retains the W-Engine swap search across closes and still permits unequipping
 
 /** Opens the editor of Anby, who has gear that Billy's can replace. */
 async function openAgentEditor() {
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (const [id, setKey, location] of [
     ['own', 'SwingJazz', 'Anby'],

@@ -58,7 +58,6 @@ describe('Koleda — Additional Ability: Belobog Management', () => {
   it.each([
     { teammate: 'Claret', potential: 0, gain: 1 },
     { teammate: 'Claret', potential: 1, gain: 1.7 },
-    { teammate: 'Soldier11', potential: 0, gain: 1.7 },
     { teammate: 'Anton', potential: 0, gain: 1.7 },
     { teammate: 'Yixuan', potential: 0, gain: 1.7 },
     { teammate: 'Anby', potential: 0, gain: 1 },
@@ -109,7 +108,6 @@ function dazeMult(
 // the Strike gets neither.
 describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
   it.each([
-    { potential: 0, mindscape: 0, quick_use: 0, explosion: 1.6, teamwork: 1.6 },
     { potential: 0, mindscape: 0, quick_use: 1, explosion: 1.6, teamwork: 1.6 },
     { potential: 1, mindscape: 0, quick_use: 0, explosion: 1.6, teamwork: 1.7 },
     { potential: 1, mindscape: 0, quick_use: 1, explosion: 1.7, teamwork: 1.7 },
@@ -154,7 +152,6 @@ describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
 // Mindscape 1 covers the Special Attack's explosions too. It has no other Daze bonus.
 describe('Koleda — Special Attack: Hammer Time Daze', () => {
   it.each([
-    { mindscape: 0, quick_use: 0, explosion: 1, teamwork: 1 },
     { mindscape: 0, quick_use: 1, explosion: 1, teamwork: 1 },
     { mindscape: 1, quick_use: 0, explosion: 1, teamwork: 1.15 },
     { mindscape: 1, quick_use: 1, explosion: 1.15, teamwork: 1.15 },

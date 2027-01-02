@@ -345,7 +345,15 @@
     "addHint": "Add discs in Inventory or import them from Settings.",
     "sendHint": "Select discs in Inventory, then choose Send to Disc Review.",
     "openInventory": "Open Inventory",
-    "incomplete": "Incomplete checks"
+    "incomplete": "Incomplete checks",
+    "dismiss": "Dismiss",
+    "dismissCount_one": "Dismiss {{count}} disc",
+    "dismissCount_other": "Dismiss {{count}} discs",
+    "dismissAll": "Dismiss all",
+    "dismissUnmatched": "Dismiss all without a farming match",
+    "dismissed_one": "Dismissed {{count}} disc. It stays in Inventory.",
+    "dismissed_other": "Dismissed {{count}} discs. They stay in Inventory.",
+    "undo": "Undo"
   },
   "selection": {
     "start": "Select discs",

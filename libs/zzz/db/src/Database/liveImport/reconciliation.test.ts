@@ -1805,6 +1805,9 @@ it('keeps verified locks separate from file defaults until copy identity is lost
   ])
   expect(current.liveImport.gameId(id)).toBeUndefined()
   expect(current.discReviews.liveFlags(id)).toBeUndefined()
+  // The reconnect below needs this review to find the copy.
+  current.discReviews.dismiss([id])
+  expect(current.discReviews.get().rows).toHaveLength(1)
   const reconnect = { ...snapshot, runId: 'run-2', discs: [snapshot.discs[1]] }
   expect(current.liveImport.apply(reconnect)).toBe('applied')
   expect(current.discs.keys).toEqual([id])
@@ -1814,6 +1817,8 @@ it('keeps verified locks separate from file defaults until copy identity is lost
     { id, source: 'ambiguous' },
   ])
   expect(current.liveImport.apply(reconnect)).toBe('duplicate')
+  current.discReviews.dismiss([id])
+  expect(current.discReviews.get().rows).toEqual([])
 })
 
 it('reconciles an older ownerless upload in a mirror without inferring the wearer or a drop', async () => {

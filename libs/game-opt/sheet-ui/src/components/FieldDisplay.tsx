@@ -1,4 +1,3 @@
-import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import {
   alignedValue,
   getUnitStr,
@@ -176,8 +175,6 @@ export function FieldsDisplay({
 }: {
   fields: Field[]
   children?: ReactNode
-  /** Has no effect: rows stand on whatever is behind them. */
-  bgt?: CardBackgroundColor
 }) {
   return (
     <FieldDisplayList>
@@ -606,8 +603,6 @@ export function FieldDisplayList({
 }: {
   children?: ReactNode
   ref?: Ref<HTMLUListElement>
-  /** Has no effect: rows stand on whatever is behind them. */
-  bgt?: CardBackgroundColor
 }) {
   const [focus] = useState(() => new RovingFocus())
   return (

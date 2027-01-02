@@ -615,7 +615,6 @@
   "build_other": "Up to {{count}} builds",
   "buildsFound_one": "{{count}} build found",
   "buildsFound_other": "{{count}} builds found",
-  "advancedSettings": "Advanced settings",
   "workers": "Workers",
   "worker_one": "{{count}} worker",
   "worker_other": "{{count}} workers",

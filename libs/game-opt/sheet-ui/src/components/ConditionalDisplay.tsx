@@ -1,4 +1,3 @@
-import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import type {
   IListConditionalData,
   INumConditionalData,
@@ -31,8 +30,6 @@ import { HeaderDisplay } from './HeaderDisplay'
 import { NumberField } from './NumberField'
 
 type ConditionalsProps = {
-  /** Has no effect: conditionals stand on whatever is behind them. */
-  bgt?: CardBackgroundColor
   conditional: Conditional
 }
 

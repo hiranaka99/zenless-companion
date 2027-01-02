@@ -263,14 +263,8 @@
       "@zenless-companion/zzz/svgicons/stat": [
         "./libs/zzz/svgicons/src/components/StatIcon.tsx"
       ],
-      "@zenless-companion/zzz/svgicons/slot": [
-        "./libs/zzz/svgicons/src/components/SlotIcon.tsx"
-      ],
       "@zenless-companion/zzz/svgicons/element": [
         "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
-      ],
-      "@zenless-companion/zzz/ui/potential": [
-        "./libs/zzz/ui/src/PotentialSelect.tsx"
       ],
       "@zenless-companion/zzz/ui/level": ["./libs/zzz/ui/src/LevelSelect.tsx"],
       "@zenless-companion/zzz/ui/highlight": [
@@ -281,9 +275,6 @@
       ],
       "@zenless-companion/zzz/ui/bangboo": [
         "./libs/zzz/ui/src/Bangboo/index.ts"
-      ],
-      "@zenless-companion/zzz/ui/card": [
-        "./libs/zzz/ui/src/Components/ZCard.tsx"
       ],
       "@zenless-companion/zzz/ui/character": [
         "./libs/zzz/ui/src/Character/index.tsx"

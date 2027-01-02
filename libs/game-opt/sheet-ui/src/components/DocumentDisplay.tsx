@@ -1,4 +1,3 @@
-import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
@@ -30,8 +29,6 @@ export function DocumentGroupProvider({
 
 type DocumentProps = {
   document: Document
-  /** Has no effect: documents stand on whatever is behind them. */
-  bgt?: CardBackgroundColor
   /** Shorten a long text until it is opened. */
   collapse?: boolean
   typoVariant?: 'body1' | 'body2'

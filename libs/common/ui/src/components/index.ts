@@ -1,4 +1,3 @@
-export * from './Card'
 export * from './CodeBlock'
 export * from './ColorText'
 export * from './ImgIcon'

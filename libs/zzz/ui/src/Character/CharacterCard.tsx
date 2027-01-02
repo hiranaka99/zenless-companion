@@ -1,13 +1,8 @@
-import {
-  characterCircles,
-  characterSelections,
-} from '@zenless-companion/zzz/assets/characters'
-import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
-  allSkillKeys,
   type CharacterKey,
   maxLevel,
   milestoneMaxLevel,
@@ -25,7 +20,6 @@ import { ShieldIcon } from 'lucide-react'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CoreTooltip, SkillTooltip } from '../GameTooltip'
 import { AgentIcons } from './AgentIcons'
 import { OptimizeLink } from './OptimizeLink'
 
@@ -198,82 +192,3 @@ export const CharacterCard = memo(function CharacterCard({
     </>
   )
 })
-
-/** The Agent in one row, with their level, Mindscape and skills. */
-export const CompactCharacterCard = memo(function CompactCharacterCard({
-  characterKey,
-  onClick,
-}: {
-  characterKey: CharacterKey
-  onClick: () => void
-}) {
-  const { t } = useTranslation(['page_characters', 'charNames_gen'])
-  const character = useCharacter(characterKey)
-  const { level = 0, promotion = 0, mindscape = 0, core = 0 } = character ?? {}
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
-    >
-      <img
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        alt=""
-        src={characterCircles[characterKey]}
-        style={{ width: 64, height: 64 }}
-        className="shrink-0"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-display text-2xl text-heading leading-tight">
-            {t(`charNames_gen:${characterKey}`)}
-          </span>
-          <AgentIcons characterKey={characterKey} />
-        </span>
-        <span className="flex items-center gap-1.5 text-sm">
-          {t('charLevel', { level })}
-          <span className="text-muted-foreground">
-            / {milestoneMaxLevel[promotion]}
-          </span>
-          <span>{t('mindscape', { level: mindscape })}</span>
-        </span>
-        <span className="flex flex-wrap gap-x-2.5 gap-y-1 text-sm">
-          {allSkillKeys.map((skill) => (
-            <SkillTooltip
-              key={skill}
-              characterKey={characterKey}
-              skillKey={skill}
-              level={character?.[skill]}
-            >
-              <SkillLevel skill={skill} level={character?.[skill] ?? 0} />
-            </SkillTooltip>
-          ))}
-          <CoreTooltip characterKey={characterKey} core={core}>
-            <SkillLevel skill="core" level={core} />
-          </CoreTooltip>
-        </span>
-      </span>
-    </button>
-  )
-})
-
-function SkillLevel({
-  skill,
-  level,
-}: {
-  skill: Parameters<typeof commonDefIcon>[0]
-  level: number
-}) {
-  return (
-    <span className="flex items-center gap-1">
-      <img
-        src={commonDefIcon(skill)}
-        alt=""
-        style={{ width: 20, height: 20 }}
-      />
-      {level}
-    </span>
-  )
-}

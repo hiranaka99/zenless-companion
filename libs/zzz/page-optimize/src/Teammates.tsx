@@ -216,7 +216,7 @@ function TeammateBuffsContent({
     <div className="space-y-2">
       <TeammateBuffSources agent={teammateKey} mindscape={mindscape}>
         {kitDocuments.map((document, index) => (
-          <DocumentDisplay key={index} document={document} bgt="light" />
+          <DocumentDisplay key={index} document={document} />
         ))}
       </TeammateBuffSources>
       {hiddenOutsideRoster && (

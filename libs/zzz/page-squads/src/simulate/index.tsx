@@ -54,9 +54,7 @@ export default function PageSimulate() {
             <PageHeading className="text-balance [overflow-wrap:anywhere]">
               {names.squad(squad)}
             </PageHeading>
-            <Badge variant="outline" className="text-sm">
-              {t('experimental')}
-            </Badge>
+            <Badge className="text-sm">{t('experimental')}</Badge>
           </div>
         )}
       </div>

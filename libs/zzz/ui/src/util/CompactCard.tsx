@@ -1,43 +1,5 @@
-import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { PlusIcon } from 'lucide-react'
-import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components/ZCard'
-
-export const COMPACT_CARD_HEIGHT_PX = 165
-
-export function CompactCard({
-  children,
-  onClick,
-}: {
-  children: ReactNode
-  onClick?: () => void
-}) {
-  return (
-    <ZCard>
-      <Suspense
-        fallback={
-          <Skeleton
-            className="w-full rounded-none"
-            style={{ height: COMPACT_CARD_HEIGHT_PX }}
-          />
-        }
-      >
-        {onClick ? (
-          <button
-            type="button"
-            className="block w-full text-left hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2"
-            onClick={onClick}
-          >
-            {children}
-          </button>
-        ) : (
-          <div>{children}</div>
-        )}
-      </Suspense>
-    </ZCard>
-  )
-}
 
 export function EmptyCompactCard({
   placeholder,
@@ -61,7 +23,7 @@ export function EmptyCompactCard({
     </span>
   )
   return (
-    <ZCard className="h-full">
+    <div className="h-full overflow-hidden rounded-lg border bg-card-dark text-card-foreground">
       {onClick ? (
         <button
           type="button"
@@ -75,6 +37,6 @@ export function EmptyCompactCard({
       ) : (
         content
       )}
-    </ZCard>
+    </div>
   )
 }

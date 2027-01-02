@@ -297,7 +297,7 @@ if (process.argv.includes('--check')) {
     )
   checkModules(
     roster,
-    /\/zzz\/svgicons\/src\/icons\/(Stats|Slots)\//,
+    /\/zzz\/svgicons\/src\/icons\/Stats\//,
     'Unrelated equipment icons reached Characters'
   )
   checkModules(

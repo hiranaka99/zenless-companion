@@ -59,7 +59,7 @@ test('Search loads its engine on demand and finds a build', async ({
   await site.open('Optimize')
   expect(modules).toHaveLength(0)
   await site.search()
-  expect(modules).toHaveLength(process.env['ZZZ_WASM'] === '0' ? 0 : 1)
+  expect(modules).toHaveLength(1)
 })
 
 test('A squad is simulated in a worker', async ({ site }) => {

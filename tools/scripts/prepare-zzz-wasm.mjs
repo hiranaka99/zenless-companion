@@ -4,7 +4,6 @@ import { resolve } from 'node:path'
 
 // Standalone Vitest and startup checks don't have Nx task dependencies.
 export default function prepareSearch() {
-  if (process.env.ZZZ_WASM === '0') return
   execFileSync(
     process.execPath,
     [

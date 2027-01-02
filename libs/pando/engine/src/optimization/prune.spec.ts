@@ -15,7 +15,6 @@ import {
   sumfrac,
 } from '../node'
 import { addCustomOperation, type Monotonicity, type Range } from '../util'
-import { prepareGroupedGraph } from './grouped'
 import {
   type Candidate,
   computeCndRanges,
@@ -60,33 +59,6 @@ test('a complete lookup only excludes its fallback for valid table indices', () 
   expect(plan.maxs[index]).toBeNaN()
   plan.evaluate({ c0: 1 })
   expect(plan.maxs[index]).toBe(3)
-})
-
-test('set budget bounds reset between groups and retain intervening terms in score order', () => {
-  const score = sum(
-    cmpGE(r0, 2, 0.1, 0),
-    r4,
-    cmpGE(r0, 4, 0.2, 0),
-    cmpGE(r1, 2, 1, 0),
-    cmpGE(r2, 4, 0.1, 0)
-  )
-  const plan = new RangePlan([score], 'q', undefined, {
-    keys: ['c0', 'c1', 'c2'],
-  })
-  const index = plan.indices.get(score)!
-  const slots = Array.from({ length: 6 }, () => ({
-    c0: { min: 0, max: 1 },
-    c1: { min: 0, max: 1 },
-    c2: { min: 0, max: 1 },
-  }))
-  const offset = { c4: { min: 0, max: 1 } }
-  plan.prepare([...slots, offset], 6)
-  plan.evaluate({ c4: 0.3 })
-  expect(plan.maxs[index]).toBe(1.6)
-  plan.evaluate({ c4: 0 })
-  expect(plan.maxs[index]).toBe(1.3)
-  plan.prepare(slots.slice(0, 1))
-  expect(plan.maxs[index]).toBe(0)
 })
 
 test('min and max preserve a potentially missing lookup arm', () => {
@@ -200,101 +172,6 @@ describe('pruning', () => {
       { id: 3, c0: 10, c1: 1, c2: 6 },
     ],
   ]
-  test('specialized groups share scans for an unchanged index range', () => {
-    let scans = 0
-    const table = [7, 2, 8, 3]
-    Object.defineProperty(table, 2, {
-      get: () => {
-        scans++
-        return 8
-      },
-    })
-    const graph = prepareGroupedGraph(
-      [sum(subscript(r1, table), r2)],
-      candidates,
-      'q',
-      [0],
-      ['c2']
-    )
-    for (const bonus of [4, 6]) {
-      const slots = [
-        {
-          c1: { min: 1, max: 3, integer: true },
-          c2: { min: bonus, max: bonus },
-        },
-      ]
-      expect(graph.forGroup(slots).upperBound(slots)).toBe(8 + bonus)
-    }
-    expect(scans).toBe(1)
-  })
-  test('group specialization drops zero bonuses without regrouping fractional sums', () => {
-    const target = sum(sum(r0, 0.1), cmpGE(r2, 5, 3, 0), 0.2, 0)
-    const graph = prepareGroupedGraph([target], candidates, 'q', [0], ['c2'])
-    const group = graph.forGroup([{ c2: { min: 4, max: 4 } }])
-    expect(group.nodes).toEqual([sum(sum(r0, 0.1), 0.2)])
-    expect(group.upperBound([{ c0: { min: 0, max: 0.3 } }])).toBe(
-      0.6000000000000001
-    )
-  })
-  test('variable set counts fold guaranteed and unreachable bonuses while retaining off-piece choices', () => {
-    const graph = prepareGroupedGraph(
-      [sum(cmpGE(r0, 4, 10, 0), cmpGE(r1, 4, 100, 0), cmpGE(r1, 2, 1, 0))],
-      [
-        [
-          { id: 1, c0: 6 },
-          { id: 2, c1: 6 },
-        ],
-      ],
-      'q',
-      [0],
-      ['c0', 'c1']
-    )
-    const slots = [{ c0: { min: 4, max: 6 }, c1: { min: 0, max: 2 } }]
-    const group = graph.forGroup(slots)
-    expect(group.upperBound(slots)).toBe(11)
-    expect(group.nodes).toEqual([sum(10, cmpGE(r1, 2, 1, 0))])
-  })
-  test('rainbow specialization keeps a fixed contributor from either slot across repeated bounds', () => {
-    const score = sum(cmpGE(r0, 2, 10, 0), cmpGE(r1, 2, 5, 0), r2)
-    const inventory: Candidate[][] = [
-      [{ id: 1, c0: 1, c1: 1 }],
-      [{ id: 2, c0: 1 }, { id: 3, c1: 1 }, { id: 4 }],
-      [{ id: 5, c0: 1 }, { id: 6, c1: 1 }, { id: 7 }],
-      [
-        { id: 8, c2: 1 },
-        { id: 9, c2: 2 },
-      ],
-    ]
-    const graph = prepareGroupedGraph(
-      [score, r2],
-      inventory,
-      'q',
-      [0, 2],
-      ['c0', 'c1']
-    )
-    const fixed = { min: 1, max: 1, integer: true }
-    const both = { c0: fixed, c1: fixed }
-    const either = { c0: { min: 0, max: 1 }, c1: { min: 0, max: 1 } }
-    const cases: [Record<string, Range>, Record<string, Range>, number][] = [
-      [{ c0: fixed }, either, 17],
-      [either, { c1: fixed }, 17],
-      [{ c1: fixed }, {}, 7],
-      [either, { c0: fixed }, 17],
-    ]
-    for (const [left, right, expected] of cases) {
-      const slots: Record<string, Range>[] = [
-        both,
-        left,
-        right,
-        { c2: { min: 1, max: 2 } },
-      ]
-      const group = graph.forGroup(slots, [1, 2])
-      expect(group.upperBound(slots)).toBe(expected)
-      expect(
-        group.upperBound([both, left, right, { c2: fixed }])
-      ).toBeUndefined()
-    }
-  })
   test('a shared surviving slot uses its own ranges after restoring an earlier affine basis', () => {
     const slots = [[{ id: 1, c0: 1 }], [{ id: 3, c1: 5 }]]
     const cache = new WeakMap()
@@ -396,36 +273,6 @@ describe('pruning', () => {
     expect(survivors(prod(r0, sum(1, min(1, r1))))).toEqual([6, 7])
     expect(survivors(min(1, r0))).toEqual([7, 8])
     expect(survivors(r0, 2 ** 55)).toEqual([7, 8])
-  })
-  test('group dominance trades flat for percentage only beyond the rounding margin', () => {
-    const items: Candidate[] = [
-      { id: 0, c0: 9, c1: 0.01 },
-      { id: 1, c1: 0.125 },
-      { id: 2, c0: 12.5 + 2 ** -49 },
-    ]
-    const ranks = new Map(items.map(({ id }, i) => [id, i]))
-    const score = sum(prod(100, sum(1, r1)), r0)
-    const graph = prepareGroupedGraph([score], [items], 'q', [0])
-    // Both later choices round to 112.5. Preserve their input order and
-    // keep the original candidate columns for evaluation.
-    const kept = graph.pruneSlot(items, graph.ranges[0], 1, ranks)
-    expect(kept.map((c) => c.id).sort()).toEqual([1, 2])
-    expect(kept).toContain(items[1])
-    const filtered = prepareGroupedGraph([score, r1], [items], 'q', [0, 0.1])
-    expect(filtered.pruneSlot(items, graph.ranges[0], 1, ranks)).toContain(
-      items[1]
-    )
-  })
-  test('a projected gain lost to intermediate underflow cannot replace the best choice', () => {
-    const items: Candidate[] = [
-      { id: 1, c0: 0.4 },
-      { id: 2, c1: 1e-16 },
-      { id: 3, c0: 1, c1: -1e-15 },
-    ]
-    // The first product rounds to zero before the large factor is applied.
-    const score = sum(prod(r0, Number.MIN_VALUE, 1e308), r1)
-    const graph = prepareGroupedGraph([score], [items], 'q', [0])
-    expect(graph.pruneSlot(items, graph.ranges[0], 1)).toContain(items[1])
   })
   test('a later stat improvement can tie at one peer value while winning at another', () => {
     const items = [

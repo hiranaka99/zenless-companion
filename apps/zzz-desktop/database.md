@@ -27,7 +27,6 @@ Follow the [build prerequisites](README.md#build-and-launch), install Playwright
 
 ```powershell
 yarn desktop:build
-$env:ZZZ_WASM = '1'
 yarn nx run zzz-frontend:build:production
 yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts database.windows.mts
 ```

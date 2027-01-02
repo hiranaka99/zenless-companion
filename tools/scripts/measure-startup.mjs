@@ -10,8 +10,6 @@ process.chdir('apps/zzz-frontend')
 // inspecting or printing any real build-host settings.
 const marker = 'zzz-unrelated-environment-value'
 process.env.ZZZ_BUILD_TEST = marker
-const compareWasm = process.argv.includes('--compare-wasm')
-if (compareWasm) delete process.env.ZZZ_WASM
 prepareSearch()
 const production = () =>
   build({
@@ -500,12 +498,8 @@ if (process.argv.includes('--check')) {
   )
 }
 
-function checkSearchAsset(output, wasm) {
+function checkSearchAsset(output) {
   const assets = output.filter((file) => file.fileName.endsWith('.wasm'))
-  if (!wasm) {
-    assert.equal(assets.length, 0, 'TypeScript build emitted WASM')
-    return
-  }
   assert.equal(assets.length, 1, 'Expected one external Search WASM asset')
   const [{ fileName, source }] = assets
   const binary = readFileSync(
@@ -527,50 +521,8 @@ function checkSearchAsset(output, wasm) {
     'Missing coordinator WASM reference'
   )
 }
-if (compareWasm || process.argv.includes('--check')) {
-  checkSearchAsset(output, process.env.ZZZ_WASM !== '0')
+if (process.argv.includes('--check')) {
+  checkSearchAsset(output)
   for (const name of home)
     assert(!chunks.get(name).code.includes('.wasm'), 'Eager WASM reference')
-}
-
-// A changed worker URL propagates through Vite's content hashes into
-// dynamic imports in the entry. Only these same-length hashes may change.
-if (compareWasm) {
-  process.env.ZZZ_WASM = '0'
-  const { output: typescript } = await production()
-  checkSearchAsset(typescript, false)
-  const graph = jsChunks(typescript)
-  const roots = [...graph.values()].filter(
-    (chunk) =>
-      chunk.isEntry ||
-      normalizePath(chunk.facadeModuleId ?? '').endsWith(
-        '/zzz/page-home/src/index.tsx'
-      )
-  )
-  const landing = staticImports(
-    roots.map((chunk) => chunk.fileName),
-    graph
-  )
-  const normalize = (code) => code.replace(/-[\w-]{8}\.js\b/g, '-[hash].js')
-  const expected = new Set(
-    [...home].map((name) => normalize(chunks.get(name).code))
-  )
-  let bytes = 0
-  let gzip = 0
-  for (const name of landing) {
-    const chunk = graph.get(name)
-    bytes += Buffer.byteLength(chunk.code)
-    gzip += gzipSync(chunk.code, { level: 6 }).length
-    assert(!chunk.code.includes('.wasm'), 'Eager WASM reference')
-    assert(
-      expected.delete(normalize(chunk.code)),
-      `Changed startup chunk: ${name}`
-    )
-  }
-  assert.equal(expected.size, 0, 'Missing startup chunks')
-  console.log('Identical startup including Home apart from asset hashes', {
-    chunks: landing.size,
-    bytes,
-    gzip,
-  })
 }

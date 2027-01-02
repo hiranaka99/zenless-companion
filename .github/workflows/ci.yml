@@ -50,8 +50,6 @@ jobs:
       - name: Build Search WASM
         if: steps.search-wasm.outputs.cache-hit != 'true'
         run: yarn nx run zzz-solver:build-wasm
-        env:
-          ZZZ_WASM: '1'
       - name: Get Rust version
         if: steps.version.outputs.tag == ''
         id: rust
@@ -178,17 +176,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-workspace
-      - uses: actions/cache/restore@v5
-        with: *game-images
       - name: Reproduce the pinned release WASM in a clean target directory
         run: node tools/scripts/check-zzz-wasm.mjs
       - name: Check native Search oracles
         working-directory: libs/zzz/solver/wasm
         run: cargo test --locked
-      - name: Check the TypeScript engine against brute force
-        run: ZZZ_WASM=1 yarn vitest run --config libs/zzz/solver/vitest.config.mts
-      - name: Verify the lazy production asset and unchanged landing page
-        run: node tools/scripts/measure-startup.mjs --check --compare-wasm
 
   game-sync:
     runs-on: windows-latest

@@ -22,7 +22,6 @@
       "inputs": [
         "default",
         "^production",
-        { "env": "ZZZ_WASM" },
         { "dependentTasksOutputFiles": "**/*.wasm" }
       ],
       "cache": true

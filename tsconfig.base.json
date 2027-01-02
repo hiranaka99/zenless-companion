@@ -216,12 +216,6 @@
       "@zenless-companion/zzz/solver/disc-advice": [
         "./libs/zzz/solver/src/discAdvice.ts"
       ],
-      "@zenless-companion/zzz/solver/backend": [
-        "./libs/zzz/solver/src/wasm/backend.mts"
-      ],
-      "@zenless-companion/zzz/solver/wasm": [
-        "./libs/zzz/solver/src/wasm/backend.mts"
-      ],
       "@zenless-companion/zzz/stats": ["./libs/zzz/stats/src/allStats.ts"],
       "@zenless-companion/zzz/stats/shared": [
         "./libs/zzz/stats/src/sharedParams_gen.json"

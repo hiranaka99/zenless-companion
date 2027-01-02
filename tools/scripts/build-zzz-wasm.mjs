@@ -15,5 +15,4 @@ export function buildSearch(dir) {
   return output(dir)
 }
 
-if (import.meta.main && process.env.ZZZ_WASM !== '0')
-  buildSearch(join(crate, 'target'))
+if (import.meta.main) buildSearch(join(crate, 'target'))

@@ -46,7 +46,7 @@ To keep your inventory up to date while you play, enable **Live Import** in [Set
 
 ## Run locally
 
-Use [Node.js 26](.nvmrc), [Yarn](https://yarnpkg.com/getting-started/install), and [rustup](https://rustup.rs/). The first run builds the [Rust WebAssembly search engine](libs/zzz/solver/README.md#rust-wasm-search). To use the TypeScript search engine without Rust, set `ZZZ_WASM=0` before starting the server.
+Use [Node.js 26](.nvmrc), [Yarn](https://yarnpkg.com/getting-started/install), and [rustup](https://rustup.rs/). The first run builds the [Rust WebAssembly search engine](libs/zzz/solver/README.md#rust-wasm-search).
 
 ```sh
 git clone https://github.com/hiranaka99/zenless-companion.git

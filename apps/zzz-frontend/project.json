@@ -17,7 +17,6 @@
         "production",
         "^production",
         "{workspaceRoot}/yarn.lock",
-        "{workspaceRoot}/tools/zzzSearch.mts",
         "{workspaceRoot}/libs/zzz/dm-localization/assets/locales/en/*_gen.json",
         {
           "fileset": "{projectRoot}/.env*",
@@ -26,9 +25,6 @@
         {
           "dependentTasksOutputFiles": "**/*.wasm",
           "transitive": true
-        },
-        {
-          "env": "ZZZ_WASM"
         },
         {
           "env": "NODE_ENV"

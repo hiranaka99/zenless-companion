@@ -1,7 +1,6 @@
 import { toPercent } from '@zenless-companion/common/util'
 import type { Progress } from '@zenless-companion/game-opt/solver'
 import { type StatFilter, StatFilterTagToTag } from '@zenless-companion/zzz/db'
-import { stopWhileLoading } from '@zenless-companion/zzz/solver/backend'
 import {
   createOptimizeRequest,
   loadSearchSheets,
@@ -64,7 +63,6 @@ export type BuildSolver = {
 
 export function createBuildSolver(options?: SolverOptions): BuildSolver {
   const runner = new OptimizeRunner(options)
-  const canStopLoading = !!options?.experimentalBackend || stopWhileLoading
   let current: AbortController | undefined
   let stopped = false
   let stopLoading: (() => void) | undefined
@@ -108,19 +106,15 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     },
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
-        const sheets = loadSearchSheets(args)
-        // The default coordinator still dispatches after loading sheets.
-        const loaded = canStopLoading
-          ? await Promise.race([
-              sheets,
-              new Promise<undefined>((resolve) => {
-                stopLoading = () => resolve(undefined)
-              }),
-            ])
-          : await sheets
+        const loaded = await Promise.race([
+          loadSearchSheets(args),
+          new Promise<undefined>((resolve) => {
+            stopLoading = () => resolve(undefined)
+          }),
+        ])
         signal.throwIfAborted()
         stopLoading = undefined
-        if (!loaded || (canStopLoading && stopped)) return []
+        if (!loaded || stopped) return []
         const { target, statFilters, ...rest } = loaded
         const request = {
           ...rest,

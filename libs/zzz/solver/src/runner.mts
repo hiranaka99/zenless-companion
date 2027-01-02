@@ -3,9 +3,9 @@ import {
   workerErrorReason,
 } from '@zenless-companion/common/util'
 import type { BuildResult, Progress } from '@zenless-companion/game-opt/solver'
-import createCoordinator from '@zenless-companion/zzz/solver/backend'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
+import createCoordinator from './wasm/backend.mjs'
 
 export type SolverOptions = {
   /** Create a fresh coordinator that speaks the OptimizeRequest/StopRequest protocol. */
@@ -13,7 +13,7 @@ export type SolverOptions = {
 }
 
 // Keep one coordinator per Optimize workspace. Its child workers are pooled
-// by Solver. Terminating it also stops its children, even during synchronous
+// there. Terminating it also stops its children, even during synchronous
 // preparation when it couldn't handle a cancellation message.
 export class OptimizeRunner {
   private worker?: Worker

@@ -4,7 +4,7 @@ Run the [whole-search benchmark](../libs/zzz/solver/README.md#benchmarking-whole
 
 ## Production browser runs
 
-Install rustup for the default Rust search. These PowerShell commands bundle the profiler into the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
+Install rustup for the Rust search. These PowerShell commands bundle the profiler into the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
 
 ```powershell
 node node_modules/playwright-core/cli.js install chrome
@@ -42,43 +42,30 @@ The [built-site tests](../apps/zzz-frontend/README.md#testing-the-built-site) ch
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
 
-## Comparing the Search engines
+## Comparing two builds of Search
 
-Build the default Rust site and bundle the profiler as above. Use the same
-release fixture for the TypeScript comparison build. Run these PowerShell
-commands from the repository root.
+Build the site on both revisions and keep the output of the first one in
+another folder. Bundle the profiler as above and pass both folders.
 
 ```powershell
-node tools/scripts/check-zzz-wasm.mjs
-node tools/scripts/measure-startup.mjs --check --compare-wasm
-$env:ZZZ_WASM='0'
-Push-Location apps/zzz-frontend
-node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/apps/zzz-ts --emptyOutDir
-Pop-Location
-Remove-Item Env:ZZZ_WASM
-node tmp/profile/run.cjs dist/apps/zzz-ts grouped 500 3 8 dist/apps/zzz-frontend
-node tmp/profile/run.cjs dist/apps/zzz-ts rainbow 100 3 8 dist/apps/zzz-frontend
-node tmp/profile/run.cjs dist/apps/zzz-ts partitioned 145 3 8 dist/apps/zzz-frontend
-node tmp/profile/run.cjs dist/apps/zzz-ts five-hits 2000 1 8 dist/apps/zzz-frontend
-node tmp/profile/run.cjs dist/apps/zzz-frontend five-hits 2000 3 8
+node tmp/profile/run.cjs dist/apps/zzz-before grouped 500 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-before rainbow 100 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-before partitioned 145 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-before five-hits 2000 1 8 dist/apps/zzz-frontend
 ```
 
-With two directories, the profiler runs TypeScript first and Rust second
-in fresh contexts. It checks the ranked builds including IDs, scores, order
-and hit values. With one directory it expects Rust unless `ZZZ_WASM=0`.
-The profiler checks for zero WASM requests before Search,
-one per Rust coordinator across repeats, and none on TypeScript. It compares
-Chrome worker target IDs across repeats, including nested workers.
+The profiler runs the folders in that order, in fresh contexts. It checks that
+the ranked builds are the same, including IDs, scores, order and hit values.
+It checks for zero WASM requests before Search and one per coordinator across
+repeats. It compares Chrome worker target IDs across repeats, including nested
+workers.
 `five-hits` uses the Node benchmark's five rows and counts. At 2,000 discs
 and above it also stops a Search after a score arrives, checks for saved
-partial results and an intact Rust pool, then cancels another active Search and
+partial results and an intact pool, then cancels another active Search and
 checks for orphaned workers and stale saves.
 
 Compare `ready` (click through the first progress message, including dispatch,
 worker startup and preparation) and `saved` (click through persistence).
-The startup check compares all static imports through Home after normalizing
-Vite's same-length JS filename hashes. Those hashes can change compressed
-sizes slightly even when the code and raw sizes are identical.
 
 ## Drive Disc scrolling
 

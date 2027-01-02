@@ -14,7 +14,6 @@
         "{projectRoot}/wasm/rust-toolchain.toml",
         "{projectRoot}/wasm/.cargo/config.toml",
         "{workspaceRoot}/tools/scripts/build-zzz-wasm.mjs",
-        { "env": "ZZZ_WASM" },
         { "env": "RUSTFLAGS" },
         { "env": "CARGO_ENCODED_RUSTFLAGS" },
         { "env": "RUSTUP_TOOLCHAIN" }

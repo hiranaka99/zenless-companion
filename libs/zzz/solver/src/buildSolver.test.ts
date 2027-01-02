@@ -49,7 +49,8 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
-import { disc, rustDefault } from './solverTestUtils'
+import { disc } from './solverTestUtils'
+import createCoordinator from './wasm/backend.mjs'
 
 vi.mock('@zenless-companion/zzz/formula', async (original) => {
   const formula =
@@ -160,9 +161,7 @@ test('the configured coordinator starts lazily on the first search', async () =>
   expect(workers).toHaveLength(0)
   await solver.findBuilds(args(), () => {})
   expect(workers).toHaveLength(1)
-  expect(workers[0].url.pathname).toMatch(
-    rustDefault ? /\/wasm\/coordinator\.mts$/ : /\/coordinator\.ts$/
-  )
+  expect(workers[0].url.pathname).toMatch(/\/wasm\/coordinator\.mts$/)
 })
 
 test('builds name their gear and keep the solver order for ties, with progress', async () => {
@@ -198,7 +197,7 @@ test('builds name their gear and keep the solver order for ties, with progress',
   expect(progress!.computed + progress!.skipped).toBe(total)
   expect(progress!.computed).toBeGreaterThan(0)
   // Identical engines share scores. Bounds can also skip entire groups.
-  if (rustDefault) expect(progress!.computed).toBeLessThanOrEqual(total / 2)
+  expect(progress!.computed).toBeLessThanOrEqual(total / 2)
 })
 
 test('the experimental coordinator handles Cancel, a fresh Search and Stop independently of the default', async () => {
@@ -310,17 +309,12 @@ test('stopping asks the worker for its best builds, and only while it searches',
   expect(requests).toHaveLength(2)
 })
 
-test('Stop during sheet loading respects the selected coordinator', async () => {
+test('Stop during sheet loading ends the search before it starts', async () => {
   const { requests } = fakeWorker(3)
   const call = solver.findBuilds(args(), () => {})
   solver.stop()
-  if (rustDefault) {
-    await expect(call).resolves.toEqual([])
-    expect(requests).toHaveLength(0)
-    return
-  }
-  await expect(call).resolves.toMatchObject([{ value: 3 }])
-  expect(requests).toHaveLength(1)
+  await expect(call).resolves.toEqual([])
+  expect(requests).toHaveLength(0)
 })
 
 test('loads the sheets of W-Engines the team calculator does not know', async () => {
@@ -809,10 +803,8 @@ test('scores separated W-Engine copies once and returns tied builds in inventory
       )
       expect(updates.at(-1)).toMatchObject({
         total: inventory.length,
-        ...(rustDefault && {
-          computed: inventory.length / 2,
-          skipped: inventory.length / 2,
-        }),
+        computed: inventory.length / 2,
+        skipped: inventory.length / 2,
         remaining: 0,
       })
     }
@@ -1044,7 +1036,6 @@ test('Rust WASM stops scoring cooperatively, drains partial scores and reuses th
 })
 
 test('Rust WASM rejects a coordinator script startup failure as a load error', async () => {
-  const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
   vi.stubGlobal(
     'Worker',
     class {
@@ -1053,7 +1044,7 @@ test('Rust WASM rejects a coordinator script startup failure as a load error', a
       }
     }
   )
-  solver = createBuildSolver({ experimentalBackend: rustWasm })
+  solver = createBuildSolver()
   await expect(solver.findBuilds(args(), () => {})).rejects.toMatchObject({
     name: 'WorkerLoadError',
     message: 'Coordinator blocked',
@@ -1162,11 +1153,10 @@ test('Rust WASM shares one large 4+2 group and keeps the first inventory ties', 
 })
 
 test('Rust WASM ignores a queued coordinator failure after cancellation', async () => {
-  const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
   vi.stubGlobal('Worker', SolverWorker)
   let worker!: Worker
   solver = createBuildSolver({
-    experimentalBackend: () => (worker = rustWasm()),
+    experimentalBackend: () => (worker = createCoordinator()),
   })
   let fail!: () => void
   const first = solver.findBuilds(longSearch(), () => {

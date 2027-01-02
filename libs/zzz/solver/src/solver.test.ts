@@ -89,13 +89,7 @@ import {
   wengineGroups,
 } from './request'
 import { OptimizeRunner } from './runner.mjs'
-import {
-  disc,
-  type MemberStats,
-  runSearch,
-  rustDefault,
-  wornBy,
-} from './solverTestUtils'
+import { disc, type MemberStats, runSearch, wornBy } from './solverTestUtils'
 
 beforeAll(() => loadFormulaSheets([], [], [], allDiscSetKeys))
 
@@ -1054,9 +1048,8 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       expect(progress).toEqual({
         total: 6,
         remaining: 0,
-        ...(rustDefault
-          ? { computed: 3, skipped: 3 }
-          : { computed: 6, skipped: 0 }),
+        computed: 3,
+        skipped: 3,
         failed: 0,
         best: builds[0].value,
       })

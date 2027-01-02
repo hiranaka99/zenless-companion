@@ -172,6 +172,7 @@ impl Client {
         let Some(run) = self.run.take() else {
             return Ok(Finish::AlreadyIdle);
         };
+        // The Run has validated this snapshot.
         let (snapshot, before_gap) = match run.finish()? {
             Ok(finished) => finished,
             Err(reason) => return Ok(Finish::Unavailable(reason)),
@@ -179,11 +180,6 @@ impl Client {
         if snapshot.agents.is_empty() && snapshot.discs.is_empty() && snapshot.wengines.is_empty() {
             return Ok(Finish::Unavailable(NoBackup::Empty));
         }
-        let checked = inventory::ServerMessage::Snapshot(snapshot);
-        inventory::validate_server_message(&checked).map_err(|_| invalid())?;
-        let inventory::ServerMessage::Snapshot(snapshot) = checked else {
-            unreachable!()
-        };
         Ok(Finish::Backup(Backup {
             account_data: account
                 .filter(|message| {

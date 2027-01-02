@@ -24,15 +24,9 @@ const issues = []
 const review = []
 const problem = (key, message) => issues.push(`${key} — ${message}`)
 
-// Older releases key expanded steps by Agent. Newer builds share tables
-// and address the three costs by the Agent's position in allCharacterKeys.
-function hasCosts(costs, key, index) {
+// The three costs are addressed by the Agent's position in allCharacterKeys.
+function hasCosts(costs, index) {
   const { agents, tables, patterns } = costs
-  if (!Array.isArray(agents)) {
-    return ['promotion', 'skill', 'core'].every(
-      (kind) => agents[key]?.[kind]?.length
-    )
-  }
   const refs = agents[index]
   return (
     refs?.length === 3 &&
@@ -71,12 +65,7 @@ function check() {
   const costs = json('stats/src/upgradeCosts_gen.json')
   const discs = json('stats/src/recommendedDiscs_gen.json')
   const names = json(`${locale}/charNames_gen.json`)
-  const generator = read(
-    'dm-localization/src/executors/gen-locale/lib/dumpChars.ts'
-  )
-  const full = generator.includes('charFullNames_gen.json')
-    ? json(`${locale}/charFullNames_gen.json`)
-    : null
+  const full = json(`${locale}/charFullNames_gen.json`)
   const reasons = json(
     'localization/assets/locales/en/page_optimize.json'
   ).recommendedReason
@@ -131,7 +120,7 @@ function check() {
       fail('Missing target index entry')
     if (!new RegExp(`^\\s*${key}:`, 'm').test(targets) || !reasons[key])
       fail('Check Optimize default and reason')
-    if (!hasCosts(costs, key, i)) fail('Missing or broken upgrade cost tables')
+    if (!hasCosts(costs, i)) fail('Missing or broken upgrade cost tables')
     if (!discs[key]) fail('Missing Disc recommendations')
     if (
       exists(sheet) &&
@@ -174,7 +163,7 @@ function check() {
         !names[key] ||
         !text.fullName ||
         names[key] !== text.name ||
-        (full && full[key] !== text.fullName)
+        full[key] !== text.fullName
       )
         fail('Name tables disagree with skill text')
       if (

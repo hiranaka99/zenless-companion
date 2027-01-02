@@ -424,12 +424,13 @@ mod tests {
     #[test]
     fn a_capture_windows_refuses_is_reported_as_unsupported() {
         let refused = Err(io::ErrorKind::PermissionDenied.into());
-        let (name, _worker) = helper("refused", refused);
+        let (name, worker) = helper("refused", refused);
         let mut reader = Reader::connect(&name, process::id()).unwrap();
         let error = reader
             .wait_until_ready(soon(), &AtomicBool::new(false))
             .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::Unsupported);
+        assert_eq!(worker.join().unwrap().unwrap(), End::Unavailable);
     }
 
     #[test]

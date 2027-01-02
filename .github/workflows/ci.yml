@@ -194,6 +194,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Everything but the game art, which no Rust code reads.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/libs/zzz/assets/
       # Installs the channel and components pinned in rust-toolchain.toml.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -219,6 +225,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Everything but the game art, which no Rust code reads.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/libs/zzz/assets/
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
@@ -229,7 +241,7 @@ jobs:
           New-Item -ItemType Directory -Path ../../dist/apps/zzz-desktop | Out-Null
           Set-Content ../../dist/apps/zzz-desktop/index.html '<!doctype html>'
       - run: cargo fmt --manifest-path ../zzz-desktop/Cargo.toml --check
-      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features game-sync -- -D warnings
+      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets -- -D warnings
       - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features synthetic -- -D warnings
       - name: Test the made-up runs
         run: cargo test --manifest-path ../zzz-desktop/Cargo.toml --locked --features synthetic

@@ -11,7 +11,14 @@
         {
           "identifier": "main",
           "windows": ["main"],
-          "permissions": []
+          "permissions": [
+            "allow-inventory-source",
+            "allow-subscribe-inventory",
+            "allow-next-inventory",
+            "allow-unsubscribe-inventory",
+            "allow-game-sync",
+            "allow-save-json"
+          ]
         }
       ],
       "csp": {
@@ -20,7 +27,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https://static.nanoka.cc",
         "worker-src": "'self' blob:",
-        "connect-src": "'self' https://api.github.com https://static.nanoka.cc https://labz55.com ws://127.0.0.1:23314",
+        "connect-src": "'self' https://api.github.com https://static.nanoka.cc https://labz55.com https://ipc.localhost",
         "object-src": "'none'",
         "frame-src": "'none'",
         "form-action": "'none'",

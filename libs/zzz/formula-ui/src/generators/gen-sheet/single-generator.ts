@@ -1,37 +1,21 @@
 import type { Tree } from '@nx/devkit'
 import { isIn } from '@zenless-companion/common/util'
-import {
-  allCharacterKeys,
-  allDiscSetKeys,
-  allWengineKeys,
-} from '@zenless-companion/zzz/consts'
 import genDiscIndex from './genDiscIndex'
 import genSheet from './genSheet'
 import type { GenSheetGeneratorSchema } from './schema'
+import { sheetKeys, sheetTypes } from './sheetKeys'
+
 export default async function genSheetGenerator(
   tree: Tree,
   options: GenSheetGeneratorSchema
 ) {
   const { sheet_type, sheet } = options
-  switch (sheet_type) {
-    case 'char':
-      if (!isIn(allCharacterKeys, sheet))
-        return console.error(`Character with key ${sheet} does not exist.`)
-      break
-    case 'wengine':
-      if (!isIn(allWengineKeys, sheet))
-        return console.error(`Wengine with key ${sheet} does not exist.`)
-      break
-    case 'disc':
-      if (!isIn(allDiscSetKeys, sheet))
-        return console.error(`Disc set with key ${sheet} does not exist.`)
-      break
-    default:
-      console.error('Invalid sheet type')
-      return
-  }
-  await genSheet(tree, options, true)
+  if (!isIn(sheetTypes, sheet_type)) return console.error('Invalid sheet type')
+  if (!isIn(sheetKeys[sheet_type], sheet))
+    return console.error(`No ${sheet_type} sheet with key ${sheet}.`)
+
+  genSheet(tree, options, true)
   // Agent and W-Engine sheets are discovered by Vite's dynamic imports.
-  if (sheet_type === 'disc') await genDiscIndex()
+  if (sheet_type === 'disc') await genDiscIndex(tree)
   console.log('Generated sheet.')
 }

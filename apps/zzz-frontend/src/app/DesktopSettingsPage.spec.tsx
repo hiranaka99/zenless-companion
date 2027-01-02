@@ -1,8 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import {
-  DatabaseProvider,
-  LiveImportProvider,
-} from '@zenless-companion/zzz/db-ui'
+import { DatabaseProvider, LiveImportProvider } from '@zenless-companion/zzz/db-ui'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, expect, it, vi } from 'vitest'
 import DesktopSettingsPage from './DesktopSettingsPage'
@@ -38,15 +35,6 @@ const idle = {
   readsPulls: false,
   pulls: null as object | null,
 }
-
-it('omits controls in the ordinary desktop build without a controller', () => {
-  const invoke = vi.fn()
-  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
-  openSettings()
-  expect(screen.queryByText('Game sync')).toBeNull()
-  expect(screen.getByText('Live Import')).toBeTruthy()
-  expect(invoke).not.toHaveBeenCalled()
-})
 
 it('keeps launch and close independent of the current run and follows saved choices', async () => {
   const running = { ...idle, canStart: false, canStop: true }

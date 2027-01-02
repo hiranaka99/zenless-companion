@@ -2,3 +2,7 @@
 # Windows shows every regenerated file as modified, even when nothing changed.
 * text=auto eol=lf
 *_gen.json -diff -merge linguist-generated
+libs/zzz/formula/src/meta/** linguist-generated
+libs/zzz/stats/Data/** linguist-generated
+libs/zzz/assets/src/gen/**/index.ts linguist-generated
+libs/zzz/dm/src/dm/**/*IdMap.json linguist-generated

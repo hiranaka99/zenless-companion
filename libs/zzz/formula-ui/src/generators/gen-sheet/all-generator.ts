@@ -1,17 +1,11 @@
 import type { Tree } from '@nx/devkit'
-import {
-  allCharacterKeys,
-  allDiscSetKeys,
-  allWengineKeys,
-} from '@zenless-companion/zzz/consts'
 import genDiscIndex from './genDiscIndex'
 import genSheet from './genSheet'
+import { sheetKeys, sheetTypes } from './sheetKeys'
+
 export default async function genSheetGenerator(tree: Tree) {
-  for (const sheet of allCharacterKeys)
-    await genSheet(tree, { sheet_type: 'char', sheet })
-  for (const sheet of allDiscSetKeys)
-    await genSheet(tree, { sheet_type: 'disc', sheet })
-  for (const sheet of allWengineKeys)
-    await genSheet(tree, { sheet_type: 'wengine', sheet })
-  await genDiscIndex()
+  for (const sheet_type of sheetTypes)
+    for (const sheet of sheetKeys[sheet_type])
+      genSheet(tree, { sheet_type, sheet })
+  await genDiscIndex(tree)
 }

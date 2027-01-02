@@ -175,21 +175,10 @@ fn protect(path: &Path, old: &Path) -> io::Result<PathBuf> {
 
 // Keep both if either file is still being written or cannot be compared.
 fn same_contents(left: &Path, right: &Path) -> io::Result<bool> {
-    let mut a = read_only(left)?;
-    let mut b = read_only(right)?;
-    if a.metadata()?.len() != b.metadata()?.len() {
-        return Ok(false);
-    }
-    let mut first = [0; 8192];
-    let mut second = [0; 8192];
-    loop {
-        let n = a.read(&mut first)?;
-        if n == 0 {
-            return Ok(true);
-        }
-        b.read_exact(&mut second[..n])?;
-        if first[..n] != second[..n] {
-            return Ok(false);
-        }
-    }
+    let read = |path| {
+        let mut bytes = Vec::new();
+        read_only(path)?.read_to_end(&mut bytes)?;
+        io::Result::Ok(bytes)
+    };
+    Ok(read(left)? == read(right)?)
 }

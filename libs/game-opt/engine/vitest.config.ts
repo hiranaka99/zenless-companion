@@ -7,9 +7,5 @@ export default defineConfig({
   test: {
     name: 'game-opt-engine',
     globals: true,
-    environment: 'node',
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/game-opt/engine',
-    },
   },
 })

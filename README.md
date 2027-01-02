@@ -49,7 +49,7 @@ To keep your inventory up to date while you play, enable **Live Import** in [Set
 Use [Node.js 26](.nvmrc), [Yarn](https://yarnpkg.com/getting-started/install), and [rustup](https://rustup.rs/). The first run builds the [Rust WebAssembly search engine](libs/zzz/solver/README.md#rust-wasm-search).
 
 ```sh
-git clone https://github.com/hiranaka99/zenless-companion.git
+git clone --filter=blob:none https://github.com/hiranaka99/zenless-companion.git
 cd zenless-companion
 yarn install --immutable
 yarn frontend

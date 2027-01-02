@@ -44,6 +44,24 @@ fn staging_never_bypasses_the_chosen_destinations_restrictions() {
 }
 
 #[test]
+fn a_read_only_file_stays_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("export.json");
+    fs::write(&file, "old").unwrap();
+    let original = file.metadata().unwrap().permissions();
+    let mut readonly = original.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&file, readonly).unwrap();
+    let mut client = Client::synthetic();
+    client.start().unwrap();
+    let result = Export::new(file.clone()).finish(client).unwrap();
+    fs::set_permissions(&file, original).unwrap();
+    assert!(result.contains("Export failed"), "{result}");
+    assert_eq!(fs::read(file).unwrap(), b"old");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[test]
 fn links_to_an_export_or_its_parent_are_never_used_for_history() {
     use std::os::windows::fs::{symlink_dir, symlink_file};
     let dir = tempfile::tempdir().unwrap();

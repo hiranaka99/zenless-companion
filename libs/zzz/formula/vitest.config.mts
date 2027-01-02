@@ -13,8 +13,5 @@ export default defineConfig({
     // a test that forgets loadFormulaSheets still fails.
     isolate: false,
     setupFiles: ['src/test-setup.ts'],
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/zzz/formula',
-    },
   },
 })

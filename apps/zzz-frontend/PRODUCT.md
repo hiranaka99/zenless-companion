@@ -14,7 +14,7 @@ The usual situation is a player at a desktop browser between play sessions. They
 
 ## Product Purpose
 
-Zenless Companion is a static web app that shows players their account and finds the best Drive Disc builds for Zenless Zone Zero agents. It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch.
+Zenless Companion is a static web app that shows players their account and finds the best Drive Disc builds for Zenless Zone Zero agents. It also ships as a Windows app, built from the same frontend, with Game sync (`apps/zzz-desktop/README.md`). It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch.
 
 It began as Zenless Optimizer, in a fork of frzyc's genshin-optimizer monorepo. It now has its own repository, hiranaka99/zenless-companion, and is deployed at https://hiranaka99.github.io/zenless-companion/.
 
@@ -35,7 +35,7 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 - Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/db`). The database lives in the player's browser.
 - Game content is generated from data in Hakush.in's format, downloaded from Nanoka (`libs/zzz/dm`, `libs/zzz/stats`). Images come from Enka and nanoka.cc.
 - The enemies of the current Deadly Assault and Shiyu Defense change more often than the app is released. The browser reads them from static.nanoka.cc when the enemy picker opens (`libs/zzz/db-ui/src/enemy/currentPeriods.ts`). Their values come from the table that ships with the app. Without that host, the full list of enemies still works.
-- The release workflow (`deploy-site.yml`) publishes the GitHub release and deploys its static build to GitHub Pages. `RELEASING.md` describes the process.
+- The release workflow (`deploy-site.yml`) is started by hand on the release tag with a draft release. It publishes that release with the Windows app and deploys the same commit to GitHub Pages. `RELEASING.md` describes the process.
 
 ## Capabilities and Constraints
 

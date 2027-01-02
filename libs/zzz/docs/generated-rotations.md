@@ -83,33 +83,13 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Close to what players deal, but not exact.** For 36 squads, the best of three searches had a median of 9% more damage than the recorded player, and 81% were within 25%. The simulation itself is usually a little too low: in 471 recorded fights with 55 Agents, the same button presses had a median of 5% below the game's. In the 113 fights from game version 3.4.4 on, that was 3%, or 1% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
-
-**The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 45 tries.
-
-| Squad                                 | Presses | Generated        |
-| ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   52.1M | 54.4M to 55.9M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.9M | 23.2M to 23.8M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |  101.2M | 108.6M to 113.7M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   64.4M | 74.3M to 76.2M   |
+**Close to what players deal, but not exact.** The [benchmark](simulation-benchmark.md) has the results for each Agent, for generated rotations and for ranking squads, with the causes of the error.
 
 **One search can miss a lot.** In 18 squads with fights of three minutes, a search with 45 tries reached 94% of the best known rotation on average, and 71% at worst. The best of two seeds reached 97%, and the best of three 98%. The best known one comes from only six searches, so all of this is a little too high.
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For the 36 squads above, it had a median of 1.11 times the damage of the player's presses in the simulation. The least was 0.84 times and the most 1.76 times, for Phoenix with Jane and Remielle. In an earlier version, three searches differed by 41% there, and usually by about 6% in the other squads.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. In 36 squads of the benchmark, it had a median of 1.11 times the damage of the player's presses in the simulation. The least was 0.84 times and the most 1.76 times, for Phoenix with Jane and Remielle. In an earlier version, three searches differed by 41% there, and usually by about 6% in the other squads.
 
-**The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
-
-| Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
-| ------- | ------------: | ------------------: | --------------------------------------------- |
-| Attack  |         −2.8% |               +4.6% | 30, 70, 112, 157 s and 30, 71, 115, 161 s     |
-| Anomaly |         −2.4% |               −2.6% | 53, 119 s and 54, 120 s                       |
-| Armorer |         +3.8% |               −7.1% | 33, 74, 120, 163 s and 31, 70, 116, 159 s     |
-| Rupture |        −27.2% | −15.6%, very little | 24, 61, 96, 131, 165 s and 24, 64, 109, 152 s |
-
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −11.3%.
-
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, generated rotations with a gap of 1.25× to 1.5× had the right order in 89% of cases, and nearly all with larger ones. Smaller gaps were right in 64%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. The benchmark shows [how often the order is right](simulation-benchmark.md#generated-rotations).
 
 ## What is missing
 
@@ -117,8 +97,3 @@ In the Rupture fight, one Stun fewer explains most of the gap. With the recorded
 - **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, so they only add their passive buffs. Anton and Soukaku have one fight, and Billy and Lucy two.
 - **Kits:** HP, so Yidhari gets the average Decibels of recorded fights for what she loses, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
-
-[a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json
-[b]: https://assets.analytics.moe/runs/run_1791770115104_r4uc9j0/combat-log.json
-[c]: https://assets.analytics.moe/runs/run_1795431427477_8os76il/combat-log.json
-[r]: https://assets.analytics.moe/runs/run_1794513172918_ge300ip/combat-log.json

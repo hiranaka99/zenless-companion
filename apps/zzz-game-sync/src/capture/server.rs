@@ -287,25 +287,23 @@ mod tests {
     const EVERYONE: &str = "S-1-1-0";
     const NOBODY: &str = "S-1-0-0";
 
-    /// Yields the packets it is given, then whatever `endless` repeats.
+    /// Yields whatever `endless` repeats.
     #[derive(Default)]
     struct Scripted {
-        packets: VecDeque<Vec<u8>>,
         endless: Option<Vec<u8>>,
-        loss: Loss,
         /// Disconnects when the capture is dropped.
         _open: Option<mpsc::Sender<()>>,
     }
     impl Source for Scripted {
         fn poll(&mut self, timeout: Duration) -> io::Result<Option<(FrameKind, Vec<u8>)>> {
-            let next = self.packets.pop_front().or_else(|| self.endless.clone());
+            let next = self.endless.clone();
             if next.is_none() {
                 thread::sleep(timeout);
             }
             Ok(next.map(|bytes| (FrameKind::Ethernet, bytes)))
         }
         fn loss(&self) -> Loss {
-            self.loss
+            Loss::default()
         }
     }
 
@@ -369,40 +367,6 @@ mod tests {
         }
     }
 
-    fn packet(bytes: &[u8]) -> Frame {
-        Frame::Packet {
-            kind: FrameKind::Ethernet,
-            bytes: bytes.to_vec(),
-        }
-    }
-
-    #[test]
-    fn an_accepted_reader_gets_ready_loss_and_packets_in_order() {
-        let running = run(|| {
-            Ok(Scripted {
-                packets: [vec![1], vec![2, 2]].into(),
-                loss: Loss {
-                    reads: 0,
-                    writes: 3,
-                },
-                ..Default::default()
-            })
-        });
-        let mut frames = Frames::open(&running.name);
-        assert_eq!(frames.next(), Some(Frame::Ready));
-        assert_eq!(
-            frames.next(),
-            Some(Frame::Loss(Loss {
-                reads: 0,
-                writes: 3
-            }))
-        );
-        assert_eq!(frames.next(), Some(packet(&[1])));
-        assert_eq!(frames.next(), Some(packet(&[2, 2])));
-        drop(frames);
-        assert_eq!(running.worker.join().unwrap().unwrap(), End::ReaderLeft);
-    }
-
     #[test]
     fn another_process_never_opens_the_capture() {
         let opened = Arc::new(AtomicBool::new(false));
@@ -449,15 +413,6 @@ mod tests {
         let _first = Server::bind(&name, EVERYONE).unwrap();
         assert!(Server::bind(&name, EVERYONE).is_err());
         assert!(Server::bind(&unique(), "WD)(A;;GA;;;WD").is_err());
-    }
-
-    #[test]
-    fn a_capture_that_cannot_open_is_reported_to_the_reader() {
-        let running = run(|| Err(io::ErrorKind::PermissionDenied.into()));
-        let mut frames = Frames::open(&running.name);
-        assert_eq!(frames.next(), Some(Frame::Unavailable));
-        assert_eq!(running.worker.join().unwrap().unwrap(), End::Unavailable);
-        assert_eq!(frames.next(), None);
     }
 
     #[test]

@@ -7,6 +7,5 @@ export default defineConfig({
   test: {
     watch: false,
     globals: true,
-    coverage: { reportsDirectory: '../../../coverage/libs/common/pipeline' },
   },
 })

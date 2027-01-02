@@ -13,8 +13,5 @@ export default defineConfig({
     // resets the DOM, sheet loaders, and i18n namespaces between files.
     isolate: false,
     setupFiles: ['src/test-setup.ts'],
-    coverage: {
-      reportsDirectory: '../../../coverage/libs/zzz/formula-ui',
-    },
   },
 })

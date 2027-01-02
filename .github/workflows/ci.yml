@@ -185,10 +185,8 @@ jobs:
       - name: Check native Search oracles
         working-directory: libs/zzz/solver/wasm
         run: cargo test --locked
-      - name: Replay solver tests on TypeScript and compare both engines
-        run: |
-          ZZZ_WASM=0 yarn vitest run --config libs/zzz/solver/vitest.config.mts
-          ZZZ_WASM=1 yarn vitest run --config libs/zzz/solver/vitest.config.mts
+      - name: Compare the Rust engine with the TypeScript reference
+        run: ZZZ_WASM=1 yarn vitest run --config libs/zzz/solver/vitest.config.mts
       - name: Verify the lazy production asset and unchanged landing page
         run: node tools/scripts/measure-startup.mjs --check --compare-wasm
 

@@ -1,13 +1,14 @@
+import { zodReadableRows } from '@zenless-companion/common/database'
 import {
+  allCharacterKeys,
   type CharacterKey,
-  isCharacterKey,
 } from '@zenless-companion/zzz/consts'
 import type { DiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
-import type { z } from 'zod'
+import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
-import { discGuides } from './discGuides'
-import { type DiscRule, discRules, sameRule } from './discRules'
+import { discGuideEntry, discGuides } from './discGuides'
+import { type DiscRule, discRule, discRules, sameRule } from './discRules'
 
 export {
   type DiscRule,
@@ -25,6 +26,49 @@ type DiscFarming = {
   manual: CharacterKey[]
   rules: DiscRule[]
   ignoredGoals: CharacterKey[]
+}
+
+type Parts = Partial<Omit<DiscFarming, 'combinationLimit'>>
+
+const agents = z.array(z.enum(allCharacterKeys))
+const wholeSchema = z.object({
+  manual: agents,
+  ignoredGoals: agents.optional(),
+  guides: discGuides.optional(),
+  rules: discRules.optional(),
+})
+
+/** A local edit, refused if any part of it is invalid. */
+function readWhole(value: object): Parts | undefined {
+  return wholeSchema.safeParse(value).data
+}
+
+/** What this version can read of a stored record or an import. An entry from a
+ * newer version is left out on its own. A list with no readable entry is left
+ * out too, so that an import never clears the stored one by accident. */
+function readParts(value: object): Parts {
+  const { manual, ignoredGoals, guides, rules } = value as Record<
+    string,
+    unknown
+  >
+  const readGuides =
+    guides && typeof guides === 'object' && !Array.isArray(guides)
+      ? readRows(Object.entries(guides), discGuideEntry)
+      : undefined
+  return {
+    manual: readRows(manual, agents.element),
+    ignoredGoals: readRows(ignoredGoals, agents.element),
+    guides: readGuides && Object.fromEntries(readGuides),
+    rules: readRows(rules, discRule)?.filter(
+      (rule, i, all) => all.findIndex((other) => sameRule(other, rule)) === i
+    ),
+  }
+}
+
+function readRows<T extends z.ZodType>(rows: unknown, row: T) {
+  if (!Array.isArray(rows)) return
+  const readable = zodReadableRows(row).parse(rows)
+  return readable.length || !rows.length ? readable : undefined
 }
 
 /** Manual watches in priority order, independent of the owned roster. */
@@ -78,26 +122,10 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     fallback?: DiscFarming
   ): DiscFarming | undefined {
     if (!value || typeof value !== 'object' || !('manual' in value)) return
-    const { manual } = value
-    if (!Array.isArray(manual) || !manual.every(isCharacterKey)) return
-    const rules =
-      'rules' in value ? discRules.safeParse(value.rules).data : undefined
-    const guides =
-      'guides' in value ? discGuides.safeParse(value.guides).data : undefined
-    // Reject invalid local edits atomically. Hydration and older backups
-    // can still recover the other preferences independently.
-    if (
-      this.data &&
-      !fallback &&
-      (('rules' in value && !rules) || ('guides' in value && !guides))
-    )
-      return
-    const ignoredGoals =
-      'ignoredGoals' in value
-        ? value.ignoredGoals
-        : (fallback?.ignoredGoals ?? [])
-    if (!Array.isArray(ignoredGoals) || !ignoredGoals.every(isCharacterKey))
-      return
+    const isEdit = this.data && !fallback
+    const read = isEdit ? readWhole(value) : readParts(value)
+    if (!read) return
+    const { manual, ignoredGoals, guides, rules } = read
     return {
       combinationLimit:
         'combinationLimit' in value &&
@@ -105,8 +133,8 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
         combinationLimits.includes(value.combinationLimit)
           ? value.combinationLimit
           : (fallback?.combinationLimit ?? defaultCombinationLimit),
-      manual: [...new Set(manual)],
-      ignoredGoals: [...new Set(ignoredGoals)],
+      manual: [...new Set(manual ?? fallback?.manual)],
+      ignoredGoals: [...new Set(ignoredGoals ?? fallback?.ignoredGoals)],
       guides: guides ?? fallback?.guides ?? {},
       rules: rules ?? fallback?.rules ?? [],
     }

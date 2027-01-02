@@ -89,8 +89,9 @@ export function ruleIssue(rule: DiscRule) {
 export function sameRule(a: DiscRule, b: DiscRule) {
   return a.agent === b.agent && a.name.trim() === b.name.trim()
 }
+export const discRule = ruleSchema.refine((rule) => !ruleIssue(rule))
 export const discRules = z
-  .array(ruleSchema.refine((rule) => !ruleIssue(rule)))
+  .array(discRule)
   .refine((rules) =>
     rules.every(
       (rule, i) => rules.findIndex((other) => sameRule(other, rule)) === i

@@ -706,6 +706,24 @@ it('moves nothing if a piece disappears during the review, and says when none is
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+it('keeps a build with gear from a newer version, but cannot equip it', async () => {
+  const { database, better } = setup()
+  const gear = { discIds: better }
+  database.generatedBuildList.saveBuild({ agent: 'Anby', name: 'Mine', gear })
+  const { storage } = database
+  const disc = storage.get(better[6])
+  storage.set(better[6], { ...disc, setKey: 'FutureSet' })
+  const view = await renderOptimize(new ZzzDatabase(1, storage))
+  expect(score('Mine')).toMatch(/gear from a newer version.*can’t be equipped/)
+  expect(list().queryByRole('button', { name: /^Equip/ })).toBeNull()
+  view.unmount()
+
+  // The next version can read the disc.
+  storage.set(better[6], disc)
+  await renderOptimize(new ZzzDatabase(1, storage))
+  expect(list().getByRole('button', { name: equipName('Mine') })).toBeTruthy()
+})
+
 it('saves the gear that a result replaces, to equip again after leaving the page', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, worn, wengineId } = setup()

@@ -389,6 +389,7 @@
   "savedOn": "Saved {{date}}",
   "emptySlots": "Empty: {{slots}}",
   "noPiecesLeft": "This build has no pieces left, so it can’t be equipped.",
+  "unreadableGear": "This build has gear from a newer version of Zenless Companion, so it can’t be equipped here.",
   "renameBuild": "Rename {{name}}",
   "renameTitle": "Rename build",
   "deleteBuild": "Delete {{name}}",
